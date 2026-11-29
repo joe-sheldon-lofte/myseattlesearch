@@ -1,7 +1,7 @@
 ---
 layout: layouts/base.njk
 title: "Preferred Professionals | Joe Sheldon"
-description: "Pre-vetted local Puget Sound real estate service providers, contractors, and specialists recommended by Joe Sheldon."
+meta_description: "Pre-vetted local Puget Sound real estate service providers, contractors, and specialists recommended by Joe Sheldon."
 permalink: /realestate/preferredprofessionals/index.html
 ---
 
@@ -15,15 +15,19 @@ permalink: /realestate/preferredprofessionals/index.html
   "description": "Pre-vetted local service providers recommended by Redfin Agent Joe Sheldon.",
   "itemListElement": [
     {% for vendor in vendor_list %}
+    {% set v_json_name = vendor['Business/Vendor Name'] or vendor.name or '' %}
+    {% set v_json_phone = vendor['Phone Number'] or vendor.phone or '' %}
+    {% set v_json_email = vendor.Email or vendor.email or '' %}
+    {% set v_json_slug = ((vendor.ProID or v_json_name) | lower | slugify) %}
     {
       "@type": "ListItem",
       "position": {{ loop.index }},
       "item": {
         "@type": "ProfessionalService",
-        "name": "{{ vendor['Business/Vendor Name'] or vendor.name }}",
-        "telephone": "{{ vendor['Phone Number'] or vendor.phone }}",
-        "email": "{{ vendor.Email or vendor.email }}",
-        "url": "https://myseattlesearch.com/realestate/preferredprofessionals/{{ ((vendor.ProID or vendor['Business/Vendor Name']) | lower | slugify) }}/"
+        "name": {{ v_json_name | dump | safe }},
+        "telephone": {{ v_json_phone | dump | safe }},
+        "email": {{ v_json_email | dump | safe }},
+        "url": {{ ("https://myseattlesearch.com/realestate/preferredprofessionals/" ~ v_json_slug ~ "/") | dump | safe }}
       }
     }{% if not loop.last %},{% endif %}
     {% endfor %}
@@ -41,7 +45,7 @@ permalink: /realestate/preferredprofessionals/index.html
     </p>
   </header>
 
-  <div class="section-divider"></div>
+  <hr class="section-divider">
 
   {# Section 3.0: Clean Centered Consumer Advisory #}
   <section id="consumer-notice" data-nav-title="Consumer Notice" class="content-section-centered">
@@ -53,20 +57,20 @@ permalink: /realestate/preferredprofessionals/index.html
     </div>
   </section>
 
-  <div class="section-divider"></div>
+  <hr class="section-divider">
 
   {# Section 4.0 & 5.0: Filter Cloud & Directory Grid #}
-  <section id="professionals-directory" data-nav-title="Profeesional Directory" class="content-section-centered">
+  <section id="professionals-directory" data-nav-title="Professional Directory" class="content-section-centered">
     <h2 class="text-section-title">Directory</h2>
 
     {# Dynamic Multi-Row Filter Cloud #}
-    <div class="pro-filter-cloud" id="categoryFilterNav" role="tablist" aria-label="Filter Professionals by Category">
-      <button type="button" class="neighborhood-nav-pill is-active" data-filter="all" role="tab" aria-selected="true">
+    <div class="pro-filter-cloud" id="categoryFilterNav" role="group" aria-label="Filter Professionals by Category">
+      <button type="button" class="neighborhood-nav-pill is-active" data-filter="all" aria-pressed="true">
         <span>All ({{ vendor_list | length }})</span>
       </button>
       {% for category, items in vendor_list | groupby('Category') %}
         {% if category %}
-        <button type="button" class="neighborhood-nav-pill is-inactive" data-filter="{{ category | slugify }}" role="tab" aria-selected="false">
+        <button type="button" class="neighborhood-nav-pill is-inactive" data-filter="{{ category | slugify }}" aria-pressed="false">
           <span>{{ category }} ({{ items | length }})</span>
         </button>
         {% endif %}
@@ -80,13 +84,13 @@ permalink: /realestate/preferredprofessionals/index.html
         {% set v_name = vendor['Business/Vendor Name'] or vendor.name %}
         {% set v_phone = vendor['Phone Number'] or vendor.phone %}
         {% set v_tel = v_phone | replace('-', '') | replace(' ', '') | replace('(', '') | replace(')', '') if v_phone else '' %}
-        {% set v_email = vendor['Email'] or vendor.email %}
+        {% set v_email = vendor.Email or vendor.email %}
         {% set v_info = vendor['Additional Info'] or vendor.additionalInfo %}
         {% set v_cat_slug = v_category | slugify %}
         {% set v_pro_slug = (vendor.ProID or v_name) | lower | slugify %}
 
         <article class="surface-bento people-card-secondary pro-card" data-category="{{ v_cat_slug }}" aria-label="{{ v_name }} - {{ v_category }}">
-          
+
           <div class="people-sec-stage">
             {% if v_category %}
               <span class="text-overline people-sec-role-tag">
@@ -150,23 +154,19 @@ document.addEventListener('DOMContentLoaded', () => {
     filterBtns.forEach(btn => {
       btn.classList.remove('is-active');
       btn.classList.add('is-inactive');
-      btn.setAttribute('aria-selected', 'false');
+      btn.setAttribute('aria-pressed', 'false');
     });
 
     if (activeBtn) {
       activeBtn.classList.remove('is-inactive');
       activeBtn.classList.add('is-active');
-      activeBtn.setAttribute('aria-selected', 'true');
+      activeBtn.setAttribute('aria-pressed', 'true');
     }
 
     proCards.forEach(card => {
       const cardCat = card.getAttribute('data-category');
       const isMatch = filterValue === 'all' || cardCat === filterValue;
-      if (isMatch) {
-        card.style.display = 'flex';
-      } else {
-        card.style.display = 'none';
-      }
+      card.classList.toggle('is-filtered-out', !isMatch);
     });
   }
 

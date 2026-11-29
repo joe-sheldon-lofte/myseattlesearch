@@ -1,10 +1,11 @@
 ---
 layout: layouts/base.njk
 title: "Track Record & Featured Listings | Joe Sheldon"
+meta_description: "A look at Joe Sheldon's track record helping home buyers and sellers across Western Washington, including active listings, pending escrows, and past sales."
 permalink: /realestate/sales/index.html
 ---
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
 <main class="layout-container layout-stack-main">
@@ -51,7 +52,7 @@ permalink: /realestate/sales/index.html
                   <p class="text-body-secondary">{{ listing.City or listing.city }}, {{ listing.State or "WA" }}</p>
                 </div>
                 <p class="text-body-secondary">
-                  {{ listing.Bedrooms if listing.Bedrooms else listing.beds }} Beds • {{ listing.Bathrooms if listing.Bathrooms else listing.baths }} Baths • {{ (listing['Square Footage'] * 1).toLocaleString('en-US') if listing['Square Footage'] else (listing.sqft.toLocaleString() if listing.sqft else "0") }} Sq. Ft.
+                  {{ listing.Bedrooms if listing.Bedrooms else listing.beds }} Beds &bull; {{ listing.Bathrooms if listing.Bathrooms else listing.baths }} Baths &bull; {{ (listing['Square Footage'] * 1).toLocaleString('en-US') if listing['Square Footage'] else (listing.sqft.toLocaleString() if listing.sqft else "0") }} Sq. Ft.
                 </p>
                 <div class="calc-breakdown-row row-gross">
                   <span class="calc-stat-label">List Price</span>
@@ -94,7 +95,7 @@ permalink: /realestate/sales/index.html
                   <p class="text-body-secondary">{{ listing.City or listing.city }}, {{ listing.State or "WA" }}</p>
                 </div>
                 <p class="text-body-secondary">
-                  {{ listing.Bedrooms if listing.Bedrooms else listing.beds }} Beds • {{ listing.Bathrooms if listing.Bathrooms else listing.baths }} Baths • {{ (listing['Square Footage'] * 1).toLocaleString('en-US') if listing['Square Footage'] else (listing.sqft.toLocaleString() if listing.sqft else "0") }} Sq. Ft.
+                  {{ listing.Bedrooms if listing.Bedrooms else listing.beds }} Beds &bull; {{ listing.Bathrooms if listing.Bathrooms else listing.baths }} Baths &bull; {{ (listing['Square Footage'] * 1).toLocaleString('en-US') if listing['Square Footage'] else (listing.sqft.toLocaleString() if listing.sqft else "0") }} Sq. Ft.
                 </p>
                 <div class="calc-breakdown-row row-gross">
                   <span class="calc-stat-label">List Price</span>
@@ -121,15 +122,15 @@ permalink: /realestate/sales/index.html
       <div id="sales-spatial-map" class="map-viewport-frame map-aspect-widescreen"></div>
       <div class="sales-map-legend">
         <div class="legend-chip">
-          <span class="sales-map-dot sales-pin-active"></span>
+          <span class="sales-map-dot sales-pin-active" aria-hidden="true"></span>
           <span class="legend-label">Active</span>
         </div>
         <div class="legend-chip">
-          <span class="sales-map-dot sales-pin-pending"></span>
+          <span class="sales-map-dot sales-pin-pending" aria-hidden="true"></span>
           <span class="legend-label">Pending / Inspection</span>
         </div>
         <div class="legend-chip">
-          <span class="sales-map-dot sales-pin-sold"></span>
+          <span class="sales-map-dot sales-pin-sold" aria-hidden="true"></span>
           <span class="legend-label">Sold / Closed</span>
         </div>
       </div>
@@ -167,6 +168,14 @@ permalink: /realestate/sales/index.html
 document.addEventListener("DOMContentLoaded", async function() {
   const mapContainer = document.getElementById("sales-spatial-map");
   if (!mapContainer || typeof L === "undefined") return;
+
+  function escapeHtml(val) {
+    return String(val || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
 
   const mapInstance = L.map("sales-spatial-map", {
     center: [47.75, -122.28],
@@ -243,18 +252,19 @@ document.addEventListener("DOMContentLoaded", async function() {
 
     const propAddress = property.Address || property.address || "Puget Sound Residence";
     const propCity = property.City || property.city || "Washington";
-    const propMls = property["MLS Number"] || property.mlsNumber || "";
-    const detailUrl = propMls
-      ? `/realestate/sales/${slugifyText(propAddress)}-${slugifyText(propMls)}/`
+    const propMls = String(property["MLS Number"] || property.mlsNumber || "").trim();
+    const safeMls = slugifyText(propMls);
+    const detailUrl = safeMls
+      ? `/realestate/sales/${slugifyText(propAddress)}-${safeMls}/`
       : "#";
 
     const popupHtml = `
       <div class="map-popup-bubble">
-        <strong class="map-popup-address">${propAddress}</strong>
-        <span class="map-popup-sub">${propCity}, WA &bull; ${statusLabel}</span>
+        <strong class="map-popup-address">${escapeHtml(propAddress)}</strong>
+        <span class="map-popup-sub">${escapeHtml(propCity)}, WA &bull; ${escapeHtml(statusLabel)}</span>
         <div class="map-popup-footer">
-          <span class="map-popup-price">${priceFormatted}</span>
-          ${propMls ? `<a href="${detailUrl}" class="map-popup-link">Details &rarr;</a>` : ""}
+          <span class="map-popup-price">${escapeHtml(priceFormatted)}</span>
+          ${safeMls ? `<a href="${escapeHtml(detailUrl)}" class="map-popup-link">Details &rarr;</a>` : ""}
         </div>
       </div>
     `;
