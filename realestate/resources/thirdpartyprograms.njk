@@ -31,14 +31,14 @@ permalink: /realestate/resources/thirdpartyprograms/index.html
           "position": {{ loop.index }},
           "item": {
             "@type": "FinancialProduct",
-            "name": {{ p['Program Name'] | dump | safe if p['Program Name'] else 'Specialty Home Program' | dump | safe }},
-            "description": {{ p['Summary'] | dump | safe if p['Summary'] else '' | dump | safe }},
-            "category": {{ p['Category'] | dump | safe if p['Category'] else 'Specialty Track' | dump | safe }},
+            "name": {{ (p['Program Name'] or 'Specialty Home Program') | dump | safe }},
+            "description": {{ (p['Summary'] or '') | dump | safe }},
+            "category": {{ (p['Category'] or 'Specialty Track') | dump | safe }},
             "provider": {
               "@type": "FinancialService",
-              "name": {{ p['Program Name'] | dump | safe if p['Program Name'] else 'Provider' | dump | safe }}
+              "name": {{ (p['Program Name'] or 'Provider') | dump | safe }}
             },
-            "url": {{ p['Website URL'] | dump | safe if p['Website URL'] and 'http' in p['Website URL'] else 'https://myseattlesearch.com/realestate/resources/thirdpartyprograms/' | dump | safe }}
+            "url": {{ (p['Website URL'] if (p['Website URL'] and 'http' in p['Website URL']) else 'https://myseattlesearch.com/realestate/resources/thirdpartyprograms/') | dump | safe }}
           }
         }{% if not loop.last %},{% endif %}
         {% endif %}
@@ -119,8 +119,8 @@ permalink: /realestate/resources/thirdpartyprograms/index.html
           </div>
         </div>
 
-        {% set raw_url = p['Website URL'] | default('') | trim %}
-        {% set is_safe_url = raw_url.startswith('https://') or raw_url.startswith('http://') %}
+        {% set raw_url = (p['Website URL'] or '') | string | trim %}
+        {% set is_safe_url = (raw_url[:8] == 'https://') or (raw_url[:7] == 'http://') %}
         {% if is_safe_url %}
           <div class="action-tray-constrained">
             <a href="{{ raw_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
