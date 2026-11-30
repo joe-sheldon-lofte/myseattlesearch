@@ -80,11 +80,9 @@ jobs:
       run: |
         git config --global user.name "github-actions[bot]"
         git config --global user.email "github-actions[bot]@users.noreply.github.com"
-        for dir in posts _data; do
-          if [ -d "$dir" ]; then
-            git add "$dir/"
-          fi
-        done
+        if [ -d "posts" ]; then
+          git add "posts/"
+        fi
         if ! git diff --staged --quiet; then
           git commit -m "chore(content): automated hourly editorial synchronization"
           git stash --include-untracked || true
