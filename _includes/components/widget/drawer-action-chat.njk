@@ -1,0 +1,325 @@
+{#
+  COMPONENT: Slide-Up Liquid Glass Live Chat Drawer (widget.drawer.action.chat)
+  FEATURES:
+    - Cookie-less until intake/login; authenticates via HttpOnly mss_session cookie
+    - Real-time Durable Object WebSocket with private user:{id} & group:{id} switching
+    - Automatic current URL, page title, and parcel_number injection per message
+#}
+
+<div id="drawer-action-chat"
+     class="action-drawer-bottom chat-drawer"
+     role="dialog"
+     aria-modal="true"
+     aria-label="Live Chat with Joe Sheldon">
+
+  <div class="drawer-scrim" onclick="closeChatDrawer()"></div>
+
+  <div class="drawer-panel chat-drawer-panel">
+    <div class="drawer-grab-handle" aria-hidden="true"></div>
+
+    <div class="card-header-split">
+      <h3 class="text-widget-title">Chat with Joe</h3>
+      <div class="chat-header-meta">
+        <button type="button" id="chatSignoutBtn" class="chat-signout-btn is-hidden" onclick="logoutChatSession()">Sign out</button>
+        <button type="button" class="btn-drawer-close" aria-label="Close chat drawer" onclick="closeChatDrawer()">✕</button>
+      </div>
+    </div>
+
+    {# STATE 1: COMPACT INTAKE FORM #}
+    <div id="chatDrawerIntake">
+      <p class="text-body-secondary">Enter your name and email to start a direct conversation.</p>
+      <form id="chatDrawerIntakeForm" class="chat-intake-form">
+        <div class="chat-intake-row">
+          <input type="text" id="drawerFirstName" class="chat-pill-input" placeholder="First Name" required autocomplete="given-name">
+          <input type="text" id="drawerLastName" class="chat-pill-input" placeholder="Last Name" required autocomplete="family-name">
+        </div>
+        <input type="email" id="drawerEmail" class="chat-pill-input" placeholder="Email Address" required autocomplete="email">
+        <div id="chatDrawerError" class="chat-error-banner is-hidden"></div>
+        <button type="submit" id="chatDrawerIntakeBtn" class="btn btn-primary">Start Chat</button>
+      </form>
+    </div>
+
+    {# STATE 2: RETURNING VISITOR MAGIC-LINK VERIFICATION #}
+    <div id="chatDrawerVerify" class="chat-verify-card is-hidden">
+      <h4 class="text-widget-title">Check Your Email</h4>
+      <p class="text-body-secondary">
+        Welcome back, <strong id="chatVerifyName">there</strong> — we sent a one-tap link to your inbox to restore your conversation right on this page.
+      </p>
+      <button type="button" class="btn btn-secondary" onclick="resetChatIntakeView()">Use a different email</button>
+    </div>
+
+    {# STATE 3: ACTIVE REAL-TIME THREAD #}
+    <div id="chatDrawerActive" class="is-hidden">
+      <div id="chatRoomPills" class="chat-room-pills is-hidden"></div>
+
+      <div id="chatAgentStatusPill" class="chat-agent-status-pill is-hidden">
+        <span id="chatStatusLed" class="chat-status-led"></span>
+        <span id="chatAgentStatusText"></span>
+      </div>
+
+      <div id="chatDrawerStream" class="chat-message-stream" role="log" aria-live="polite"></div>
+
+      <form id="chatDrawerComposer" class="chat-composer-form">
+        <input type="text" id="chatDrawerInput" class="chat-pill-input" placeholder="Ask about this neighborhood or property..." autocomplete="off" required>
+        <button type="submit" class="chat-send-circle" aria-label="Send message">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const API_BASE = "https://campaigns.myseattlesearch.com";
+  const WS_BASE = "wss://campaigns.myseattlesearch.com";
+
+  let currentUser = null;
+  let userGroups = [];
+  let activeRoomKey = null;
+  let socket = null;
+  const renderedIds = new Set();
+
+  const drawerEl = document.getElementById("drawer-action-chat");
+  const intakeView = document.getElementById("chatDrawerIntake");
+  const verifyView = document.getElementById("chatDrawerVerify");
+  const activeView = document.getElementById("chatDrawerActive");
+  const streamEl = document.getElementById("chatDrawerStream");
+  const pillsEl = document.getElementById("chatRoomPills");
+  const statusPillEl = document.getElementById("chatAgentStatusPill");
+  const statusLedEl = document.getElementById("chatStatusLed");
+  const statusTextEl = document.getElementById("chatAgentStatusText");
+  const signoutBtn = document.getElementById("chatSignoutBtn");
+
+  function setUnreadDot(visible) {
+    document.querySelectorAll(".chat-unread-dot").forEach(dot => {
+      dot.classList.toggle("is-visible", visible);
+    });
+  }
+
+  function formatLocalTime(iso) {
+    if (!iso) return "";
+    try {
+      return new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/Los_Angeles",
+        hour: "numeric",
+        minute: "2-digit"
+      }).format(new Date(iso));
+    } catch {
+      return "";
+    }
+  }
+
+  function renderBubble(msg) {
+    if (msg.message_id && renderedIds.has(msg.message_id)) return;
+    if (msg.message_id) renderedIds.add(msg.message_id);
+
+    const isAgent = msg.sender_id === "agent:joe_sheldon";
+    const group = document.createElement("div");
+    group.className = `chat-bubble-group ${isAgent ? "is-agent" : "is-client"}`;
+
+    const meta = document.createElement("span");
+    meta.className = "chat-bubble-meta";
+    const authorLabel = isAgent ? "Joe Sheldon" : (msg.sender_name || "You");
+    meta.textContent = `${authorLabel} • ${formatLocalTime(msg.created_at)}`;
+
+    const bubble = document.createElement("div");
+    bubble.className = "chat-bubble";
+    bubble.textContent = msg.message_body;
+
+    group.appendChild(meta);
+    group.appendChild(bubble);
+    streamEl.appendChild(group);
+    streamEl.scrollTop = streamEl.scrollHeight;
+  }
+
+  function renderAgentStatus(statusObj) {
+    if (!statusObj || !statusObj.label) {
+      statusPillEl.classList.add("is-hidden");
+      return;
+    }
+    statusTextEl.textContent = statusObj.label;
+    statusLedEl.classList.toggle("is-emerald", statusObj.tone === "emerald");
+    statusPillEl.classList.remove("is-hidden");
+  }
+
+  function renderRoomPills() {
+    if (!userGroups || userGroups.length === 0) {
+      pillsEl.classList.add("is-hidden");
+      return;
+    }
+    pillsEl.innerHTML = "";
+    const rooms = [
+      { key: `user:${currentUser.customer_uuid}`, label: "Direct Concierge" },
+      ...userGroups.map(g => ({ key: `group:${g.group_id}`, label: g.display_name }))
+    ];
+    rooms.forEach(r => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `chat-room-pill ${r.key === activeRoomKey ? "is-active" : ""}`;
+      btn.textContent = r.label;
+      btn.onclick = () => connectToRoom(r.key);
+      pillsEl.appendChild(btn);
+    });
+    pillsEl.classList.remove("is-hidden");
+  }
+
+  function connectToRoom(roomKey) {
+    if (socket) {
+      socket.close();
+      socket = null;
+    }
+    activeRoomKey = roomKey;
+    renderedIds.clear();
+    streamEl.innerHTML = "";
+    renderRoomPills();
+
+    socket = new WebSocket(`${WS_BASE}/api/chat/ws?room=${encodeURIComponent(roomKey)}`);
+    socket.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      if (data.type === "init") {
+        (data.messages || []).forEach(renderBubble);
+        renderAgentStatus(data.agent_status);
+      } else if (data.type === "message") {
+        renderBubble(data.message);
+      } else if (data.type === "agent_reply") {
+        renderAgentStatus(null);
+        renderBubble(data.message);
+        if (!drawerEl.classList.contains("is-open")) setUnreadDot(true);
+      } else if (data.type === "agent_status") {
+        renderAgentStatus(data.status);
+        if (!drawerEl.classList.contains("is-open")) setUnreadDot(true);
+      }
+    };
+  }
+
+  function showActiveChat(customer, groups) {
+    currentUser = customer;
+    userGroups = groups || [];
+    intakeView.classList.add("is-hidden");
+    verifyView.classList.add("is-hidden");
+    activeView.classList.remove("is-hidden");
+    signoutBtn.classList.remove("is-hidden");
+    connectToRoom(`user:${customer.customer_uuid}`);
+  }
+
+  async function bootstrapSession() {
+    try {
+      const res = await fetch(`${API_BASE}/api/chat/me`, { credentials: "include" });
+      const data = await res.json();
+      if (data.authenticated && data.customer) {
+        showActiveChat(data.customer, data.groups);
+      }
+    } catch {}
+  }
+
+  window.openChatDrawer = function() {
+    drawerEl.classList.add("is-open");
+    document.body.style.overflow = "hidden";
+    sessionStorage.setItem("mss_chat_drawer_open", "1");
+    setUnreadDot(false);
+    const input = activeView.classList.contains("is-hidden")
+      ? document.getElementById("drawerFirstName")
+      : document.getElementById("chatDrawerInput");
+    if (input) setTimeout(() => input.focus(), 120);
+  };
+
+  window.closeChatDrawer = function() {
+    drawerEl.classList.remove("is-open");
+    document.body.style.overflow = "";
+    sessionStorage.removeItem("mss_chat_drawer_open");
+  };
+
+  window.resetChatIntakeView = function() {
+    verifyView.classList.add("is-hidden");
+    intakeView.classList.remove("is-hidden");
+  };
+
+  window.logoutChatSession = async function() {
+    if (socket) socket.close();
+    await fetch(`${API_BASE}/api/chat/logout`, { method: "POST", credentials: "include" });
+    currentUser = null;
+    userGroups = [];
+    activeView.classList.add("is-hidden");
+    signoutBtn.classList.add("is-hidden");
+    intakeView.classList.remove("is-hidden");
+  };
+
+  document.getElementById("chatDrawerIntakeForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errBox = document.getElementById("chatDrawerError");
+    const btn = document.getElementById("chatDrawerIntakeBtn");
+    errBox.classList.add("is-hidden");
+    btn.disabled = true;
+    btn.textContent = "Connecting...";
+
+    try {
+      const res = await fetch(`${API_BASE}/api/chat/init`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          first_name: document.getElementById("drawerFirstName").value,
+          last_name: document.getElementById("drawerLastName").value,
+          email: document.getElementById("drawerEmail").value,
+          return_url: window.location.href
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Unable to start chat.");
+
+      if (data.status === "verification_required") {
+        document.getElementById("chatVerifyName").textContent = data.first_name || "back";
+        intakeView.classList.add("is-hidden");
+        verifyView.classList.remove("is-hidden");
+      } else if (data.status === "connected") {
+        showActiveChat(data.customer, data.groups);
+        setTimeout(() => document.getElementById("chatDrawerInput")?.focus(), 100);
+      }
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.classList.remove("is-hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Start Chat";
+    }
+  });
+
+  document.getElementById("chatDrawerComposer").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = document.getElementById("chatDrawerInput");
+    const text = input.value.trim();
+    if (!text || !socket || socket.readyState !== WebSocket.OPEN) return;
+
+    const parcelEl = document.querySelector("[data-parcel-number]");
+    socket.send(JSON.stringify({
+      type: "message",
+      text,
+      page_url: window.location.href,
+      page_title: document.title,
+      parcel_number: parcelEl ? parcelEl.getAttribute("data-parcel-number") : ""
+    }));
+    input.value = "";
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeChatDrawer();
+  });
+
+  // Hydrate existing cookie session & auto-reopen if returning from magic link or cross-page click
+  bootstrapSession().then(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("chat") === "open" || sessionStorage.getItem("mss_chat_drawer_open") === "1") {
+      if (params.has("chat")) {
+        params.delete("chat");
+        const clean = window.location.pathname + (params.toString() ? `?${params.toString()}` : "");
+        window.history.replaceState({}, document.title, clean);
+      }
+      openChatDrawer();
+    }
+  });
+})();
+</script>
