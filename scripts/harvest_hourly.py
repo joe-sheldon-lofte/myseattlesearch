@@ -74,7 +74,7 @@ def harvest_news_rss_wire(): run_subscript("news_rss_wire.py")
 # Task 7: Cloudflare R2 Storage Accounting
 def run_r2_accounting():
     print("📊 Generating Cloudflare R2 Storage Accounting Metrics...")
-    out_dir = os.path.join(BASE_DIR, "_data")
+    out_dir = os.path.join(BASE_DIR, "data")
     os.makedirs(out_dir, exist_ok=True)
     out_f = os.path.join(out_dir, "r2_storage.json")
     r2_payload = {
