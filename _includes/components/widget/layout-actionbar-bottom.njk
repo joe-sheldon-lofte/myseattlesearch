@@ -1,7 +1,6 @@
-<!-- File: _includes/components/widget/layout-actionbar-bottom.njk -->
 {# 
   COMPONENT: Floating Bottom Action & Navigation Tray (widget.layout.actionbar.bottom)
-  CHANNELS: Joe Sheldon Direct Line (SMS, Chat, Tel)
+  CHANNELS: Joe Sheldon Direct Line (SMS, Live Chat Drawer, Tel)
   BEHAVIOR:
     - Desktop: Displays full [Text] [Chat] [Call] pills, [Search...] field, and [Navigate] drawer trigger.
     - Mobile (<=768px): Collapses to single [Contact] pill, [Search...] field, and [Navigate] pill.
@@ -15,13 +14,14 @@
     
     {# 1. Mobile Contact Trigger (Collapsed Pill) #}
     <button type="button" 
-            class="actionbar-pill-btn actionbar-pill-primary actionbar-mobile-contact-pill" 
+            class="actionbar-pill-btn actionbar-pill-primary actionbar-mobile-contact-pill actionbar-chat-trigger" 
             aria-label="Open Contact Options"
             onclick="openContactDrawer()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
       </svg>
       <span class="actionbar-btn-text">Contact</span>
+      <span class="chat-unread-dot" aria-hidden="true"></span>
     </button>
 
     {# 2. Desktop Contact Action Cluster #}
@@ -36,17 +36,19 @@
         <span class="actionbar-btn-text">Text</span>
       </a>
 
-      {# Live Chat / Client Portal #}
-      <a href="/livechat/" 
-         class="actionbar-pill-btn actionbar-pill-primary" 
-         aria-label="Chat with Joe Sheldon">
+      {# Live Chat Slide-Up Drawer Trigger #}
+      <button type="button" 
+              class="actionbar-pill-btn actionbar-pill-primary actionbar-chat-trigger" 
+              aria-label="Chat with Joe Sheldon"
+              onclick="openChatDrawer()">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10"/>
           <line x1="12" y1="16" x2="12" y2="12"/>
           <line x1="12" y1="8" x2="12.01" y2="8"/>
         </svg>
         <span class="actionbar-btn-text">Chat</span>
-      </a>
+        <span class="chat-unread-dot" aria-hidden="true"></span>
+      </button>
 
       {# Voice Call #}
       <a href="tel:2066577493" 

@@ -1,7 +1,7 @@
 {# 
   COMPONENT: Minimalist Mobile Contact Sheet (widget.drawer.action.contact)
   BEHAVIOR: Triggered by the "Contact" pill in the floating bottom action tray.
-  CHANNELS: Hardcoded direct to Joe Sheldon (SMS, /livechat/, and Voice) with pure SVG iconography.
+  CHANNELS: Hardcoded direct to Joe Sheldon (SMS, Live Chat Drawer, and Voice) with pure SVG iconography.
 #}
 
 <div id="drawer-action-contact" 
@@ -30,15 +30,18 @@
         <span>Text</span>
       </a>
 
-      {# 2. Chat (Primary: Alpine Blue) #}
-      <a href="/livechat/" class="btn-contact-primary">
+      {# 2. Chat (Primary: Alpine Blue -> Hands off cleanly to Chat Drawer) #}
+      <button type="button" 
+              class="btn-contact-primary actionbar-chat-trigger" 
+              onclick="closeContactDrawer(); openChatDrawer();">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10"/>
           <line x1="12" y1="16" x2="12" y2="12"/>
           <line x1="12" y1="8" x2="12.01" y2="8"/>
         </svg>
         <span>Chat</span>
-      </a>
+        <span class="chat-unread-dot" aria-hidden="true"></span>
+      </button>
 
       {# 3. Call (Secondary: White with Alpine Blue Text) #}
       <a href="tel:2066577493" class="btn-contact-secondary">
