@@ -216,7 +216,19 @@
     } catch {}
   }
 
+    function isDedicatedLivechatPage() {
+    return Boolean(document.getElementById("livechat-console"));
+  }
+
   window.openChatDrawer = function() {
+    if (isDedicatedLivechatPage()) {
+      const target = document.getElementById("livechatInput") || document.getElementById("livechatFirstName");
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(() => target.focus(), 150);
+      }
+      return;
+    }
     drawerEl.classList.add("is-open");
     document.body.style.overflow = "hidden";
     sessionStorage.setItem("mss_chat_drawer_open", "1");
@@ -231,6 +243,14 @@
     drawerEl.classList.remove("is-open");
     document.body.style.overflow = "";
     sessionStorage.removeItem("mss_chat_drawer_open");
+  };
+
+  window.toggleChatDrawer = function() {
+    if (drawerEl.classList.contains("is-open")) {
+      window.closeChatDrawer();
+    } else {
+      window.openChatDrawer();
+    }
   };
 
   window.resetChatIntakeView = function() {
@@ -309,17 +329,19 @@
     if (e.key === "Escape") closeChatDrawer();
   });
 
-  // Hydrate existing cookie session & auto-reopen if returning from magic link or cross-page click
-  bootstrapSession().then(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("chat") === "open" || sessionStorage.getItem("mss_chat_drawer_open") === "1") {
-      if (params.has("chat")) {
-        params.delete("chat");
-        const clean = window.location.pathname + (params.toString() ? `?${params.toString()}` : "");
-        window.history.replaceState({}, document.title, clean);
+  // Skip drawer WebSocket boot on /livechat/ so the inline console owns the single live socket
+  if (!isDedicatedLivechatPage()) {
+    bootstrapSession().then(() => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("chat") === "open" || sessionStorage.getItem("mss_chat_drawer_open") === "1") {
+        if (params.has("chat")) {
+          params.delete("chat");
+          const clean = window.location.pathname + (params.toString() ? `?${params.toString()}` : "");
+          window.history.replaceState({}, document.title, clean);
+        }
+        openChatDrawer();
       }
-      openChatDrawer();
-    }
-  });
+    });
+  }
 })();
 </script>
