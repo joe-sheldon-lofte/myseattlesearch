@@ -137,10 +137,12 @@
         </div>
 
         {# SLIDE 3: EXTENDED OUTLOOK (3 DAYS) #}
+        {% set f_dates = w_city.forecast_7_day.dates if (w_city and w_city.forecast_7_day and w_city.forecast_7_day.dates) else [] %}
+        {% set ext_end = 4 if (f_dates | length >= 4) else (f_dates | length) %}
         {% set ext_narration = [] %}
-        {% if w_city and w_city.forecast_7_day %}
-          {% for i in range(1, 4) %}
-            {% set e_cd = w_city.forecast_7_day.weather_code[i] | int %}
+        {% if ext_end > 1 %}
+          {% for i in range(1, ext_end) %}
+            {% set e_cd = (w_city.forecast_7_day.weather_code[i] | int) if w_city.forecast_7_day.weather_code else 0 %}
             {% set e_lbl = "snow" if (e_cd >= 71 and e_cd <= 77) else ("rain" if e_cd >= 51 else ("cloudy" if e_cd == 3 else "fair")) %}
             {% set _ = ext_narration.push("Day " ~ (i + 1) ~ ", " ~ e_lbl ~ ", high " ~ (w_city.forecast_7_day.temp_max[i] | round) ~ ", low " ~ (w_city.forecast_7_day.temp_min[i] | round)) %}
           {% endfor %}
@@ -149,12 +151,13 @@
              data-title="EXTENDED OUTLOOK"
              data-narration="Extended three day outlook for {{ active_neighborhood }}. {{ ext_narration | join('. ') }}.">
           <div class="rw-extended-grid">
-            {% if w_city and w_city.forecast_7_day %}
-              {% for i in range(1, 4) %}
-                {% set f_cd = w_city.forecast_7_day.weather_code[i] | int %}
-                {% set f_rn = w_city.forecast_7_day.precip_prob_max[i] | int %}
+            {% if ext_end > 1 %}
+              {% for i in range(1, ext_end) %}
+                {% set f_cd = (w_city.forecast_7_day.weather_code[i] | int) if w_city.forecast_7_day.weather_code else 0 %}
+                {% set f_rn = (w_city.forecast_7_day.precip_prob_max[i] | int) if w_city.forecast_7_day.precip_prob_max else 0 %}
                 {% set f_lbl = "SNOW" if (f_cd >= 71 and f_cd <= 77) else ("RAIN" if f_cd >= 51 else ("CLOUDY" if f_cd == 3 else "FAIR")) %}
-                {% set d_parts = w_city.forecast_7_day.dates[i].split('-') %}
+                {% set raw_d = f_dates[i] %}
+                {% set d_parts = raw_d.split('-') if raw_d else ["--", "--", "--"] %}
                 <div class="rw-extended-card">
                   <div class="rw-day-tag">{{ d_parts[1] }}/{{ d_parts[2] }}</div>
                   <div class="rw-retro-icon" aria-hidden="true">
@@ -184,18 +187,20 @@
         </div>
 
         {# SLIDE 4: 7-DAY OUTLOOK & ALMANAC #}
-        {% set sr_time = w_city.astronomy.sunrise_today.split('T')[1] if (w_city and w_city.astronomy) else "--" %}
-        {% set ss_time = w_city.astronomy.sunset_today.split('T')[1] if (w_city and w_city.astronomy) else "--" %}
+        {% set sr_time = w_city.astronomy.sunrise_today.split('T')[1] if (w_city and w_city.astronomy and w_city.astronomy.sunrise_today) else "--" %}
+        {% set ss_time = w_city.astronomy.sunset_today.split('T')[1] if (w_city and w_city.astronomy and w_city.astronomy.sunset_today) else "--" %}
+        {% set seven_end = 7 if (f_dates | length >= 7) else (f_dates | length) %}
         <div class="rw-view-pane"
              data-title="7-DAY OUTLOOK &amp; ALMANAC"
              data-narration="Almanac and seven day outlook for {{ active_neighborhood }}. Sunrise today at {{ sr_time }}, sunset at {{ ss_time }}.">
           <div class="rw-almanac-split">
             <div class="rw-7day-list">
-              {% if w_city and w_city.forecast_7_day %}
-                {% for i in range(0, 7) %}
-                  {% set f_cd = w_city.forecast_7_day.weather_code[i] | int %}
+              {% if seven_end > 0 %}
+                {% for i in range(0, seven_end) %}
+                  {% set f_cd = (w_city.forecast_7_day.weather_code[i] | int) if w_city.forecast_7_day.weather_code else 0 %}
                   {% set f_lbl = "SNOW" if (f_cd >= 71 and f_cd <= 77) else ("RAIN" if f_cd >= 51 else ("CLD" if f_cd == 3 else "FAIR")) %}
-                  {% set dp = w_city.forecast_7_day.dates[i].split('-') %}
+                  {% set raw_d = f_dates[i] %}
+                  {% set dp = raw_d.split('-') if raw_d else ["--", "--", "--"] %}
                   <div class="rw-7day-row">
                     <span class="rw-7day-date">{{ dp[1] }}/{{ dp[2] }}</span>
                     <span class="rw-7day-cond">{{ f_lbl }} {{ w_city.forecast_7_day.precip_prob_max[i] }}%</span>
@@ -204,6 +209,7 @@
                 {% endfor %}
               {% endif %}
             </div>
+
             
             <div class="rw-climate-box">
               <div class="rw-climate-section">
