@@ -54,6 +54,7 @@ def harvest_quizzes_processor(): run_subscript("quizzes_processor.py")
 def harvest_city_events(): run_subscript("harvest_city_events.py")
 def harvest_sports_daily(): run_subscript("sports_daily.py")
 def harvest_public_events(): run_subscript("harvest_public_events.py")
+def harvest_rates(): run_subscript("harvest_rates.py")
 
 def main():
     print("==================================================")
@@ -66,6 +67,7 @@ def main():
     safe_task("4. Municipal & City Events Harvester", harvest_city_events)
     safe_task("5. Regional Sports Standings & Records", harvest_sports_daily)
     safe_task("6. Regional Public Events Feed Aggregator", harvest_public_events)
+    safe_task("7. FRED Mortgage Rates (Optimal Blue Indices)", harvest_rates)
 
     print("🎉 Daily master harvesting sequence complete. Data fresh!")
 

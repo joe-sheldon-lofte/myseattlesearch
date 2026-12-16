@@ -424,15 +424,11 @@ def main():
     if not master_sheet_id:
         print("⚠️ Missing WEBSITE_DATA_CORE_SHEET_ID. Skipping Core Workbook sync.")
     else:
-        tabs = ["Rates", "CityData", "Stats", "Professionals", "Sales", "Translations", "BoldPrint", "VideoLibrary", "AudioLibrary", "VideoChannels", "VideoChannelSchedules", "PublicEvents"]
+        tabs = ["CityData", "Stats", "Professionals", "Sales", "Translations", "BoldPrint", "VideoLibrary", "AudioLibrary", "VideoChannels", "VideoChannelSchedules", "PublicEvents"]
         ranges = [f"{tab}!A:BK" for tab in tabs]
         res = sheets_service.spreadsheets().values().batchGet(spreadsheetId=master_sheet_id, ranges=ranges).execute()
         data = dict(zip(tabs, res.get("valueRanges", [])))
         sheet_writebacks = []
-
-        if data.get("Rates", {}).get("values"):
-            with open(os.path.join(DATA_DIR, "hourly_rates.json"), "w", encoding="utf-8") as f:
-                json.dump(parse_sheet_values(data["Rates"]["values"]), f, indent=2, ensure_ascii=False)
 
         stats_rows = data.get("Stats", {}).get("values", [])
         if len(stats_rows) >= 2:
