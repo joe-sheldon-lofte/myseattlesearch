@@ -10,7 +10,19 @@ try:
 except ImportError:
     ZoneInfo = None
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def find_repo_root():
+    """Climb from this file until a directory containing scripts/ is found, so the script works from scripts/ or scripts/daily/."""
+    path = os.path.dirname(os.path.abspath(__file__))
+    while True:
+        if os.path.isdir(os.path.join(path, "scripts")):
+            return path
+        parent = os.path.dirname(path)
+        if parent == path:
+            return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        path = parent
+
+
+BASE_DIR = find_repo_root()
 DATA_DIR = os.path.join(BASE_DIR, "data")
 HOURLY_RATES_PATH = os.path.join(DATA_DIR, "hourly_rates.json")
 
@@ -151,7 +163,7 @@ def write_json(rows):
     with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(rows[-JSON_DAYS:], f, indent=2, ensure_ascii=False)
     os.replace(tmp_path, HOURLY_RATES_PATH)
-    print(f"   💾 Wrote {min(len(rows), JSON_DAYS)} days to data/hourly_rates.json")
+    print(f"   💾 Wrote {min(len(rows), JSON_DAYS)} days to {HOURLY_RATES_PATH}")
 
 
 def get_sheets_service():
