@@ -1,121 +1,54 @@
-{#
-  COMPONENT: Navigate sheet (widget.drawer.action.navigate)
-  Replaces the old hamburger menu. Site map + "On this page" jump list.
-  JS contract preserved: openNavigateDrawer / closeNavigateDrawer / handleSectionJump.
-#}
-<div id="drawer-action-navigate"
-     class="action-drawer-bottom navigate-drawer"
-     role="dialog"
-     aria-modal="true"
-     aria-label="Navigate The Neighborhood">
-
+<div id="drawer-action-navigate" 
+     class="action-drawer-bottom navigate-drawer" 
+     role="dialog" 
+     aria-modal="true" 
+     aria-label="Page Navigation">
+  
   <div class="drawer-scrim" onclick="closeNavigateDrawer()"></div>
 
-  <div class="drawer-panel drawer-panel-tall">
+  <div class="drawer-panel">
     <div class="drawer-grab-handle" aria-hidden="true"></div>
 
     <div class="card-header-split">
-      <h3 class="text-section-title">Navigate</h3>
-      <button type="button" class="btn-drawer-close" aria-label="Close navigation" onclick="closeNavigateDrawer()">&#10005;</button>
+      <h3 class="text-widget-title">On This Page</h3>
+      <button type="button" 
+              class="btn-drawer-close" 
+              aria-label="Close navigation drawer" 
+              onclick="closeNavigateDrawer()">✕</button>
     </div>
 
-    <button type="button" class="nav-search" onclick="closeNavigateDrawer(); if(window.openSearchModal){window.openSearchModal();}else{const sm=document.getElementById('dialog-search-modal');if(sm)sm.showModal();}">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      Search the site
-    </button>
-
-    {# On this page: filled by script. Hidden until it has entries. #}
-    <div class="nav-group is-hidden" id="navigatePageGroup">
-      <span class="overline">On this page</span>
-      <nav class="nav-list navigate-section-list" id="navigateSectionList">
-        <a href="#main-content" onclick="handleSectionJump(event, 'main-content')" class="navigate-list-item">
-          <span>Return to top</span><span aria-hidden="true">&uarr;</span>
-        </a>
-      </nav>
-    </div>
-
-    <div class="nav-group">
-      <span class="overline">Neighborhoods</span>
-      <div class="nav-list">
-        <a class="nav-item" href="/#neighborhoods"><span>Find your neighborhood</span><span class="nav-item-tail" aria-hidden="true">&rarr;</span></a>
-        {% set _counties = ['King', 'Snohomish'] %}
-        {% for county in _counties %}
-        <details class="nav-county">
-          <summary class="nav-item"><span>{{ county }} County</span><span class="nav-item-tail" aria-hidden="true">&rsaquo;</span></summary>
-          <div class="nav-city-grid">
-            {% for n in city_data | sort(false, false, 'City') %}
-              {% if (n.County or '') | lower | trim == (county | lower) %}
-                <a href="/neighborhood/{{ n.City | slugify }}/">{{ n.City }}</a>
-              {% endif %}
-            {% endfor %}
-          </div>
-        </details>
-        {% endfor %}
-      </div>
-    </div>
-
-    <div class="nav-group">
-      <span class="overline">Around the Sound</span>
-      <div class="nav-list">
-        <a class="nav-item" href="/region/news/"><span>News</span><span class="nav-item-tail" aria-hidden="true">&rarr;</span></a>
-        <a class="nav-item" href="/region/events/"><span>Events</span><span class="nav-item-tail" aria-hidden="true">&rarr;</span></a>
-        <a class="nav-item" href="/region/transit-commute/"><span>Transit &amp; commute</span><span class="nav-item-tail" aria-hidden="true">&rarr;</span></a>
-        <a class="nav-item" href="/region/emergency-safety/"><span>Emergency &amp; safety</span><span class="nav-item-tail" aria-hidden="true">&rarr;</span></a>
-        <span class="nav-item" aria-disabled="true"><span>Sports</span><span class="nav-item-soon">Soon</span></span>
-      </div>
-    </div>
-
-    <div class="nav-group">
-      <span class="overline">Homes &amp; money</span>
-      <div class="nav-list">
-        <span class="nav-item" aria-disabled="true"><span>Property viewer</span><span class="nav-item-soon">Soon</span></span>
-        <a class="nav-item" href="/realestate/calculators/"><span>Calculators</span><span class="nav-item-tail" aria-hidden="true">&rarr;</span></a>
-        <a class="nav-item" href="/realestate/resources/"><span>Resources</span><span class="nav-item-tail" aria-hidden="true">&rarr;</span></a>
-        <a class="nav-item" href="/realestate/quizzes/all/"><span>Quizzes</span><span class="nav-item-tail" aria-hidden="true">&rarr;</span></a>
-        <a class="nav-item" href="/realestate/sellers/"><span>Sell with Joe</span><span class="nav-item-tail" aria-hidden="true">&rarr;</span></a>
-      </div>
-    </div>
-
-    <div class="nav-group">
-      <span class="overline">The Neighborhood</span>
-      <div class="nav-list">
-        <a class="nav-item" href="/realestate/joesteam/"><span>Joe &amp; team</span><span class="nav-item-tail" aria-hidden="true">&rarr;</span></a>
-        <button type="button" class="nav-item" onclick="closeNavigateDrawer(); openContactDrawer();"><span>Ask Joe</span><span class="nav-item-tail" aria-hidden="true">&rarr;</span></button>
-        <a class="nav-item" href="/cms/notebook/"><span>Social notebook</span><span class="nav-item-tail" aria-hidden="true">&rarr;</span></a>
-        <span class="nav-item" aria-disabled="true"><span>Sign in</span><span class="nav-item-soon">Soon</span></span>
-      </div>
-    </div>
+    <nav class="navigate-section-list" id="navigateSectionList">
+      <a href="#main-content" onclick="handleSectionJump(event, 'main-content')" class="navigate-list-item">
+        <span>Return to Top</span>
+        <span aria-hidden="true">&uarr;</span>
+      </a>
+    </nav>
   </div>
 
   <script>
     function openNavigateDrawer() {
       const drawer = document.getElementById('drawer-action-navigate');
       if (!drawer) return;
-
+      
       const list = document.getElementById('navigateSectionList');
-      const group = document.getElementById('navigatePageGroup');
-      const sections = document.querySelectorAll('#main-content section[id]');
-
+      const sections = document.querySelectorAll('section[id]');
+      
       if (list && sections.length > 0 && list.children.length === 1) {
         sections.forEach(sec => {
-          const formalTitle = sec.getAttribute('data-nav-title')
+          // 1. Explicit data attribute > 2. Formal Section Title > 3. Native Heading > 4. Humanized ID slug
+          const formalTitle = sec.getAttribute('data-nav-title') 
             || sec.querySelector('.text-section-title')?.textContent.trim()
             || sec.querySelector('h1, h2')?.textContent.trim()
             || sec.id.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+            
           const link = document.createElement('a');
           link.href = '#' + sec.id;
           link.className = 'navigate-list-item';
-          const label = document.createElement('span');
-          label.textContent = formalTitle;
-          const arrow = document.createElement('span');
-          arrow.setAttribute('aria-hidden', 'true');
-          arrow.innerHTML = '&rarr;';
-          link.append(label, arrow);
+          link.innerHTML = `<span>${formalTitle}</span><span aria-hidden="true">&rarr;</span>`;
           link.onclick = (e) => handleSectionJump(e, sec.id);
           list.appendChild(link);
         });
       }
-      if (group && list && list.children.length > 1) group.classList.remove('is-hidden');
 
       drawer.classList.add('is-open');
       document.body.style.overflow = 'hidden';
@@ -137,7 +70,9 @@
         return;
       }
       const el = document.getElementById(id);
-      if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 120);
+      if (el) {
+        setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 120);
+      }
     }
 
     document.addEventListener('keydown', (e) => {

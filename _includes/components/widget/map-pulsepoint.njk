@@ -1,0 +1,81 @@
+{% set target_city = city.City | default("Regional") %}
+{% set city_normalized = target_city | lower | trim %}
+{% set fd_normalized = city["Fire Department Name"] | default("") | lower | trim %}
+
+{% set pulsepoint_city_map = {
+  "algona": "17D41", "arlington": "31D21", "auburn": "17D41", "beaux arts village": "17M02",
+  "bellevue": "17M02", "black diamond": "17D44", "bothell": "17M03", "brier": "31D01",
+  "burien": "17D02", "carnation": "17D10", "clyde hill": "17M02", "covington": "17D37",
+  "darrington": "31D21", "des moines": "17D39", "duvall": "17D45", "edmonds": "31D01",
+  "enumclaw": "17D28", "everett": "31M01", "federal way": "17D39", "gold bar": "31D26",
+  "granite falls": "31D07", "hunts point": "17M02", "index": "31D28", "issaquah": "17D10",
+  "kenmore": "17D04", "kent": "17D37", "kirkland": "17M07", "lake forest park": "17D04",
+  "lake stevens": "31D07", "lynnwood": "31D01", "maple valley": "17D37", "marysville": "31D12",
+  "medina": "17M02", "mercer island": "17M09", "mill creek": "31D01", "milton": "27D22",
+  "monroe": "31D07", "mountlake terrace": "31D01", "mukilteo": "31M02", "newcastle": "17M02",
+  "normandy park": "17D02", "north bend": "17D10", "pacific": "17D41", "redmond": "17M13",
+  "renton": "17M14", "sammamish": "17D10", "seatac": "17D37", "seattle": "17M15",
+  "shoreline": "17D04", "skykomish": "17D50", "snohomish": "31D07", "snoqualmie": "17M16",
+  "stanwood": "31D21", "sultan": "31D05", "tukwila": "17M17", "woodinville": "17D36",
+  "woodway": "31D01", "yarrow point": "17M02"
+} %}
+
+{% set pulsepoint_fd_map = {
+  "seattle fire department": "17M15", "south county fire": "31D01",
+  "south snohomish county fire & rescue": "31D01", "everett fire department": "31M01",
+  "snohomish regional fire & rescue": "31D07", "marysville fire district": "31D12",
+  "north county fire & ems": "31D21", "mukilteo fire department": "31M02",
+  "arlington fire department": "31D21", "valley regional fire authority": "17D41",
+  "bellevue fire department": "17M02", "mountain view fire & rescue": "17D44",
+  "bothell fire department": "17M03", "king county fire district #2": "17D02",
+  "eastside fire & rescue": "17D10", "puget sound regional fire authority": "17D37",
+  "south king fire & rescue": "17D39", "duvall fire (kcfd 45)": "17D45",
+  "enumclaw fire department": "17D28", "shoreline fire department": "17D04",
+  "kirkland fire department": "17M07", "mercer island fire department": "17M09",
+  "east pierce fire & rescue": "27D22", "redmond fire department": "17M13",
+  "renton regional fire authority": "17M14", "king county fire district 50": "17D50",
+  "snoqualmie fire department": "17M16", "tukwila fire department": "17M17",
+  "woodinville fire & rescue": "17D36"
+} %}
+
+{% set active_agency_code = pulsepoint_city_map[city_normalized] | default(pulsepoint_fd_map[fd_normalized] | default(null)) %}
+{% set frame_id = "pulsepoint-frame-" ~ (city_normalized | replace(" ", "-")) %}
+
+<div class="widget-card pulsepoint-widget-card">
+  <header class="pulsepoint-card-header">
+    <div class="pulsepoint-title-stack">
+      <h3 class="text-widget-title pulsepoint-card-title">{{ target_city }} Public Dispatch</h3>
+    </div>
+
+    {% if active_agency_code %}
+      <button type="button"
+              class="btn-pulsepoint-reset"
+              data-pulsepoint-reset="{{ frame_id }}">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+        </svg>
+        <span>Refresh Feed</span>
+      </button>
+    {% else %}
+      <span class="pulsepoint-unmapped-pill">Unmapped</span>
+    {% endif %}
+  </header>
+
+  {% if active_agency_code %}
+    <div class="pulsepoint-viewport">
+      <iframe
+        id="{{ frame_id }}"
+        src="https://web.pulsepoint.org/?agencies={{ active_agency_code }}"
+        loading="lazy"
+        title="{{ target_city }} Fire and EMS Live Dispatch">
+      </iframe>
+    </div>
+  {% else %}
+    <div class="pulsepoint-offline-state">
+      <h4 class="pulsepoint-offline-title">Dispatch Feed Pending</h4>
+      <p class="pulsepoint-offline-desc">
+        Live 911 dispatch telemetry is not currently mapped for {{ target_city }}.
+      </p>
+    </div>
+  {% endif %}
+</div>

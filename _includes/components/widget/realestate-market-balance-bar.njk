@@ -1,0 +1,61 @@
+<!-- File: _includes/components/widget/realestate-market-balance-bar.njk -->
+{# 
+  COMPONENT: Real Estate Market Balance & Inventory Supply Meter (widget.realestate.market.balance.bar)
+  CONTRACT:
+    - current_months_supply: Number [Required - strictly sourced from Infosparks NWMLS]
+    - active_neighborhood / city.City: String [Optional]
+#}
+
+{% set active_neighborhood = active_neighborhood or (neighborhood.name if neighborhood else '') or (city.City if city else '') %}
+{% set raw_supply = current_months_supply if current_months_supply is defined else null %}
+
+{% if raw_supply is not none and raw_supply != '' %}
+  {% set months_supply = raw_supply | float %}
+  {% set capped_supply = 6.0 if months_supply > 6.0 else (0.0 if months_supply < 0.0 else months_supply) %}
+  {% set marker_pos = (capped_supply / 6.0) * 100 %}
+
+  {% if months_supply < 2.0 %}
+    {% set market_state = "Seller's Market" %}
+    {% set state_pill_class = "status-pill-seller" %}
+  {% elif months_supply <= 4.0 %}
+    {% set market_state = "Balanced Market" %}
+    {% set state_pill_class = "status-pill-balanced" %}
+  {% else %}
+    {% set market_state = "Buyer's Market" %}
+    {% set state_pill_class = "status-pill-buyer" %}
+  {% endif %}
+
+  <section class="widget-card market-balance-bar-card" aria-label="Market Inventory Absorption for {{ active_neighborhood | default('This Neighborhood') }}">
+    
+    <header class="market-balance-card-head">
+      <h3 class="text-widget-title">Market Balance</h3>
+    </header>
+
+    <div class="market-balance-meter-body">
+      <div class="market-balance-scale-row" aria-hidden="true">
+        <span class="market-balance-scale-seller">0 Mo (Seller's Market)</span>
+        <span class="market-balance-scale-balanced">2–4 Mo (Balanced)</span>
+        <span class="market-balance-scale-buyer">6+ Mo (Buyer's Market)</span>
+      </div>
+
+      <div class="market-balance-track-wrap">
+        <div class="market-balance-bar-track" role="meter" aria-valuenow="{{ months_supply }}" aria-valuemin="0" aria-valuemax="6" aria-valuetext="{{ months_supply }} months supply ({{ market_state }})">
+          <div class="balance-zone-divider divider-two-months" aria-hidden="true"></div>
+          <div class="balance-zone-divider divider-four-months" aria-hidden="true"></div>
+          <div class="balance-marker" style="--marker-pos: {{ marker_pos }}%;" aria-hidden="true">
+            <div class="balance-marker-arrow"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="market-balance-footer">
+      <div class="text-body-secondary market-balance-caption">
+        Current Inventory:
+        <span class="market-balance-number">{{ months_supply }}</span> Months Supply
+        <span class="market-status-pill {{ state_pill_class }}">{{ market_state }}</span>
+      </div>
+    </footer>
+
+  </section>
+{% endif %}

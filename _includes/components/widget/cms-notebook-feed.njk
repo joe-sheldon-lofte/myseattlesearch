@@ -1,0 +1,83 @@
+<!-- File: _includes/components/widget/cms-notebook-feed.njk -->
+{# 
+  COMPONENT: Social Notebook Feed & Micro-Dispatches (widget.cms.notebook.feed)
+  CONTRACT:
+    - notebook_posts / feed_items / posts: Array of Objects [Required]
+      Each post object expects:
+      - post.content / post.body: String (HTML/Markdown) [Required]
+      - post.url: String [Required]
+      - post.overline / post.category: String [Optional, e.g., "MARKET OBSERVATION"]
+      - post.date / post.timestamp: String [Optional]
+      - post.author: String [Optional, defaults to "Joe Sheldon"]
+      - post.author_role: String [Optional, defaults to "Redfin Senior Agent"]
+      - post.title: String [Optional, used for /chat/?topic= URL encoding]
+#}
+
+{% set feed_items = notebook_posts or feed_items or posts or (([post] if post else [])) %}
+
+{% if feed_items and feed_items.length > 0 %}
+<div class="cms-notebook-feed-container">
+  {% for item in feed_items %}
+    {% set post_content = item.content or item.body %}
+    {% set post_url = item.url %}
+    {% set post_overline = item.overline or item.category %}
+    {% set post_date = item.date or item.timestamp %}
+    {% set post_author = item.author or "Joe Sheldon" %}
+    {% set post_role = item.author_role or "Redfin Senior Agent" %}
+    {% set post_topic = item.title or post_overline or "Notebook Dispatch" %}
+
+    {% if post_content %}
+      <article class="widget-card widget-card-interactive notebook-post-card">
+        
+        {# Header Row: Category Overline & Timestamp #}
+        {% if post_overline or post_date %}
+          <div class="card-header-split">
+            {% if post_overline %}
+              <span class="text-overline text-accent-alpine">{{ post_overline }}</span>
+            {% else %}
+              <span></span>
+            {% endif %}
+
+            {% if post_date %}
+              <time class="text-body-secondary card-timestamp">{{ post_date }}</time>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        {# Micro-Post Rich Text Body #}
+        <div class="text-body notebook-post-body">
+          {{ post_content | safe }}
+        </div>
+
+        {# Footer Action Strip: Author Attribution & Interaction Cluster #}
+        <div class="card-footer-strip text-body-secondary">
+          <div class="cms-card-byline">
+            <span>By </span>
+            <a href="/#agent" class="link-subtle">{{ post_author }}</a>
+            {% if post_role %}
+              <span> • {{ post_role }}</span>
+            {% endif %}
+          </div>
+
+          <div class="card-actions-group">
+            <a href="/chat/?topic={{ post_topic | urlencode }}" class="link-action-reply">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+              <span>Reply</span>
+            </a>
+
+            {% if post_url %}
+              <a href="{{ post_url }}" class="link-arrow">
+                <span>Read</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            {% endif %}
+          </div>
+        </div>
+
+      </article>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endif %}
