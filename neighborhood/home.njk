@@ -27,47 +27,47 @@ eleventyComputed:
 {% set dd_pad = ("0" ~ dd_raw) if (dd_raw | length) == 1 else dd_raw %}
 {% set today_mmdd = mm_pad ~ "-" ~ dd_pad %}
 
-<main class="layout-container layout-stack-main">
+<main class="page">
 
   {# ==========================================================================
-     SECTION 1: CANONICAL HERO HEADER
+     HERO: duotone photo (optional) + line-art landscape
      ========================================================================== #}
-  <div id="neighborhood-hero" class="portal-section-header">
-    {% set hero_img_main = city.HeroImageMain %}
-    {% set hero_img_left = city.HeroImageLeft %}
-    {% set hero_img_right = city.HeroImageRight %}
-    {% set hero_welcome_label = "Welcome to the neighborhood" %}
-    {% include "components/widget/neighborhood-page-header.njk" %}
-  </div>
-
-  {# ==========================================================================
-     SECTION 2: EXPLORE NAVIGATION PILLS (Adaptive Centered Dock)
-     ========================================================================== #}
-  <section id="explore-neighborhood" class="portal-section-nav" aria-label="Explore {{ active_neighborhood }}">
-    <span class="text-overline text-accent-alpine section-overline-lead">
-      EXPLORE {{ active_neighborhood | upper }}
-    </span>
-    <div class="neighborhood-nav-container">
-      <nav class="neighborhood-nav-track" tabindex="0" aria-label="{{ active_neighborhood }} Subpages">
-        <a href="/neighborhood/{{ city_slug }}/news-events/" class="neighborhood-nav-pill is-inactive">News &amp; Events</a>
-        <a href="/neighborhood/{{ city_slug }}/weather/" class="neighborhood-nav-pill is-inactive">Weather</a>
-        <a href="/neighborhood/{{ city_slug }}/transit-commute/" class="neighborhood-nav-pill is-inactive">Transit &amp; Commute</a>
-        <a href="/neighborhood/{{ city_slug }}/emergency-safety/" class="neighborhood-nav-pill is-inactive">Emergency &amp; Safety</a>
-        <a href="/neighborhood/{{ city_slug }}/municipal/" class="neighborhood-nav-pill is-inactive">Municipal</a>
-        <a href="/neighborhood/{{ city_slug }}/real-estate/" class="neighborhood-nav-pill is-inactive">Real Estate</a>
-        {% if primary_district %}
-          <a href="/region/school/{{ primary_district | slugify }}/" class="neighborhood-nav-pill is-inactive">School District</a>
-        {% endif %}
-        <a href="/sports/pro/" class="neighborhood-nav-pill is-inactive">Pro Sports</a>
-        <a href="/region/transit-commute/" class="neighborhood-nav-pill is-inactive">Regional Transit</a>
-      </nav>
+  <header id="neighborhood-hero" class="hero" aria-label="Welcome to {{ active_neighborhood }}">
+    {% if city.HeroImageMain %}
+      <div class="hero-photo" aria-hidden="true"><img src="{{ city.HeroImageMain }}" alt="" loading="eager" decoding="async"></div>
+    {% endif %}
+    <svg class="topo" viewBox="0 0 390 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g fill="none" stroke="#fff" stroke-opacity=".07">
+        <ellipse cx="60" cy="60" rx="60" ry="34"/><ellipse cx="60" cy="60" rx="100" ry="58"/><ellipse cx="60" cy="60" rx="140" ry="82"/><ellipse cx="60" cy="60" rx="180" ry="106"/><ellipse cx="60" cy="60" rx="220" ry="130"/>
+      </g>
+    </svg>
+    <div class="hero-inner">
+      <div class="hero-eyebrow">{{ city.County }} County &middot; Welcome to</div>
+      <h1 class="hero-title hero-title-xl">{{ active_neighborhood }}</h1>
     </div>
-  </section>
-
-  <hr class="section-divider">
+    {% include "components/graphic/hero-landscape.njk" %}
+  </header>
 
   {# ==========================================================================
-     SECTION 3: HAPPENING NOW (Half-Height 5-Tile Telemetry Strip)
+     CHIPS: jump between this neighborhood's pages and sections
+     ========================================================================== #}
+  <nav id="explore-neighborhood" class="page-chips" aria-label="Explore {{ active_neighborhood }}">
+    <div class="neighborhood-nav-container">
+      <div class="neighborhood-nav-track" tabindex="0">
+        <span class="neighborhood-nav-pill is-active" aria-current="page">Overview</span>
+        <a href="/neighborhood/{{ city_slug }}/weather/" class="neighborhood-nav-pill">Weather</a>
+        <a href="/neighborhood/{{ city_slug }}/transit-commute/" class="neighborhood-nav-pill">Transit</a>
+        <a href="/neighborhood/{{ city_slug }}/emergency-safety/" class="neighborhood-nav-pill">Safety</a>
+        <a href="/neighborhood/{{ city_slug }}/real-estate/" class="neighborhood-nav-pill">Real estate</a>
+        <a href="/neighborhood/{{ city_slug }}/news-events/" class="neighborhood-nav-pill">News &amp; events</a>
+        {% if primary_district %}<a href="#schools" class="neighborhood-nav-pill">Schools</a>{% endif %}
+        <a href="#city-hall" class="neighborhood-nav-pill">City hall</a>
+      </div>
+    </div>
+  </nav>
+
+  {# ==========================================================================
+     RIGHT NOW: one feature card + a rail of live scores
      ========================================================================== #}
   {% set w_city = city_weather[city_slug] if city_weather else null %}
   {% set t_live = transit_radar_live[city_slug] if transit_radar_live else null %}
@@ -91,197 +91,189 @@ eleventyComputed:
     {% endfor %}
   {% endif %}
 
-  <section id="happening-now" class="portal-section-glance">
-    <h2 class="text-section-title section-title-clean">Happening Now</h2>
-    <div class="glance-five-grid">
+  {% set has_right_now = (w_city and w_city.current and w_city.current.temp_f is not none) or (t_live and (t_live.active_commute_score is not none or t_live.active_transit_score is not none)) or (supply_val is not none) %}
+  {% if has_right_now %}
+  <section id="right-now" class="section" aria-label="Right now in {{ active_neighborhood }}">
 
-      {# 3.1: Current Weather #}
-      {% if w_city and w_city.current and w_city.current.temp_f is not none %}
-        {% set w_code = w_city.current.weather_code | int %}
-        {% set w_label = "Rain" if w_code >= 50 else ("Cloudy" if w_code == 3 else "Sunny") %}
-        <a href="/neighborhood/{{ city_slug }}/weather/" class="glance-tile-link">
-          <article class="glance-tile-card">
-            <span class="text-overline text-accent-alpine">CURRENT WEATHER</span>
-            <div class="glance-tile-body">
-              <div class="glance-weather-left">
-                <div class="glance-weather-icon" aria-hidden="true">
-                  <svg viewBox="0 0 32 32" fill="none" class="glance-weather-svg">
-                    {% if w_code >= 50 %}
-                      <path d="M7 19a5 5 0 0 1 1-9.9 7 7 0 0 1 13.5 1.9A4.5 4.5 0 0 1 25 19H7z" class="weather-vector-cloud" />
-                      <line x1="10" y1="22" x2="8" y2="27" class="weather-vector-rain" />
-                      <line x1="16" y1="22" x2="14" y2="27" class="weather-vector-rain" />
-                    {% elif w_code == 3 %}
-                      <path d="M8 22a5 5 0 0 1 1-9.9 7 7 0 0 1 13.5 1.9A4.5 4.5 0 0 1 26 22H8z" class="weather-vector-cloud" />
-                    {% else %}
-                      <circle cx="16" cy="16" r="7" class="weather-vector-sun-core" />
-                      <line x1="16" y1="4" x2="16" y2="7" class="weather-vector-sun-rays" />
-                      <line x1="16" y1="25" x2="16" y2="28" class="weather-vector-sun-rays" />
-                      <line x1="4" y1="16" x2="7" y2="16" class="weather-vector-sun-rays" />
-                      <line x1="25" y1="16" x2="28" y2="16" class="weather-vector-sun-rays" />
-                    {% endif %}
-                  </svg>
-                </div>
-                <span class="glance-temp-numeral">{{ w_city.current.temp_f | round }}&deg;</span>
-              </div>
-              <div class="glance-weather-right">
-                <span class="glance-status-primary">{{ w_label }}</span>
-                {% if w_city.forecast_7_day and w_city.forecast_7_day.temp_max and w_city.forecast_7_day.temp_min %}
-                  <span class="glance-status-sub">H: {{ w_city.forecast_7_day.temp_max[0] | round }}&deg; L: {{ w_city.forecast_7_day.temp_min[0] | round }}&deg;</span>
-                {% endif %}
-              </div>
-            </div>
-          </article>
-        </a>
+    {% if w_city and w_city.current and w_city.current.temp_f is not none %}
+      {% set wc = w_city.current.weather_code | int %}
+      {% set w_label = "Clear" %}
+      {% if wc == 1 or wc == 2 %}{% set w_label = "Partly cloudy" %}
+      {% elif wc == 3 %}{% set w_label = "Overcast" %}
+      {% elif wc == 45 or wc == 48 %}{% set w_label = "Fog" %}
+      {% elif wc >= 51 and wc <= 57 %}{% set w_label = "Drizzle" %}
+      {% elif wc >= 61 and wc <= 67 %}{% set w_label = "Rain" %}
+      {% elif wc >= 71 and wc <= 77 %}{% set w_label = "Snow" %}
+      {% elif wc >= 80 and wc <= 82 %}{% set w_label = "Rain showers" %}
+      {% elif wc >= 85 and wc <= 86 %}{% set w_label = "Snow showers" %}
+      {% elif wc >= 95 %}{% set w_label = "Thunderstorms" %}
       {% endif %}
 
-      {# 3.2: Sunrise & Sunset #}
-      {% if w_city and w_city.astronomy and w_city.astronomy.sunrise_today and w_city.astronomy.sunset_today %}
-        {% set raw_rise = w_city.astronomy.sunrise_today %}
-        {% set raw_set = w_city.astronomy.sunset_today %}
-        {% set rise_h = raw_rise.split('T')[1].split(':')[0] | int %}
-        {% set rise_m = raw_rise.split('T')[1].split(':')[1] %}
-        {% set rise_mins = rise_h * 60 + (rise_m | int) %}
-        {% set rise_disp = (12 if rise_h == 0 else (rise_h if rise_h <= 12 else rise_h - 12)) ~ ':' ~ rise_m ~ (' AM' if rise_h < 12 else ' PM') %}
-
-        {% set set_h = raw_set.split('T')[1].split(':')[0] | int %}
-        {% set set_m = raw_set.split('T')[1].split(':')[1] %}
-        {% set set_mins = set_h * 60 + (set_m | int) %}
-        {% set set_disp = (12 if set_h == 0 else (set_h if set_h <= 12 else set_h - 12)) ~ ':' ~ set_m ~ (' AM' if set_h < 12 else ' PM') %}
-
-        {% set sun_angle = 90 %}
-        {% if w_city.last_updated and ('T' in w_city.last_updated) %}
-          {% set u_h = w_city.last_updated.split('T')[1].split(':')[0] | int %}
-          {% set u_m = w_city.last_updated.split('T')[1].split(':')[1] | int %}
-          {% set cur_h = (u_h - 8 + 24) % 24 %}
-          {% set cur_mins = cur_h * 60 + u_m %}
-          {% if cur_mins >= rise_mins and cur_mins <= set_mins %}
-            {% set sun_angle = (((cur_mins - rise_mins) / (set_mins - rise_mins)) * 180) | round(1) %}
-          {% else %}
-            {% set night_dur = (1440 - set_mins) + rise_mins %}
-            {% set elapsed = (cur_mins - set_mins) if cur_mins > set_mins else ((1440 - set_mins) + cur_mins) %}
-            {% set sun_angle = (180 + ((elapsed / night_dur) * 180)) | round(1) %}
-          {% endif %}
+      <a href="/neighborhood/{{ city_slug }}/weather/" class="feature pad stat-link">
+        <span class="overline">Right now</span>
+        <div class="now">
+          <div class="now-temp">{{ w_city.current.temp_f | round }}&deg;</div>
+          <div class="now-cond">
+            <b>{{ w_label }}</b>
+            {% if w_city.forecast_7_day and w_city.forecast_7_day.temp_max and w_city.forecast_7_day.temp_min %}H {{ w_city.forecast_7_day.temp_max[0] | round }}&deg; &middot; L {{ w_city.forecast_7_day.temp_min[0] | round }}&deg;{% endif %}
+          </div>
+        </div>
+        {% if w_city.astronomy and w_city.astronomy.sunrise_today and w_city.astronomy.sunset_today %}
+          {% set raw_rise = w_city.astronomy.sunrise_today %}
+          {% set raw_set = w_city.astronomy.sunset_today %}
+          {% set rise_h = raw_rise.split('T')[1].split(':')[0] | int %}
+          {% set rise_m = raw_rise.split('T')[1].split(':')[1] %}
+          {% set set_h = raw_set.split('T')[1].split(':')[0] | int %}
+          {% set set_m = raw_set.split('T')[1].split(':')[1] %}
+          {% set day_mins = (set_h * 60 + (set_m | int)) - (rise_h * 60 + (rise_m | int)) %}
+          <div class="now-sun">
+            <div><span class="overline">Sunrise</span>{{ (12 if rise_h == 0 else (rise_h if rise_h <= 12 else rise_h - 12)) }}:{{ rise_m }} {{ 'AM' if rise_h < 12 else 'PM' }}</div>
+            <div><span class="overline">Sunset</span>{{ (12 if set_h == 0 else (set_h if set_h <= 12 else set_h - 12)) }}:{{ set_m }} {{ 'AM' if set_h < 12 else 'PM' }}</div>
+            <div class="now-sun-end"><span class="overline">Daylight</span>{{ (day_mins / 60) | int }}h {{ day_mins % 60 }}m</div>
+          </div>
         {% endif %}
+      </a>
+    {% endif %}
 
-        <a href="/neighborhood/{{ city_slug }}/weather/" class="glance-tile-link">
-          <article class="glance-tile-card">
-            <span class="text-overline text-accent-alpine">SUNRISE &amp; SUNSET</span>
-            <div class="glance-solar-row">
-              <span class="glance-solar-time">{{ rise_disp }}</span>
-              <div class="glance-solar-dial" aria-hidden="true">
-                <svg viewBox="0 0 100 100" class="glance-solar-svg">
-                  <path d="M 10 50 A 40 40 0 0 1 90 50" class="glance-solar-day" />
-                  <path d="M 90 50 A 40 40 0 0 1 10 50" class="glance-solar-night" />
-                  <polygon points="6,54 14,54 10,45" class="glance-solar-arrow-rise" />
-                  <polygon points="86,46 94,46 90,55" class="glance-solar-arrow-set" />
-                  <g transform="rotate({{ sun_angle }}, 50, 50)">
-                    <circle cx="10" cy="50" r="5" class="glance-solar-dot" />
-                  </g>
-                </svg>
-              </div>
-              <span class="glance-solar-time">{{ set_disp }}</span>
-            </div>
-          </article>
-        </a>
-      {% endif %}
-
-      {# 3.3: Active Commute Score #}
+    {% if (t_live and (t_live.active_commute_score is not none or t_live.active_transit_score is not none)) or supply_val is not none %}
+    <div class="rail rail-gap">
       {% if t_live and t_live.active_commute_score is not none %}
         {% set c_val = t_live.active_commute_score | int %}
-        {% set c_tier = "score-tier-emerald" if c_val >= 80 else ("score-tier-alpine" if c_val >= 50 else "score-tier-crimson") %}
-        {% set c_label = "Light Traffic" if c_val >= 80 else ("Moderate Traffic" if c_val >= 50 else "Heavy Traffic") %}
-        <a href="/neighborhood/{{ city_slug }}/transit-commute/" class="glance-tile-link">
-          <article class="glance-tile-card">
-            <span class="text-overline text-accent-alpine">ACTIVE COMMUTE SCORE</span>
-            <div class="glance-score-row">
-              <span class="glance-score-badge {{ c_tier }}">{{ c_val }}</span>
-              <span class="glance-status-primary">{{ c_label }}</span>
-            </div>
-          </article>
+        <a href="/neighborhood/{{ city_slug }}/transit-commute/" class="surface stat stat-link">
+          <span class="overline">Commute</span>
+          <div class="stat-value {{ 'is-ok' if c_val >= 80 else ('is-warn' if c_val >= 50 else 'is-bad') }}">{{ c_val }}</div>
+          <div class="stat-sub">{{ "Light traffic" if c_val >= 80 else ("Moderate traffic" if c_val >= 50 else "Heavy traffic") }}</div>
         </a>
       {% endif %}
-
-      {# 3.4: Active Transit Score #}
       {% if t_live and t_live.active_transit_score is not none %}
         {% set tr_val = t_live.active_transit_score | int %}
-        {% set tr_tier = "score-tier-emerald" if tr_val >= 80 else ("score-tier-alpine" if tr_val >= 40 else "score-tier-crimson") %}
-        {% set tr_label = "High Service" if tr_val >= 80 else ("Moderate Service" if tr_val >= 40 else "Low Service") %}
-        <a href="/neighborhood/{{ city_slug }}/transit-commute/" class="glance-tile-link">
-          <article class="glance-tile-card">
-            <span class="text-overline text-accent-alpine">ACTIVE TRANSIT SCORE</span>
-            <div class="glance-score-row">
-              <span class="glance-score-badge {{ tr_tier }}">{{ tr_val }}</span>
-              <span class="glance-status-primary">{{ tr_label }}</span>
-            </div>
-          </article>
+        <a href="/neighborhood/{{ city_slug }}/transit-commute/" class="surface stat stat-link">
+          <span class="overline">Transit</span>
+          <div class="stat-value {{ 'is-ok' if tr_val >= 80 else ('is-mid' if tr_val >= 40 else 'is-bad') }}">{{ tr_val }}</div>
+          <div class="stat-sub">{{ "High service" if tr_val >= 80 else ("Moderate service" if tr_val >= 40 else "Low service") }}</div>
         </a>
       {% endif %}
-
-      {# 3.5: Real Estate Market Gauge #}
       {% if supply_val is not none %}
         {% set m_supply = supply_val | float %}
         {% set m_capped = 6.0 if m_supply > 6.0 else (0.0 if m_supply < 0.0 else m_supply) %}
         {% set m_angle = -90 + ((m_capped / 6.0) * 180) %}
-        {% set m_state = "Seller's Market" if m_supply < 2.0 else ("Balanced Market" if m_supply <= 4.0 else "Buyer's Market") %}
-        <a href="/neighborhood/{{ city_slug }}/real-estate/" class="glance-tile-link">
-          <article class="glance-tile-card">
-            <span class="text-overline text-accent-alpine">REAL ESTATE MARKET</span>
-            <div class="glance-gauge-row">
-              <div class="glance-gauge-stage" aria-hidden="true">
-                <svg viewBox="0 0 100 54" class="glance-gauge-svg">
-                  <defs>
-                    <linearGradient id="glanceMarketGrad-{{ city_slug }}" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stop-color="#D9232A" />
-                      <stop offset="28%" stop-color="#D9232A" />
-                      <stop offset="38%" stop-color="#1E4D6B" />
-                      <stop offset="62%" stop-color="#1E4D6B" />
-                      <stop offset="72%" stop-color="#D9232A" />
-                      <stop offset="100%" stop-color="#D9232A" />
-                    </linearGradient>
-                  </defs>
-                  <path d="M 10 48 A 40 40 0 0 1 90 48" fill="none" stroke="url(#glanceMarketGrad-{{ city_slug }})" stroke-width="11" stroke-linecap="round" />
-                  <g transform="translate(50, 48) rotate({{ m_angle }})">
-                    <polygon points="-2,0 2,0 0,-36" class="glance-gauge-needle" />
-                    <circle cx="0" cy="0" r="4" class="glance-gauge-needle" />
-                  </g>
-                </svg>
-              </div>
-              <span class="glance-status-primary">{{ m_state }}</span>
-            </div>
-          </article>
+        <a href="/neighborhood/{{ city_slug }}/real-estate/" class="surface stat stat-link">
+          <span class="overline">Market</span>
+          <svg class="gauge" width="100" height="44" viewBox="0 0 100 44" aria-hidden="true">
+            <defs>
+              <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" class="gauge-stop-a"/><stop offset="0.5" class="gauge-stop-b"/><stop offset="1" class="gauge-stop-a"/>
+              </linearGradient>
+            </defs>
+            <path class="gauge-track" d="M6 38a44 44 0 0 1 88 0"/>
+            <path class="gauge-arc" d="M6 38a44 44 0 0 1 88 0"/>
+            <line class="gauge-needle" x1="50" y1="38" x2="50" y2="12" transform="rotate({{ m_angle }} 50 38)"/>
+          </svg>
+          <div class="stat-sub">{{ "Seller's market" if m_supply < 2.0 else ("Balanced market" if m_supply <= 4.0 else "Buyer's market") }}</div>
         </a>
       {% endif %}
-
     </div>
+    {% endif %}
   </section>
-
-  <hr class="section-divider">
+  {% endif %}
 
   {# ==========================================================================
-     SECTION 4: FEATURED LOCAL BUSINESSES
+     ALERTS: only what is active. Power alerts carry the utility contact.
+     ========================================================================== #}
+  {% set local_alerts = active_alerts.neighborhoods[city_slug] if (active_alerts and active_alerts.neighborhoods) else null %}
+  {% set wx_list = local_alerts.weather_alerts if (local_alerts and local_alerts.weather_alerts) else [] %}
+  {% set pw_list = local_alerts.power_incidents if (local_alerts and local_alerts.power_incidents) else [] %}
+  {% set sc_list = local_alerts.school_reports if (local_alerts and local_alerts.school_reports) else [] %}
+  {% set eq_list = local_alerts.earthquakes if (local_alerts and local_alerts.earthquakes) else [] %}
+  {% set wf_list = local_alerts.wildfires if (local_alerts and local_alerts.wildfires) else [] %}
+  {% set any_alert = (wx_list | length) + (pw_list | length) + (sc_list | length) + (eq_list | length) + (wf_list | length) %}
+
+  <section id="alerts" class="section" aria-label="{{ active_neighborhood }} alerts">
+    <div class="section-head">
+      <h2>Alerts</h2>
+      <a class="section-link" href="/neighborhood/{{ city_slug }}/emergency-safety/">Safety hub &rarr;</a>
+    </div>
+
+    <div class="alert-stack">
+      {% for wx in wx_list %}
+        <div class="alert-row is-weather">
+          <div class="alert-row-head">
+            <div class="alert-row-ic" aria-hidden="true">&#9888;</div>
+            <h3 class="alert-row-title">{{ wx.event }}</h3>
+            {% if wx.severity %}<span class="alert-row-sev">{{ wx.severity | upper }}</span>{% endif %}
+          </div>
+          {% if wx.headline %}<p class="alert-row-body">{{ wx.headline }}</p>{% endif %}
+          {% if wx.instruction %}<p class="alert-row-body">{{ wx.instruction }}</p>{% endif %}
+        </div>
+      {% endfor %}
+
+      {% for inc in pw_list %}
+        <div class="alert-row is-power">
+          <div class="alert-row-head">
+            <div class="alert-row-ic" aria-hidden="true">&#9889;</div>
+            <h3 class="alert-row-title">Power outage{% if inc.provider %} &middot; {{ inc.provider }}{% endif %}</h3>
+            {% if inc.status %}<span class="alert-row-sev">{{ inc.status | upper }}</span>{% endif %}
+          </div>
+          <p class="alert-row-body">
+            {% if inc.customers_affected %}{{ inc.customers_affected }} customers affected. {% endif %}{% if inc.cause %}Cause: {{ inc.cause }}. {% endif %}{% if inc.est_restoration %}Estimated restoration: {{ inc.est_restoration }}.{% endif %}
+          </p>
+          {% set outage_provider = inc.provider %}
+          {% include "components/widget/power-outage-contact.njk" %}
+        </div>
+      {% endfor %}
+
+      {% for rep in sc_list %}
+        <div class="alert-row is-other">
+          <div class="alert-row-head">
+            <div class="alert-row-ic" aria-hidden="true">&#127979;</div>
+            <h3 class="alert-row-title">{{ rep.org_name }}</h3>
+            {% if rep.category %}<span class="alert-row-sev">{{ rep.category | upper }}</span>{% endif %}
+          </div>
+          {% if rep.detail %}<p class="alert-row-body">{{ rep.detail }}</p>{% endif %}
+          {% if rep.tomorrow_note %}<p class="alert-row-body"><b>Tomorrow:</b> {{ rep.tomorrow_note }}</p>{% endif %}
+        </div>
+      {% endfor %}
+
+      {% for q in eq_list %}
+        <div class="alert-row is-other">
+          <div class="alert-row-head">
+            <div class="alert-row-ic" aria-hidden="true">&#127758;</div>
+            <h3 class="alert-row-title">M{{ q.magnitude }} earthquake</h3>
+            <span class="alert-row-sev">{{ q.distance_miles }} MI AWAY</span>
+          </div>
+          {% if q.place %}<p class="alert-row-body">{{ q.place }}</p>{% endif %}
+        </div>
+      {% endfor %}
+
+      {% for f in wf_list %}
+        <div class="alert-row is-other">
+          <div class="alert-row-head">
+            <div class="alert-row-ic" aria-hidden="true">&#128293;</div>
+            <h3 class="alert-row-title">{{ f.name }}</h3>
+            <span class="alert-row-sev">{{ f.distance_miles }} MI AWAY</span>
+          </div>
+          <p class="alert-row-body">{{ f.acres }} acres{% if f.containment_percent is not none %} &middot; {{ f.containment_percent }}% contained{% endif %}</p>
+        </div>
+      {% endfor %}
+    </div>
+
+    {% if any_alert == 0 %}
+      <div class="allclear"><span class="dot is-ok"></span>Weather, power, earthquakes, wildfires and schools: all clear</div>
+    {% endif %}
+  </section>
+
+  {# ==========================================================================
+     LOCAL FAVORITES: rail of businesses
      ========================================================================== #}
   {% set city_cats = city_businesses[city_slug].categories if (city_businesses and city_businesses[city_slug] and city_businesses[city_slug].categories) else null %}
-  {% set active_featcat_key = "FeatCat" ~ current_month %}
-  {% set feat_raw = city[active_featcat_key] | default("coffee") %}
+  {% set feat_raw = city["FeatCat" ~ current_month] | default("coffee") %}
   {% set feat_tags = feat_raw.split(',') %}
   {% set tag_aliases = {
-    "breakfast_brunch": "coffee",
-    "coffeeroasters": "coffee",
-    "desserts": "bakeries",
-    "icecream": "bakeries",
-    "gelato": "bakeries",
-    "italian": "pizza",
-    "tacos": "mexican",
-    "foodtrucks": "mexican",
-    "fishnchips": "seafood",
-    "beer_gardens": "breweries",
-    "pubs": "breweries",
-    "sportsbars": "breweries",
-    "vietnamese": "thai",
-    "ramen": "thai",
-    "newamerican": "steak"
+    "breakfast_brunch": "coffee", "coffeeroasters": "coffee", "desserts": "bakeries", "icecream": "bakeries",
+    "gelato": "bakeries", "italian": "pizza", "tacos": "mexican", "foodtrucks": "mexican", "fishnchips": "seafood",
+    "beer_gardens": "breweries", "pubs": "breweries", "sportsbars": "breweries", "vietnamese": "thai",
+    "ramen": "thai", "newamerican": "steak"
   } %}
-
   {% set resolved_biz_list = [] %}
   {% set resolved_cat_name = "" %}
   {% if city_cats %}
@@ -304,33 +296,30 @@ eleventyComputed:
   {% endif %}
 
   {% if (resolved_biz_list | length) > 0 %}
-    <section id="featured-businesses" class="portal-section-businesses">
-      <h2 class="text-section-title section-title-clean">Featured Local Businesses</h2>
-      <div class="horizontal-scroll-section scroll-variant-medium" tabindex="0">
-        {% for biz in resolved_biz_list %}
-          {% if biz.name and loop.index0 < 3 %}
-            <div class="horizontal-scroll-item">
-              {% set business_name = biz.name %}
-              {% set business_category = resolved_cat_name or biz.category %}
-              {% set business_price_level = biz.price_level %}
-              {% set business_rating = biz.rating %}
-              {% set business_reviews_count = biz.review_count %}
-              {% set business_address = biz.location %}
-              {% set business_summary = biz.summary %}
-              {% set business_image_url = biz.image_url %}
-              {% set business_url = biz.url %}
-              {% include "components/widget/business-listing.njk" %}
+  <section id="local-favorites" class="section" aria-label="Local favorites in {{ active_neighborhood }}">
+    <div class="section-head"><h2>Local favorites</h2></div>
+    <div class="rail rail-grid">
+      {% for biz in resolved_biz_list %}
+        {% if biz.name and loop.index0 < 6 %}
+          {% set biz_cat = (resolved_cat_name or biz.category or '') | replace('_', ' ') | title %}
+          <a class="surface biz" href="{{ biz.url or '#' }}" {% if biz.url %}target="_blank" rel="noopener noreferrer"{% endif %}>
+            <div class="biz-photo">
+              {% if biz.image_url %}<img src="{{ biz.image_url }}" alt="" loading="lazy">{% endif %}
+              {% if biz.rating %}<span class="biz-tag">&#9733; {{ biz.rating }}{% if biz.review_count %} &middot; {{ biz.review_count }}{% endif %}</span>{% endif %}
             </div>
-          {% endif %}
-        {% endfor %}
-      </div>
-    </section>
-
-    <hr class="section-divider">
+            <div class="biz-body">
+              <h3 class="biz-name">{{ biz.name }}</h3>
+              <p class="biz-meta">{{ biz_cat }}{% if biz.location %} &middot; {{ biz.location }}{% endif %}</p>
+            </div>
+          </a>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </section>
   {% endif %}
 
   {# ==========================================================================
-     SECTION 5: NEWS & EVENTS (Full 1200px Side-by-Side 2-Column Split)
+     THIS WEEK: events then news, flat rows
      ========================================================================== #}
   {% set news_region_primary = city['News Region'].split(',')[0] | trim | lower if city['News Region'] else city_slug %}
   {% set filtered_news = [] %}
@@ -359,78 +348,96 @@ eleventyComputed:
   {% endif %}
 
   {% if (filtered_news | length) > 0 or (filtered_events | length) > 0 %}
-    <section id="news-events" class="portal-section-news-events">
-      <h2 class="text-section-title section-title-clean">News &amp; Events</h2>
-      <div class="section-grid-static grid-cols-2">
-
-        {% if (filtered_news | length) > 0 %}
-          <div>
-            {% set city_name = active_neighborhood %}
-            {% set news_heading = "Recent News" %}
-            {% set news_items = filtered_news %}
-            {% set predefined_category = null %}
-            {% set news_all_url = "/neighborhood/" ~ city_slug ~ "/news-events/" %}
-            {% include "components/widget/news-summary-list-five.njk" %}
-          </div>
-        {% endif %}
-
-        {% if (filtered_events | length) > 0 %}
-          <div>
-            {% set city_name = active_neighborhood %}
-            {% set events_heading = "Upcoming Events" %}
-            {% set events_items = filtered_events %}
-            {% set predefined_category = null %}
-            {% set events_all_url = "/neighborhood/" ~ city_slug ~ "/news-events/" %}
-            {% include "components/widget/events-summary-list-five.njk" %}
-          </div>
-        {% endif %}
-
-      </div>
-    </section>
-
-    <hr class="section-divider">
-  {% endif %}
-
-  {# ==========================================================================
-     SECTION 6: SPORTS (Compact 3-Column Level Scoreboards)
-     ========================================================================== #}
-  {% if sports_data and sports_data.teams %}
-    <section id="local-sports" class="portal-section-sports">
-      <h2 class="text-section-title section-title-clean">Sports</h2>
-      <div class="section-grid-static grid-cols-3 sports-compact-grid">
-        {% set display_levels = ["Professional", "Minor League", "Collegiate"] %}
-        {% for target_level in display_levels %}
-          {% set matched_team = null %}
-          {% for team in sports_data.teams %}
-            {% if not matched_team and team.level == target_level and team.recentGames and (team.recentGames | length) > 0 %}
-              {% set matched_team = team %}
-            {% endif %}
-          {% endfor %}
-
-          {% if matched_team %}
-            {% set latest_game = matched_team.recentGames[0] %}
-            <div>
-              {% set scorebox_header = (latest_game.league or matched_team.sport) ~ " • " ~ matched_team.teamName %}
-              {% set scorebox_status_text = (latest_game.status or "FINAL") | upper %}
-              {% set scorebox_local_name = latest_game.home_team %}
-              {% set scorebox_local_record = "(" ~ matched_team.currentRecord ~ ")" if matched_team.currentRecord else "" %}
-              {% set scorebox_local_score = latest_game.home_score %}
-              {% set scorebox_opp_name = latest_game.away_team %}
-              {% set scorebox_opp_record = "" %}
-              {% set scorebox_opp_score = latest_game.away_score %}
-              {% set scorebox_recap_url = "/sports/" ~ matched_team.slug ~ "/" %}
-              {% include "components/widget/sports-score-box.njk" %}
+  <section id="news-events" class="section" aria-label="News and events in {{ active_neighborhood }}">
+    <div class="section-head">
+      <h2>This week</h2>
+      <a class="section-link" href="/neighborhood/{{ city_slug }}/news-events/">All {{ active_neighborhood }} &rarr;</a>
+    </div>
+    <div class="two-col">
+      {% if (filtered_events | length) > 0 %}
+      <div>
+        {% for ev in filtered_events %}
+          {% if loop.index0 < 3 %}
+            {% set ev_when = (ev.display_date or ev.date or '') %}
+            {% set ev_bits = (ev_when.split(', ') | last).split(' ') %}
+            <div class="row">
+              {% if (ev_bits | length) == 2 %}
+                <div class="row-date"><small>{{ ev_bits[0] }}</small><b>{{ ev_bits[1] }}</b></div>
+              {% endif %}
+              <a class="row-main" href="{{ ev.url or ev.link or '#' }}">
+                <h3 class="row-title">{{ ev.title }}</h3>
+                <p class="row-meta">{% if (ev_bits | length) != 2 and ev_when %}{{ ev_when }}{% if ev.time or ev.display_time %} &middot; {% endif %}{% endif %}{{ ev.time or ev.display_time or '' }}{% if ev.location %}{% if ev.time or ev.display_time %} &middot; {% endif %}{{ ev.location }}{% endif %}</p>
+              </a>
             </div>
           {% endif %}
         {% endfor %}
       </div>
-    </section>
-
-    <hr class="section-divider">
+      {% endif %}
+      {% if (filtered_news | length) > 0 %}
+      <div>
+        {% for item in filtered_news %}
+          {% if loop.index0 < 3 %}
+            <div class="row">
+              <a class="row-main" href="{{ item.url or item.link }}" target="_blank" rel="noopener noreferrer">
+                <div class="row-src">{{ item.source | default("Regional") }}</div>
+                <h3 class="row-title">{{ item.title }}</h3>
+                <p class="row-meta">{{ item.date_formatted or item.published or '' }}</p>
+              </a>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </section>
   {% endif %}
 
   {# ==========================================================================
-     SECTION 7: ABOUT NEIGHBORHOOD (Single Section Heading + Prose Card)
+     SCHOOLS: one link to the district directory
+     ========================================================================== #}
+  {% if primary_district %}
+  <section id="schools" class="section" aria-label="Schools in {{ active_neighborhood }}">
+    <div class="section-head"><h2>Schools</h2></div>
+    <div class="surface link-list">
+      <a class="link-row" href="/region/school/{{ primary_district | slugify }}/">
+        <div class="row-main">
+          <h3 class="row-title">{{ primary_district }}</h3>
+          <p class="link-row-copy">Full directory &middot; every school, one page</p>
+        </div>
+        <span class="row-chev" aria-hidden="true">&rsaquo;</span>
+      </a>
+    </div>
+  </section>
+  {% endif %}
+
+  {# ==========================================================================
+     CITY HALL: replaces the old municipal pages with direct links
+     ========================================================================== #}
+  {% if city['City Website'] or city['Permit URL'] or city['Police URL'] or city['Crisis URL'] %}
+  <section id="city-hall" class="section" aria-label="{{ active_neighborhood }} city hall links">
+    <div class="section-head"><h2>City hall</h2></div>
+    <div class="surface link-list">
+      {% if city['City Website'] %}
+        <a class="link-row" href="{{ city['City Website'] }}" target="_blank" rel="noopener noreferrer"><h3 class="row-title">City of {{ active_neighborhood }} website</h3><span class="row-chev" aria-hidden="true">&#8599;</span></a>
+      {% endif %}
+      {% if city['Permit URL'] %}
+        <a class="link-row" href="{{ city['Permit URL'] }}" target="_blank" rel="noopener noreferrer"><h3 class="row-title">Permits &amp; building</h3><span class="row-chev" aria-hidden="true">&#8599;</span></a>
+      {% endif %}
+      {% if city['Police URL'] %}
+        <a class="link-row" href="{{ city['Police URL'] }}" target="_blank" rel="noopener noreferrer"><h3 class="row-title">{{ city['Police Department Name'] or 'Police department' }}</h3><span class="row-chev" aria-hidden="true">&#8599;</span></a>
+      {% endif %}
+      {% if city['Crisis URL'] %}
+        <a class="link-row" href="{{ city['Crisis URL'] }}" target="_blank" rel="noopener noreferrer"><h3 class="row-title">Crisis &amp; behavioral health resources</h3><span class="row-chev" aria-hidden="true">&#8599;</span></a>
+      {% endif %}
+      {% if city['County Website'] %}
+        <a class="link-row" href="{{ city['County Website'] }}" target="_blank" rel="noopener noreferrer"><h3 class="row-title">{{ city.County }} County</h3><span class="row-chev" aria-hidden="true">&#8599;</span></a>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  {# ==========================================================================
+     ABOUT: editorial prose
      ========================================================================== #}
   {% set active_ep = "EP12" %}
   {% for m in range(1, 13) %}
@@ -465,14 +472,27 @@ eleventyComputed:
   {% endif %}
 
   {% if editorial_html %}
-    <section id="about-neighborhood" class="portal-section-editorial" aria-label="About {{ active_neighborhood }}">
-      <h2 class="text-section-title section-title-clean">About {{ active_neighborhood }}</h2>
-      <article class="surface-bento neighborhood-editorial-card">
-        <div class="editorial-prose-body text-body">
-          {{ editorial_html | safe }}
-        </div>
-      </article>
-    </section>
+  <section id="about-neighborhood" class="section" aria-label="About {{ active_neighborhood }}">
+    <div class="section-head"><h2>About {{ active_neighborhood }}</h2></div>
+    <article class="surface pad-lg"><div class="prose">{{ editorial_html | safe }}</div></article>
+  </section>
   {% endif %}
+
+  {# ==========================================================================
+     COMMUNITY CTA: Facebook group (data: city.FBCommunityGroup)
+     ========================================================================== #}
+  <section id="community" class="section" aria-label="{{ active_neighborhood }} community group">
+    <div class="cta">
+      <div class="cta-body">
+        <h2 class="cta-title">Continue the conversation&hellip;</h2>
+        <p class="cta-copy">Neighbors in {{ active_neighborhood }} swap tips, recs and heads-ups.</p>
+      </div>
+      {% if city.FBCommunityGroup %}
+        <a class="btn-glow" href="{{ city.FBCommunityGroup }}" target="_blank" rel="noopener noreferrer">Join</a>
+      {% else %}
+        <span class="cta-soon">Coming soon</span>
+      {% endif %}
+    </div>
+  </section>
 
 </main>

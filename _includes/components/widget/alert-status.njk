@@ -42,10 +42,18 @@
   {% endfor %}
 {% endif %}
 
+{% set areas_alert = 0 %}
+{% if (not is_city_context) and active_alerts and active_alerts.neighborhoods %}
+  {% for slug, n_obj in active_alerts.neighborhoods %}
+    {% if n_obj.weather or n_obj.power_outage or n_obj.earthquake or n_obj.wildfire or n_obj.school_level == 'red' or n_obj.school_level == 'amber' %}
+      {% set areas_alert = areas_alert + 1 %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
 {% set has_red = p_alert or q_alert or w_alert or wx_alert or (s_level == 'red') %}
 {% set has_amber = (not has_red) and (s_level == 'amber') %}
 {% set wrapper_state = 'is-alert' if has_red else ('is-amber' if has_amber else 'is-optimal') %}
-{% set trigger_text = (alert_count ~ ' Active Alert' ~ ('' if alert_count == 1 else 's')) if has_red else ('Active Advisory' if has_amber else 'No Active Alerts') %}
+{% set trigger_text = ((('Alerts in ' ~ areas_alert ~ (' area' if areas_alert == 1 else ' areas')) if areas_alert > 0 else 'All clear') if not is_city_context else ((alert_count ~ ' Active Alert' ~ ('' if alert_count == 1 else 's')) if has_red else ('Active Advisory' if has_amber else 'No Active Alerts'))) %}
 {% set school_item_state = 'is-alert' if s_level == 'red' else ('is-amber' if s_level == 'amber' else 'is-optimal') %}
 
 <div class="alert-center-wrapper {{ wrapper_state }}" id="alertCenterWrapper">
@@ -57,7 +65,7 @@
           aria-label="Alert Center: {{ trigger_text }}">
     <span class="alert-led-dot" id="alertTriggerDot"></span>
     <span class="alert-text-stack">
-      <span class="alert-label-top">{% if is_city_context and city and city.City %}{{ city.City }} Alerts{% else %}Alert Center{% endif %}</span>
+      <span class="alert-label-top">{% if is_city_context and city and city.City %}{{ city.City }} Alerts{% else %}Puget Sound{% endif %}</span>
       <span class="alert-status-bottom" id="alertTriggerLabel">{{ trigger_text }}</span>
     </span>
   </button>

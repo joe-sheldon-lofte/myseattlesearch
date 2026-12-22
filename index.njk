@@ -1,14 +1,11 @@
 ---
 layout: layouts/base.njk
 title: "Puget Sound Neighborhoods & Regional Gateways | MySeattleSearch"
-meta_description: "Explore 58 Puget Sound municipal portals, live real estate telemetry, sports coverage, and Cascadia travel intelligence."
+meta_description: "Explore 58 Puget Sound neighborhoods with live weather, transit, alerts, schools, local news and real estate tools."
 permalink: "index.html"
 ---
-
-{# Data Ingestion: Partition 58 Neighborhoods by County Context #}
 {% set king_neighborhoods = [] %}
 {% set snohomish_neighborhoods = [] %}
-
 {% if city_data %}
   {% for n in city_data %}
     {% set n_county = (n.County or '') | lower | trim %}
@@ -20,150 +17,138 @@ permalink: "index.html"
   {% endfor %}
 {% endif %}
 
-<main class="traffic-portal-main">
+{% set sea_w = city_weather['seattle'] if city_weather else null %}
+{% set areas_alert = 0 %}
+{% if active_alerts and active_alerts.neighborhoods %}
+  {% for slug, n_obj in active_alerts.neighborhoods %}
+    {% if n_obj.weather or n_obj.power_outage or n_obj.earthquake or n_obj.wildfire or n_obj.school_level == 'red' or n_obj.school_level == 'amber' %}
+      {% set areas_alert = areas_alert + 1 %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
 
-  <!-- =========================================================================
-       1. NEIGHBORHOODS BILLBOARD (Directory & Dual County Jump Engine)
-       ========================================================================= -->
-  <section id="neighborhoods" class="traffic-billboard-section billboard-neighborhoods" aria-label="Puget Sound Neighborhoods Navigation">
-    <div class="traffic-billboard-scrim" aria-hidden="true"></div>
+<main class="page">
 
-    <div class="traffic-glass-card traffic-glass-card-primary">
-      <span class="text-overline traffic-card-overline">LOCAL NEIGHBORHOODS AND RESOURCES</span>
-      <h1 class="traffic-card-title">Find Your Neighborhood to Explore</h1>
-      <p class="traffic-card-desc">
-        Access hyper-local data, live transit and commute information, public safety, public school information, and more.
-      </p>
-
-      <div class="traffic-selector-grid">
-        
-        {# King County Dropdown #}
-        <div class="traffic-select-wrapper">
-          <label for="king-county-select" class="traffic-select-label">King County Portals</label>
-          <select id="king-county-select" 
-                  class="traffic-select-pill" 
-                  onchange="if(this.value) window.location.href=this.value;"
-                  aria-label="Select a King County Neighborhood">
-            <option value="">Jump to King County Neighborhood...</option>
-            {% for item in king_neighborhoods | sort_by("City") %}
-              <option value="/neighborhood/{{ item.City | slugify }}/">{{ item.City }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        {# Snohomish County Dropdown #}
-        <div class="traffic-select-wrapper">
-          <label for="snohomish-county-select" class="traffic-select-label">Snohomish County Portals</label>
-          <select id="snohomish-county-select" 
-                  class="traffic-select-pill" 
-                  onchange="if(this.value) window.location.href=this.value;"
-                  aria-label="Select a Snohomish County Neighborhood">
-            <option value="">Jump to Snohomish County Neighborhood...</option>
-            {% for item in snohomish_neighborhoods | sort_by("City") %}
-              <option value="/neighborhood/{{ item.City | slugify }}/">{{ item.City }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
+  <header id="home-hero" class="hero" aria-label="The Neighborhood">
+    <svg class="topo" viewBox="0 0 390 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g fill="none" stroke="#fff" stroke-opacity=".07">
+        <ellipse cx="60" cy="60" rx="60" ry="34"/><ellipse cx="60" cy="60" rx="100" ry="58"/><ellipse cx="60" cy="60" rx="140" ry="82"/><ellipse cx="60" cy="60" rx="180" ry="106"/><ellipse cx="60" cy="60" rx="220" ry="130"/>
+      </g>
+    </svg>
+    <div class="hero-inner">
+      <div class="hero-eyebrow">Puget Sound &middot; {{ city_data | length }} neighborhoods</div>
+      <h1 class="hero-title">Your neighborhood, live.</h1>
+      <p class="hero-lede">Weather, transit, alerts, schools and local news for every city from Seattle to Snohomish.</p>
+      <button type="button" class="find" onclick="openSearchModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span>Find your neighborhood</span>
+      </button>
+      <div class="county-links">
+        <a class="chip" href="#king-county">King County</a>
+        <a class="chip" href="#snohomish-county">Snohomish County</a>
       </div>
-
     </div>
-  </section>
+    {% include "components/graphic/hero-landscape.njk" %}
+  </header>
 
-  <!-- =========================================================================
-       2. REAL ESTATE BILLBOARD (Canonical Platform Home Link)
-       ========================================================================= -->
-  <section id="real-estate" class="traffic-billboard-section billboard-realestate" aria-label="Puget Sound Real Estate Advisory">
-    <div class="traffic-billboard-scrim" aria-hidden="true"></div>
-
-    <div class="traffic-glass-card">
-      <span class="text-overline traffic-card-overline">MARKET INTELLIGENCE &amp; ADVISORY</span>
-      <h2 class="traffic-card-title">Real Estate &amp; Housing Data</h2>
-      <p class="traffic-card-desc">
-        Real estate resources, calculators, and services.
-      </p>
-
-      <a href="/realestate/" class="traffic-action-pill" aria-label="Enter MySeattleSearch Real Estate Homepage">
-        <span>Explore Real Estate Platform</span>
-        <span class="traffic-action-arrow" aria-hidden="true">&rarr;</span>
+  <section id="region-now" class="section" aria-label="Right now around Puget Sound">
+    <div class="section-head"><h2>Right now</h2></div>
+    <div class="rail rail-grid">
+      {% if sea_w and sea_w.current and sea_w.current.temp_f is not none %}
+      <a class="surface stat stat-link" href="/neighborhood/seattle/weather/">
+        <div class="overline">Seattle</div>
+        <div class="stat-value">{{ sea_w.current.temp_f | round }}&deg;</div>
+        <div class="stat-sub">Weather</div>
+      </a>
+      {% endif %}
+      <a class="surface stat stat-link" href="/region/emergency-safety/">
+        <div class="overline">Alerts</div>
+        <div class="stat-value {{ 'is-warn' if areas_alert > 0 else 'is-ok' }}">{{ areas_alert if areas_alert > 0 else 'Clear' }}</div>
+        <div class="stat-sub">{% if areas_alert > 0 %}{{ 'area' if areas_alert == 1 else 'areas' }} with alerts{% else %}No active alerts{% endif %}</div>
+      </a>
+      <a class="surface stat stat-link" href="/region/transit-commute/">
+        <div class="overline">Transit</div>
+        <div class="stat-value is-text">Commute</div>
+        <div class="stat-sub">Live conditions</div>
       </a>
     </div>
   </section>
 
-  <!-- =========================================================================
-       3. SPORTS BILLBOARD (Pro Sports Hub Link)
-       ========================================================================= -->
-  <section id="sports" class="traffic-billboard-section billboard-sports" aria-label="Pacific Northwest Sports Hub">
-    <div class="traffic-billboard-scrim" aria-hidden="true"></div>
-
-    <div class="traffic-glass-card">
-      <span class="text-overline traffic-card-overline">REGIONAL ATHLETICS</span>
-      <h2 class="traffic-card-title">Pacific Northwest Sports Hub</h2>
-      <p class="traffic-card-desc">
-        Live game updates, scores, divisional standings, and season schedules for 
-        Washington State professional, minor league, and college teams.
-      </p>
-
-      <div class="traffic-status-badge">
-        <span>✦ Coming Soon</span>
+  <section id="neighborhoods" class="section" aria-label="All neighborhoods">
+    <div class="section-head"><h2>Neighborhoods</h2></div>
+    <div class="surface pad-lg">
+      <div class="county-block" id="king-county">
+        <h3 class="county-block-title">King County</h3>
+        <div class="city-chips">
+          {% for item in king_neighborhoods | sort_by("City") %}
+            <a class="chip" href="/neighborhood/{{ item.City | slugify }}/">{{ item.City }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="county-block" id="snohomish-county">
+        <h3 class="county-block-title">Snohomish County</h3>
+        <div class="city-chips">
+          {% for item in snohomish_neighborhoods | sort_by("City") %}
+            <a class="chip" href="/neighborhood/{{ item.City | slugify }}/">{{ item.City }}</a>
+          {% endfor %}
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- =========================================================================
-       4. ENTERTAINMENT BILLBOARD (Coming Soon)
-       ========================================================================= -->
-  <section id="entertainment" class="traffic-billboard-section billboard-entertainment" aria-label="Arts and Culture Hub Preview">
-    <div class="traffic-billboard-scrim" aria-hidden="true"></div>
-
-    <div class="traffic-glass-card">
-      <span class="text-overline traffic-card-overline">MOVIES, TV SHOWS, &amp; MORE</span>
-      <h2 class="traffic-card-title">Entertainment &amp; Cultural Guide</h2>
-      <p class="traffic-card-desc">
-        Free streaming channels, latest movies, TV shows, TV guide, and streaming locations.
-      </p>
-
-      <div class="traffic-status-badge">
-        <span>✦ Coming Soon</span>
+  <section id="homes" class="section" aria-label="Homes">
+    <div class="surface feature keystone">
+      <div class="overline">Homes &middot; Coming soon</div>
+      <h2 class="keystone-title">Look up any home in the Sound.</h2>
+      <p class="keystone-copy">Parcel, tax and neighborhood details for your address, plus tools to check your assessment.</p>
+      <div class="keystone-actions">
+        <button type="button" class="btn-glow" onclick="openContactDrawer()">Get early access</button>
+        <a class="btn-ghost" href="/realestate/">Real estate</a>
       </div>
     </div>
   </section>
 
-  <!-- =========================================================================
-       5. TRAVEL BILLBOARD (Coming Soon)
-       ========================================================================= -->
-  <section id="travel" class="traffic-billboard-section billboard-travel" aria-label="Regional Travel Hub Preview">
-    <div class="traffic-billboard-scrim" aria-hidden="true"></div>
-
-    <div class="traffic-glass-card">
-      <span class="text-overline traffic-card-overline">ADVENTURES FROM THE SAN JUANS TO SYDNEY</span>
-      <h2 class="traffic-card-title">Curated Local, National, &amp; International Travel</h2>
-      <p class="traffic-card-desc">
-        Explore and book travel anywhere in the world, including specially curated excursions by local Pacific Northwest travel guides.
-      </p>
-
-      <div class="traffic-status-badge">
-        <span>✦ Coming Soon</span>
-      </div>
+  <section id="tools" class="section" aria-label="Real estate tools">
+    <div class="section-head">
+      <h2>Tools</h2>
+      <a class="section-link" href="/realestate/calculators/">All calculators &rarr;</a>
+    </div>
+    <div class="rail">
+      <a class="surface tool" href="/realestate/calculators/estnetproceeds/"><div class="tool-ic" aria-hidden="true">$</div><h3 class="tool-title">Net proceeds</h3><p class="tool-copy">Estimate what you keep when you sell.</p></a>
+      <a class="surface tool" href="/realestate/calculators/rentvsbuy/"><div class="tool-ic" aria-hidden="true">&#8644;</div><h3 class="tool-title">Rent vs. buy</h3><p class="tool-copy">See which makes sense over time.</p></a>
+      <a class="surface tool" href="/realestate/calculators/loancomparison/"><div class="tool-ic" aria-hidden="true">%</div><h3 class="tool-title">Loan comparison</h3><p class="tool-copy">Compare two loans side by side.</p></a>
+      <a class="surface tool" href="/realestate/calculators/buynowvslater/"><div class="tool-ic" aria-hidden="true">&#9201;</div><h3 class="tool-title">Buy now vs. later</h3><p class="tool-copy">Weigh waiting against buying today.</p></a>
     </div>
   </section>
 
-  <!-- =========================================================================
-       6. DIGITAL TOOLS BILLBOARD (Coming Soon)
-       ========================================================================= -->
-  <section id="digital-tools" class="traffic-billboard-section billboard-digitaltools" aria-label="Financial Tools Hub Preview">
-    <div class="traffic-billboard-scrim" aria-hidden="true"></div>
+  <section id="around-the-sound" class="section" aria-label="Around the Sound">
+    <div class="section-head">
+      <h2>Around the Sound</h2>
+      <a class="section-link" href="/region/news/">All news &rarr;</a>
+    </div>
+    {% if market_news and (market_news | length) > 0 %}
+    <div class="surface pad">
+      {% for item in market_news %}
+        {% if loop.index0 < 4 %}
+        <div class="row">
+          <a class="row-main" href="{{ item.url or item.link or '#' }}">
+            <h3 class="row-title">{{ item.title }}</h3>
+            <p class="row-meta">{{ item.source }}{% if item.date_formatted or item.published %} &middot; {{ item.date_formatted or item.published }}{% endif %}</p>
+          </a>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+    <p class="section-link-row"><a class="section-link" href="/region/events/">Regional events &rarr;</a></p>
+  </section>
 
-    <div class="traffic-glass-card">
-      <span class="text-overline traffic-card-overline">DIGITAL TOOLS AND GAMES</span>
-      <h2 class="traffic-card-title">Digital Tools and Games for Every Day Needs and Fun</h2>
-      <p class="traffic-card-desc">
-        Simple digital tools to help with every day tasks like editing PDFs, converting images, plus fun games and more!
-      </p>
-
-      <div class="traffic-status-badge">
-        <span>✦ Coming Soon</span>
-      </div>
+  <section id="coming-soon" class="section" aria-label="Coming soon">
+    <div class="section-head"><h2>Coming soon</h2></div>
+    <div class="rail rail-grid">
+      <div class="surface tool"><div class="tool-ic" aria-hidden="true">&#9917;</div><h3 class="tool-title">Sports</h3><p class="tool-copy">Scores and schedules for Washington teams.</p></div>
+      <div class="surface tool"><div class="tool-ic" aria-hidden="true">&#127916;</div><h3 class="tool-title">Entertainment</h3><p class="tool-copy">Streaming, movies and TV guide.</p></div>
+      <div class="surface tool"><div class="tool-ic" aria-hidden="true">&#9992;</div><h3 class="tool-title">Travel</h3><p class="tool-copy">Curated trips from the San Juans to Sydney.</p></div>
     </div>
   </section>
 

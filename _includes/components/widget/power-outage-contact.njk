@@ -1,0 +1,47 @@
+{#
+  COMPONENT: Power outage contact (widget.power.outage.contact)
+  PURPOSE: Tell a visitor exactly how to reach the utility, because this site is not the utility.
+  INPUT: outage_provider (String, from the outage record's provider field)
+  Contacts verified from each utility's own website (Dec 2026). Re-verify yearly.
+#}
+{% set _p = (outage_provider or '') | lower %}
+{% set u_name = '' %}
+{% set u_phone = '' %}
+{% set u_tel = '' %}
+{% set u_map = '' %}
+{% set u_report = '' %}
+{% set u_note = '' %}
+{% if 'puget' in _p or _p == 'pse' %}
+  {% set u_name = 'Puget Sound Energy' %}
+  {% set u_phone = '1-888-225-5773' %}
+  {% set u_tel = '18882255773' %}
+  {% set u_map = 'https://www.pse.com/en/outage/outage-map' %}
+  {% set u_report = 'https://www.pse.com/outage' %}
+{% elif 'snohomish' in _p or 'snopud' in _p %}
+  {% set u_name = 'Snohomish County PUD' %}
+  {% set u_phone = '425-783-1001' %}
+  {% set u_tel = '4257831001' %}
+  {% set u_map = 'https://outagemap.snopud.com' %}
+  {% set u_note = 'Automated outage line, 24 hours a day.' %}
+{% elif 'seattle' in _p or 'city light' in _p or _p == 'scl' %}
+  {% set u_name = 'Seattle City Light' %}
+  {% set u_phone = '206-684-3000' %}
+  {% set u_tel = '2066843000' %}
+  {% set u_map = 'https://www.seattle.gov/city-light/outages' %}
+  {% set u_note = 'Have your account number or the phone number on your account ready.' %}
+{% endif %}
+
+<div class="outage-contact">
+  {% if u_name %}
+    <p class="outage-contact-label"><b>Is your power out?</b> This site can&rsquo;t restore it or see your account. Report it to {{ u_name }} directly.</p>
+    <div class="outage-contact-actions">
+      <a class="btn-glow" href="tel:{{ u_tel }}">Call {{ u_phone }}</a>
+      {% if u_report %}<a class="btn-ghost" href="{{ u_report }}" rel="noopener" target="_blank">Report online</a>{% endif %}
+      <a class="btn-ghost" href="{{ u_map }}" rel="noopener" target="_blank">Outage map</a>
+    </div>
+    {% if u_note %}<p class="outage-contact-note">{{ u_note }}</p>{% endif %}
+  {% else %}
+    <p class="outage-contact-label"><b>Is your power out?</b> This site can&rsquo;t restore it or see your account. Contact your electric utility directly.</p>
+  {% endif %}
+  <p class="outage-contact-note">Downed power line? Stay 30 feet away and call 911. Don&rsquo;t call 911 just to report an outage.</p>
+</div>
