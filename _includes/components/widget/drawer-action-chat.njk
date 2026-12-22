@@ -285,7 +285,7 @@
           first_name: document.getElementById("drawerFirstName").value,
           last_name: document.getElementById("drawerLastName").value,
           email: document.getElementById("drawerEmail").value,
-          return_url: window.location.href
+          return_url: {% if privateScenario %}window.location.origin + window.location.pathname{% else %}window.location.href{% endif %}
         })
       });
       const data = await res.json();
@@ -318,7 +318,7 @@
     socket.send(JSON.stringify({
       type: "message",
       text,
-      page_url: window.location.href,
+      page_url: {% if privateScenario %}window.location.origin + window.location.pathname{% else %}window.location.href{% endif %},
       page_title: document.title,
       parcel_number: parcelEl ? parcelEl.getAttribute("data-parcel-number") : ""
     }));

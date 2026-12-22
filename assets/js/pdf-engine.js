@@ -90,7 +90,7 @@ class PDFEngine {
           font: font.name, size,
           color: rgb((color >> 16) / 255, ((color >> 8) & 255) / 255, (color & 255) / 255),
           x: spec.align === 'right' ? spec.width - width * size - 2 : 2,
-          y: (spec.height - font.heightAtSize(size, { descender: false })) / 2,
+          y: (spec.height - size) / 2 + 2,
           rotate: degrees(0), xSkew: degrees(0), ySkew: degrees(0)
         });
       });

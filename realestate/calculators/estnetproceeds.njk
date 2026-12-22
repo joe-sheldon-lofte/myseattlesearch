@@ -1,5 +1,6 @@
 ---
 layout: layouts/base.njk
+privateScenario: true
 title: "Sellers Estimated Net Proceeds | Joe Sheldon"
 description: "Calculate estimated net cash proceeds from selling a home in Washington State, accounting for mortgage payoffs, state REET taxes, commissions, and escrow fees."
 permalink: /realestate/calculators/estnetproceeds/index.html
@@ -179,13 +180,15 @@ permalink: /realestate/calculators/estnetproceeds/index.html
     {# Interactive Scenario QR Code & Deep Link Card #}
     <article class="surface-bento calc-share-card">
       <div class="calc-qr-frame">
-        <img id="scenarioQrImg" src="" alt="Dynamic Scenario QR Code" class="calc-qr-code" width="100" height="100">
+        <img id="scenarioQrImg" alt="Dynamic Scenario QR Code" class="calc-qr-code" width="100" height="100">
       </div>
       <div class="calc-share-info">
         <span class="text-overline text-accent-alpine">Interactive Scenario</span>
         <h3 class="text-widget-title">Save or Share This Calculation</h3>
-        <p class="text-body-secondary">Scan this QR code with a phone camera or copy the direct link to reload these exact property figures, balances, and closing date anytime.</p>
+        <p class="text-body-secondary">Scan this QR code with a phone camera or copy the direct link to reload these exact property figures, balances, and closing date anytime. Anyone with the PDF or link can see your details.</p>
+        <p id="pdfStatus" role="alert" class="text-body-secondary"></p>
         <div class="action-tray-constrained">
+          <button type="button" class="btn btn-primary" onclick="downloadProceeds(this)">Download PDF</button>
           <button type="button" id="btnCopyWorksheetLink" onclick="copyWorksheetDeepLinkToClipboard()" class="btn btn-secondary">
             <span>Copy Direct Link</span>
           </button>
@@ -212,6 +215,9 @@ permalink: /realestate/calculators/estnetproceeds/index.html
 
 </main>
 
+<script src="/assets/js/vendor/qrcode-generator-1.4.4.js" defer></script>
+<script src="/assets/js/vendor/pdf-lib-1.17.1.min.js" defer></script>
+<script src="/assets/js/pdf-engine.js" defer></script>
 <script>
   let isTaxManual = false;
   let autocompleteDebounceTimer = null;
@@ -243,52 +249,9 @@ permalink: /realestate/calculators/estnetproceeds/index.html
       }
     });
 
-    const params = new URLSearchParams(window.location.search);
-    if (params.has('p') || params.has('n') || params.has('ad')) {
-      if (params.get('n')) document.getElementById('inSellerName').value = params.get('n');
-      if (params.get('ad')) document.getElementById('inSellerAddress').value = params.get('ad');
-      if (params.get('p')) {
-        const priceVal = parseInt(params.get('p'), 10);
-        if (!isNaN(priceVal)) document.getElementById('inPrice').value = priceVal.toLocaleString('en-US');
-      }
-      if (params.get('b1')) {
-        const val = parseInt(params.get('b1'), 10);
-        if (!isNaN(val)) document.getElementById('inBalance').value = val.toLocaleString('en-US');
-      }
-      if (params.get('b2')) {
-        const val = parseInt(params.get('b2'), 10);
-        if (!isNaN(val)) document.getElementById('inBalance2').value = val.toLocaleString('en-US');
-      }
-      if (params.get('t')) {
-        const val = parseInt(params.get('t'), 10);
-        if (!isNaN(val)) document.getElementById('inTaxAmount').value = val.toLocaleString('en-US');
-        isTaxManual = true;
-      }
-      if (params.get('lp')) document.getElementById('inListingPackage').value = params.get('lp');
-      if (params.get('bc')) document.getElementById('inBuyerComp').value = params.get('bc');
-      if (params.get('l1')) document.getElementById('inOtherLabel1').value = params.get('l1');
-      if (params.get('v1')) {
-        const val = parseInt(params.get('v1'), 10);
-        if (!isNaN(val)) document.getElementById('inOtherAmt1').value = val.toLocaleString('en-US');
-      }
-      if (params.get('l2')) document.getElementById('inOtherLabel2').value = params.get('l2');
-      if (params.get('v2')) {
-        const val = parseInt(params.get('v2'), 10);
-        if (!isNaN(val)) document.getElementById('inOtherAmt2').value = val.toLocaleString('en-US');
-      }
-      if (params.get('pi') === '1') document.getElementById('chkPreInspection').checked = true;
-      if (params.get('piv')) {
-        const val = parseInt(params.get('piv'), 10);
-        if (!isNaN(val)) document.getElementById('inPreInspectCost').value = val.toLocaleString('en-US');
-      }
-      if (params.get('h') === '1') document.getElementById('chkHoaCert').checked = true;
-      if (params.get('hv')) {
-        const val = parseInt(params.get('hv'), 10);
-        if (!isNaN(val)) document.getElementById('inHoaCertCost').value = val.toLocaleString('en-US');
-      }
-
-      calculateNetProceeds();
-    }
+    initialInputs = readScenario();
+    restoreScenario();
+    window.addEventListener('hashchange', restoreScenario);
   });
 
   function showValidationError(message) {
@@ -341,7 +304,7 @@ permalink: /realestate/calculators/estnetproceeds/index.html
         });
         suggestionsBox.hidden = false;
       } catch (err) {
-        console.error("Location lookup network timeout:", err);
+        suggestionsBox.hidden = true;
       }
     }, 400);
   }
@@ -415,50 +378,113 @@ permalink: /realestate/calculators/estnetproceeds/index.html
     return reetStateTotal + reetLocalTotal;
   }
 
-  function buildDeepLinkedScenarioUrl() {
-    return window.location.origin + window.location.pathname +
-      `?n=${encodeURIComponent(document.getElementById('inSellerName').value)}` +
-      `&ad=${encodeURIComponent(document.getElementById('inSellerAddress').value)}` +
-      `&p=${(document.getElementById('inPrice').value || '0').replace(/[^0-9]/g, "")}` +
-      `&b1=${(document.getElementById('inBalance').value || '0').replace(/[^0-9]/g, "")}` +
-      `&b2=${(document.getElementById('inBalance2').value || '0').replace(/[^0-9]/g, "")}` +
-      `&t=${(document.getElementById('inTaxAmount').value || '0').replace(/[^0-9]/g, "")}` +
-      `&lp=${document.getElementById('inListingPackage').value}` +
-      `&bc=${document.getElementById('inBuyerComp').value}` +
-      `&l1=${encodeURIComponent(document.getElementById('inOtherLabel1').value)}` +
-      `&v1=${(document.getElementById('inOtherAmt1').value || '0').replace(/[^0-9]/g, "")}` +
-      `&l2=${encodeURIComponent(document.getElementById('inOtherLabel2').value)}` +
-      `&v2=${(document.getElementById('inOtherAmt2').value || '0').replace(/[^0-9]/g, "")}` +
-      `&pi=${document.getElementById('chkPreInspection').checked ? '1' : '0'}` +
-      `&piv=${(document.getElementById('inPreInspectCost').value || '0').replace(/[^0-9]/g, "")}` +
-      `&h=${document.getElementById('chkHoaCert').checked ? '1' : '0'}` +
-      `&hv=${(document.getElementById('inHoaCertCost').value || '0').replace(/[^0-9]/g, "")}`;
+  const scenarioControls = {
+    n: 'inSellerName', ad: 'inSellerAddress', p: 'inPrice', b1: 'inBalance',
+    b2: 'inBalance2', t: 'inTaxAmount', lp: 'inListingPackage', bc: 'inBuyerComp',
+    l1: 'inOtherLabel1', v1: 'inOtherAmt1', l2: 'inOtherLabel2', v2: 'inOtherAmt2',
+    pi: 'chkPreInspection', piv: 'inPreInspectCost', h: 'chkHoaCert', hv: 'inHoaCertCost',
+    d: 'inClosingDate', c: 'inCounty', f: 'chkFirstHalf', s: 'chkSecondHalf'
+  };
+  const moneyKeys = new Set(['p', 'b1', 'b2', 't', 'v1', 'v2', 'piv', 'hv']);
+
+  function readScenario() {
+    const inputs = { tm: isTaxManual ? '1' : '0' };
+    for (const [key, id] of Object.entries(scenarioControls)) {
+      const control = document.getElementById(id);
+      inputs[key] = control.type === 'checkbox' ? String(Number(control.checked))
+        : moneyKeys.has(key) ? control.value.replaceAll(',', '') : control.value;
+    }
+    return inputs;
+  }
+
+  let initialInputs;
+  function restoreScenario() {
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    const params = fragment.has('p') ? fragment : new URLSearchParams(location.search);
+    if (!['p', 'n', 'ad'].some(key => params.has(key))) return;
+    const updates = [];
+    for (const [key, id] of Object.entries(scenarioControls)) {
+      const value = params.get(key) ?? initialInputs[key];
+      const control = document.getElementById(id);
+      let valid = value.length <= 2000 && !/[\x00-\x1f]/.test(value);
+      if (moneyKeys.has(key)) valid = /^\d{0,16}$/.test(value) && Number.isSafeInteger(Number(value));
+      if (control.type === 'checkbox') valid = /^[01]$/.test(value);
+      if (control.type === 'select-one') valid = [...control.options].some(option => option.value === value);
+      if (key === 'bc') valid = value === '' || (/^\d*\.?\d+(?:e[+-]?\d+)?$/i.test(value) && Number(value) <= 100);
+      if (key === 'd') valid = /^\d{4}-\d\d-\d\d$/.test(value) &&
+        Number.isFinite(Date.parse(value)) && new Date(value).toISOString().startsWith(value) && !value.startsWith('0000');
+      if (!valid || params.getAll(key).length > 1) return showValidationError('Invalid scenario link.');
+      updates.push(() => {
+        if (control.type === 'checkbox') control.checked = value === '1';
+        else control.value = moneyKeys.has(key) && value ? Number(value).toLocaleString('en-US') : value;
+      });
+    }
+    if (params.has('tm') && !/^[01]$/.test(params.get('tm'))) return showValidationError('Invalid tax setting.');
+    updates.forEach(apply => apply());
+    isTaxManual = params.has('tm') ? params.get('tm') === '1' : params.has('t');
+    calculateNetProceeds();
+  }
+
+  async function downloadProceeds(button) {
+    const snapshot = calculateNetProceeds(false);
+    if (!snapshot) return;
+    button.disabled = true;
+    try {
+      const response = await fetch('/assets/js/net-proceeds-fields.json');
+      if (!response.ok) throw new Error();
+      const layout = await response.json();
+      await PDFEngine.generatePDF({
+        template: 'https://assets.myseattlesearch.com/templates/pdf/net-proceeds-v1.3.pdf',
+        filename: 'Estimated-Net-Proceeds.pdf', layout, fields: snapshot.fields,
+        qrCode: { url: snapshot.url, page: 0, ...layout.qr, size: layout.qr.width }
+      });
+    } catch (error) {
+      if (document.getElementById('pdfStatus').textContent) return;
+      document.getElementById('pdfStatus').textContent = /WinAnsi/.test(error.message)
+        ? 'Helvetica cannot display some characters. Please check the names and labels.'
+        : 'Could not create the PDF. Check your connection and try again.';
+    } finally {
+      button.disabled = false;
+    }
   }
 
   function copyWorksheetDeepLinkToClipboard() {
-    const compiledLink = buildDeepLinkedScenarioUrl();
-    navigator.clipboard.writeText(compiledLink).then(() => {
+    const snapshot = calculateNetProceeds(false);
+    if (!snapshot) return;
+    navigator.clipboard.writeText(snapshot.url).then(() => {
       const btn = document.getElementById('btnCopyWorksheetLink');
       btn.innerHTML = "<span>&#10003; Link Copied!</span>";
       setTimeout(() => {
         btn.innerHTML = "<span>Copy Direct Link</span>";
       }, 2000);
     }).catch(err => {
-      console.error("Clipboard capture error:", err);
+      document.getElementById('pdfStatus').textContent = 'Unable to copy the link.';
     });
   }
 
-  function calculateNetProceeds() {
+  function calculateNetProceeds(scroll = true) {
     clearValidationError();
 
+    for (const key of moneyKeys) {
+      const value = document.getElementById(scenarioControls[key]).value.replaceAll(',', '');
+      if (!/^\d{0,16}$/.test(value) || !Number.isSafeInteger(Number(value))) {
+        return showValidationError('Enter a valid whole dollar amount.');
+      }
+    }
     const salePrice = parseFormattedValue('inPrice');
     const mortgagePayoff = parseFormattedValue('inBalance');
     const mortgagePayoff2 = parseFormattedValue('inBalance2');
 
     const listingPct = parseFloat(document.getElementById('inListingPackage').value) || 2.0;
-    const buyerAgentPct = parseFloat(document.getElementById('inBuyerComp').value) || 2.5;
-    const closingDateValue = document.getElementById('inClosingDate').value;
+    const buyerAgentPct = Number(document.getElementById('inBuyerComp').value || 2.5);
+    const dateInput = document.getElementById('inClosingDate');
 
+    if (!dateInput.value) {
+      const now = new Date();
+      dateInput.value = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+    if (dateInput.value.length !== 10) return showValidationError('Enter a four-digit closing year.');
+    if (buyerAgentPct < 0 || buyerAgentPct > 100) return showValidationError('Enter compensation from 0 to 100%.');
     if (salePrice <= 0) {
       showValidationError("Please enter a valid property sale price.");
       return;
@@ -473,7 +499,7 @@ permalink: /realestate/calculators/estnetproceeds/index.html
     const standardDocPrepFee = 100.00;
     const localRecordingFilingFee = 303.50;
     const calculatedTaxAmount = parseFormattedValue('inTaxAmount') || (salePrice * 0.009);
-    const closingDate = closingDateValue ? new Date(closingDateValue + 'T12:00:00') : new Date();
+    const closingDate = new Date(dateInput.value + 'T12:00:00');
     const closingYear = closingDate.getFullYear();
 
     const startOfYear = new Date(closingYear, 0, 1);
@@ -517,13 +543,42 @@ permalink: /realestate/calculators/estnetproceeds/index.html
 
     const finalNetCashToSeller = totalCreditsTally - totalCostsTally;
 
-    document.getElementById('txtNetProceeds').textContent = formatCurrency(finalNetCashToSeller);
-
-    const targetScenarioUrl = buildDeepLinkedScenarioUrl();
-    const qrImageNode = document.getElementById('scenarioQrImg');
-    if (qrImageNode) {
-      qrImageNode.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=0&data=${encodeURIComponent(targetScenarioUrl)}`;
+    const inputs = readScenario();
+    if (inputs.bc) inputs.bc = String(buyerAgentPct);
+    const url = location.origin + location.pathname + '#' + new URLSearchParams(inputs);
+    const status = document.getElementById('pdfStatus');
+    status.textContent = '';
+    const image = document.getElementById('scenarioQrImg');
+    image.removeAttribute('src');
+    try {
+      const svg = PDFEngine.qr(url).createSvgTag(4, 16);
+      image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    } catch {
+      status.textContent = 'Could not generate QR code. Try shorter names or labels.';
     }
+
+    const rows = {
+      sale_credit: salePrice, mortgage1_cost: mortgagePayoff, mortgage2_cost: mortgagePayoff2,
+      listing_cost: listingBrokerFee, buyer_cost: buyerBrokerFee, reet_cost: realEstateExciseTax,
+      tax_credit: Math.max(0, -taxProrationResult), tax_cost: Math.max(0, taxProrationResult),
+      escrow_cost: escrowClosingCost, title_cost: ownerTitlePolicyCost, doc_cost: standardDocPrepFee,
+      recording_cost: localRecordingFilingFee, inspection_cost: preInspectChecked ? preInspectCost : 0,
+      hoa_cost: hoaCertChecked ? hoaCertCost : 0, other1_cost: otherAmt1, other2_cost: otherAmt2
+    };
+    const totals = { total_credit: totalCreditsTally, total_cost: totalCostsTally, net: finalNetCashToSeller };
+    const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long' });
+    const fields = {
+      seller: inputs.n, address: inputs.ad, prepared: dateFormat.format(new Date()),
+      closing: dateFormat.format(closingDate), county: inputs.c + ' County',
+      listing_label: 'Listing package fee (' + listingPct.toFixed(1) + '%)',
+      buyer_label: 'Buyer agent compensation fee (' + buyerAgentPct.toFixed(1) + '%)',
+      other1_label: otherAmt1 ? otherLabel1 : inputs.l1,
+      other2_label: otherAmt2 ? otherLabel2 : inputs.l2
+    };
+    for (const [name, amount] of Object.entries({ ...rows, ...totals })) {
+      fields[name] = amount || name in totals || name === 'buyer_cost' ? formatCurrency(amount) : '';
+    }
+    document.getElementById('txtNetProceeds').textContent = fields.net;
 
     const tbody = document.getElementById('ledgerTableBody');
     let ledgerBuffer = `
@@ -571,10 +626,10 @@ permalink: /realestate/calculators/estnetproceeds/index.html
         ledgerBuffer += `<tr><td>HOA Resale Certificate Expense</td><td>$0</td><td class="table-cell-cost">${formatCurrency(hoaCertCost)}</td></tr>`;
       }
       if (otherAmt1 > 0) {
-        ledgerBuffer += `<tr><td>Additional Expense: ${otherLabel1}</td><td>$0</td><td class="table-cell-cost">${formatCurrency(otherAmt1)}</td></tr>`;
+        ledgerBuffer += `<tr><td>Additional Expense: <span id="expenseLabel1"></span></td><td>$0</td><td class="table-cell-cost">${formatCurrency(otherAmt1)}</td></tr>`;
       }
       if (otherAmt2 > 0) {
-        ledgerBuffer += `<tr><td>Additional Expense: ${otherLabel2}</td><td>$0</td><td class="table-cell-cost">${formatCurrency(otherAmt2)}</td></tr>`;
+        ledgerBuffer += `<tr><td>Additional Expense: <span id="expenseLabel2"></span></td><td>$0</td><td class="table-cell-cost">${formatCurrency(otherAmt2)}</td></tr>`;
       }
     }
 
@@ -592,8 +647,11 @@ permalink: /realestate/calculators/estnetproceeds/index.html
       </tr>
     `;
     tbody.innerHTML = ledgerBuffer;
+    if (otherAmt1 > 0) document.getElementById('expenseLabel1').textContent = otherLabel1;
+    if (otherAmt2 > 0) document.getElementById('expenseLabel2').textContent = otherLabel2;
     const resultsStage = document.getElementById('resultsWrapper');
     resultsStage.classList.add('is-visible');
-    resultsStage.scrollIntoView({ behavior: 'smooth' });
+    if (scroll) resultsStage.scrollIntoView({ behavior: 'smooth' });
+    return { inputs, rows, totals, fields, url };
   }
 </script>
