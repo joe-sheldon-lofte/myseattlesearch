@@ -425,7 +425,7 @@ def main():
         print("⚠️ Missing WEBSITE_DATA_CORE_SHEET_ID. Skipping Core Workbook sync.")
     else:
         tabs = ["CityData", "Stats", "Professionals", "Sales", "Translations", "BoldPrint", "VideoLibrary", "AudioLibrary", "VideoChannels", "VideoChannelSchedules", "PublicEvents"]
-        ranges = [f"{tab}!A:BK" for tab in tabs]
+        ranges = [f"{tab}!A:BZ" for tab in tabs]
         res = sheets_service.spreadsheets().values().batchGet(spreadsheetId=master_sheet_id, ranges=ranges).execute()
         data = dict(zip(tabs, res.get("valueRanges", [])))
         sheet_writebacks = []
