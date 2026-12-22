@@ -3,6 +3,10 @@
 Regional Power Outage Ingestion Engine
 Fetches live telemetry for SCL, PSE, and SnoPUD, maps incidents spatially to
 canonical neighborhoods, and writes the unified snapshot to data/power_outages.json.
+
+Every normalized incident carries its utility's contact info (utility_statement,
+utility_phone, utility_url). Edit UTILITY_CONTACTS below to change them; they flow
+through compile_alerts.py into active_alerts.json untouched.
 """
 
 import os
@@ -10,6 +14,11 @@ import re
 import json
 import math
 import urllib.request
+
+try:
+    import mapbox_vector_tile
+except ImportError:
+    mapbox_vector_tile = None
 from datetime import datetime, timezone
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -20,6 +29,27 @@ HTTP_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
     "Accept": "application/json"
 }
+
+
+# Static utility contacts (verified from each utility's own site, Dec 2026). Re-verify yearly.
+UTILITY_CONTACTS = {
+    "SCL": {"name": "Seattle City Light", "phone": "(206) 684-3000", "url": "seattle.gov/city-light/outages"},
+    "PSE": {"name": "Puget Sound Energy", "phone": "1-888-225-5773", "url": "pse.com/outage"},
+    "SNOPUD": {"name": "Snohomish County PUD", "phone": "425-783-1001", "url": "outagemap.snopud.com"},
+}
+
+# SnoPUD publishes outages as vector tiles. These tiles (zoom/x/y) cover Snohomish County.
+SNOPUD_TILE_BASE = "https://outage-pmtiles-prod-cntr.whiteplant-5e2d905c.westus2.azurecontainerapps.io/incidents"
+SNOPUD_TILES = [(8, 41, 88), (8, 41, 89)]
+
+
+def contact_fields(code: str) -> dict:
+    c = UTILITY_CONTACTS[code]
+    return {
+        "utility_statement": f"Outage questions should be directed to {c['name']} at {c['phone']} or {c['url']}.",
+        "utility_phone": c["phone"],
+        "utility_url": "https://" + c["url"],
+    }
 
 
 def slugify(text: str) -> str:
@@ -140,7 +170,8 @@ def ingest_scl():
                 "est_restoration": None,
                 "latitude": float(lat),
                 "longitude": float(lon),
-                "geometry": geom
+                "geometry": geom,
+                **contact_fields("SCL")
             })
 
         condition = "elevated" if (count > 5 or customers > 1000) else ("localized" if count > 0 else "optimal")
@@ -216,7 +247,8 @@ def ingest_pse():
                 "est_restoration": attrs.get("Est. restoration time"),
                 "latitude": float(lat_raw),
                 "longitude": float(lon_raw),
-                "geometry": geom
+                "geometry": geom,
+                **contact_fields("PSE")
             })
 
         if not customers:
@@ -248,35 +280,130 @@ def ingest_pse():
         }, normalized
 
 
-def ingest_snopud():
-    url = "https://outage-pmtiles-prod-cntr.whiteplant-5e2d905c.westus2.azurecontainerapps.io/incidents/8/41/88.mvt"
-    try:
-        req = urllib.request.Request(url, headers=HTTP_HEADERS)
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            status_code = resp.getcode()
-            content = resp.read()
-            count = 0 if status_code == 204 or len(content) == 0 else 1
+def tile_to_lonlat(z: int, x: int, y: int, px: float, py: float, extent: int):
+    """Convert a point inside a vector tile (y measured downward from the tile top) to lon/lat."""
+    n = 2.0 ** z
+    xt = x + px / extent
+    yt = y + py / extent
+    lon = xt / n * 360.0 - 180.0
+    lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * yt / n))))
+    return lon, lat
 
-        return {
-            "status": "online",
-            "name": "Snohomish County PUD",
-            "provider_code": "SNOPUD",
-            "active_incidents": count,
-            "customers_affected": 0,
-            "status_label": "Localized Incidents" if count > 0 else "Grid Optimal",
-            "grid_condition": "localized" if count > 0 else "optimal"
-        }
-    except Exception as err:
-        return {
-            "status": "degraded",
-            "name": "Snohomish County PUD",
-            "provider_code": "SNOPUD",
-            "active_incidents": 0,
-            "customers_affected": 0,
-            "status_label": "Telemetry Synchronizing",
-            "grid_condition": "unknown",
-            "error": str(err)
-        }
+
+def first_prop(props: dict, *needles):
+    """Return the first property whose lowercase key contains any needle."""
+    for key, val in props.items():
+        k = str(key).lower()
+        if any(nd in k for nd in needles) and val not in (None, ""):
+            return val
+    return None
+
+
+def to_int(val) -> int:
+    try:
+        return int(float(str(val).replace(",", "").strip()))
+    except (ValueError, TypeError):
+        return 0
+
+
+def decode_snopud_tile(raw: bytes, z: int, x: int, y: int) -> list:
+    out = []
+    layers = mapbox_vector_tile.decode(raw, y_coord_down=True)
+    for lname, layer in layers.items():
+        extent = layer.get("extent", 4096) or 4096
+        for feat in layer.get("features", []):
+            props = feat.get("properties", {}) or {}
+            geom = feat.get("geometry", {}) or {}
+            gtype = geom.get("type")
+            coords = geom.get("coordinates", [])
+
+            def conv(pt):
+                return tile_to_lonlat(z, x, y, pt[0], pt[1], extent)
+
+            lon = lat = None
+            out_geom = None
+            if gtype == "Point":
+                lon, lat = conv(coords)
+            elif gtype == "MultiPoint" and coords:
+                lon, lat = conv(coords[0])
+            elif gtype == "Polygon" and coords:
+                ring = [list(conv(p)) for p in coords[0]]
+                out_geom = {"type": "Polygon", "coordinates": [ring]}
+                lon = sum(p[0] for p in ring) / len(ring)
+                lat = sum(p[1] for p in ring) / len(ring)
+            elif gtype == "MultiPolygon" and coords:
+                rings = [[list(conv(p)) for p in poly[0]] for poly in coords if poly]
+                if rings:
+                    out_geom = {"type": "Polygon", "coordinates": [rings[0]]}
+                    lon = sum(p[0] for p in rings[0]) / len(rings[0])
+                    lat = sum(p[1] for p in rings[0]) / len(rings[0])
+            if lon is None or lat is None:
+                continue
+
+            inc_id = first_prop(props, "outage_id", "incident", "id") or f"{round(lat,4)}_{round(lon,4)}"
+            out.append({
+                "id": f"snopud-{inc_id}",
+                "provider": "Snohomish County PUD",
+                "provider_code": "SNOPUD",
+                "customers_affected": to_int(first_prop(props, "cust", "affected", "numpeople")),
+                "status": first_prop(props, "status", "state") or "Outage reported",
+                "cause": first_prop(props, "cause") or "Under investigation",
+                "est_restoration": first_prop(props, "etr", "restor", "estimated"),
+                "latitude": float(lat),
+                "longitude": float(lon),
+                "geometry": out_geom,
+                **contact_fields("SNOPUD"),
+                "_layer": lname,
+                "_raw_keys": sorted(str(k) for k in props.keys())
+            })
+    return out
+
+
+def ingest_snopud():
+    normalized = []
+    base = {"name": "Snohomish County PUD", "provider_code": "SNOPUD"}
+    if mapbox_vector_tile is None:
+        print("SnoPUD: mapbox-vector-tile not installed; cannot decode outages.")
+        return {**base, "status": "degraded", "active_incidents": 0, "customers_affected": 0,
+                "status_label": "Telemetry Synchronizing", "grid_condition": "unknown",
+                "error": "mapbox-vector-tile not installed"}, normalized
+    errors = []
+    ok_tiles = 0
+    seen = set()
+    for (z, x, y) in SNOPUD_TILES:
+        url = f"{SNOPUD_TILE_BASE}/{z}/{x}/{y}.mvt"
+        try:
+            req = urllib.request.Request(url, headers=HTTP_HEADERS)
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                raw = resp.read()
+                ok_tiles += 1
+                if resp.getcode() == 204 or len(raw) == 0:
+                    continue
+            for inc in decode_snopud_tile(raw, z, x, y):
+                if inc["id"] in seen:
+                    continue
+                seen.add(inc["id"])
+                normalized.append(inc)
+        except Exception as err:
+            errors.append(f"{z}/{x}/{y}: {err}")
+            print(f"SnoPUD tile {z}/{x}/{y} failed: {err}")
+
+    if normalized:
+        print(f"SnoPUD: {len(normalized)} incidents. Layer={normalized[0]['_layer']} keys={normalized[0]['_raw_keys']}")
+    for inc in normalized:
+        inc.pop("_layer", None)
+        inc.pop("_raw_keys", None)
+
+    customers = sum(i["customers_affected"] for i in normalized)
+    count = len(normalized)
+    condition = "elevated" if (count > 5 or customers > 1000) else ("localized" if count > 0 else "optimal")
+    label = "Elevated Outages" if condition == "elevated" else ("Localized Incidents" if count > 0 else "Grid Optimal")
+    if ok_tiles == 0:
+        return {**base, "status": "degraded", "active_incidents": 0, "customers_affected": 0,
+                "status_label": "Telemetry Synchronizing", "grid_condition": "unknown",
+                "error": "; ".join(errors)}, normalized
+    return {**base, "status": "online", "active_incidents": count, "customers_affected": customers,
+            "status_label": label, "grid_condition": condition}, normalized
 
 
 def map_outages_to_cities(cities: list, incidents: list) -> dict:
@@ -302,9 +429,9 @@ def main():
     print(f"[{datetime.now(timezone.utc).isoformat()}] Polling regional utility feeds...")
     scl, scl_incidents = ingest_scl()
     pse, pse_incidents = ingest_pse()
-    snopud = ingest_snopud()
+    snopud, snopud_incidents = ingest_snopud()
 
-    all_incidents = scl_incidents + pse_incidents
+    all_incidents = scl_incidents + pse_incidents + snopud_incidents
     cities = load_city_spatial_index()
     city_outages = map_outages_to_cities(cities, all_incidents)
 

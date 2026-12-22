@@ -1,7 +1,8 @@
 {#
   COMPONENT: Power outage contact (widget.power.outage.contact)
   PURPOSE: Tell a visitor exactly how to reach the utility, because this site is not the utility.
-  INPUT: outage_provider (String, from the outage record's provider field)
+  INPUT: outage_provider (String) and, when present on the outage record, outage_statement, outage_phone, outage_url
+  (utility_statement / utility_phone / utility_url, added by scripts/rapid/power_outages.py).
   Contacts verified from each utility's own website (Dec 2026). Re-verify yearly.
 #}
 {% set _p = (outage_provider or '') | lower %}
@@ -30,10 +31,16 @@
   {% set u_map = 'https://www.seattle.gov/city-light/outages' %}
   {% set u_note = 'Have your account number or the phone number on your account ready.' %}
 {% endif %}
+{% if outage_phone %}
+  {% set u_phone = outage_phone %}
+  {% set u_tel = outage_phone | replace('-', '') | replace('(', '') | replace(')', '') | replace(' ', '') %}
+  {% if not u_name %}{% set u_name = outage_provider %}{% endif %}
+  {% if not u_map %}{% set u_map = outage_url %}{% endif %}
+{% endif %}
 
 <div class="outage-contact">
   {% if u_name %}
-    <p class="outage-contact-label"><b>Is your power out?</b> This site can&rsquo;t restore it or see your account. Report it to {{ u_name }} directly.</p>
+    <p class="outage-contact-label"><b>Is your power out?</b> This site can&rsquo;t restore it or see your account. {{ outage_statement or ('Report it to ' ~ u_name ~ ' directly.') }}</p>
     <div class="outage-contact-actions">
       <a class="btn-glow" href="tel:{{ u_tel }}">Call {{ u_phone }}</a>
       {% if u_report %}<a class="btn-ghost" href="{{ u_report }}" rel="noopener" target="_blank">Report online</a>{% endif %}
