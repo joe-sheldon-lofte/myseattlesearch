@@ -1,6 +1,9 @@
 /* File: css/01-base.css */
 /* ==========================================================================
-   2. BASE RESET & GLOBAL ELEMENTS
+   BASE RESET, GLOBAL ELEMENTS & TYPE SCALE
+   Hierarchy comes from weight + size contrast, not from font downloads:
+   hero numerals light (300) and huge, headings bold (700) with tight
+   tracking, body quiet.
    ========================================================================== */
 * {
   box-sizing: border-box;
@@ -8,159 +11,145 @@
   padding: 0;
 }
 
+html {
+  background: var(--c-night);
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
-  background-color: var(--color-background-universal);
-  color: var(--color-primary-default);
+  background:
+    radial-gradient(120% 38% at 50% 0%, #17405C 0%, transparent 70%),
+    var(--c-canvas);
+  background-repeat: no-repeat;
+  color: var(--c-ink);
   font-family: var(--font-default);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden; 
+  overflow-x: hidden;
 }
 
-a {
-  color: inherit;
+a { color: inherit; }
+button { font-family: inherit; }
+img, svg { max-width: 100%; }
+[hidden] { display: none !important; }
+
+::selection { background: rgba(244, 162, 97, 0.35); }
+
+:focus-visible {
+  outline: 2px solid var(--c-glow);
+  outline-offset: 2px;
 }
 
-button {
-  font-family: inherit;
-}
-
-/* ==========================================================================
-   3. TYPOGRAPHIC RESTRAINT (ANTI-BOLD POLICY) & NUMERALS
-   ========================================================================== */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-  /* Monospace overrides eradicated: strictly inherits native proportional OS numerals */
-}
+/* ---- Type scale ---------------------------------------------------------- */
+.tabular-nums { font-variant-numeric: tabular-nums; }
 
 .text-display {
-  font-size: clamp(2.5rem, 5vw + 1rem, 4.5rem); 
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  font-size: clamp(2.4rem, 6vw + 0.5rem, 4.5rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
 }
 
 .text-page-title {
   font-size: clamp(2rem, 3vw + 1rem, 3rem);
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
 }
 
 .text-section-title {
-  font-size: clamp(1.5rem, 2vw + 1rem, 2.25rem);
-  font-weight: 500;
+  font-size: clamp(1.45rem, 1.2vw + 1.1rem, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
   margin-top: 3rem;
-  margin-bottom: 1.5rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--color-border-light);
+  margin-bottom: 1.25rem;
 }
 
 .text-widget-title {
-  font-size: 1.25rem;
-  font-weight: 500;
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
   margin-bottom: 0.5rem;
 }
 
 .text-metric-cozy {
   font-size: clamp(1.6rem, 2.8vw, 1.9rem);
-  font-weight: 500;
+  font-weight: 650;
   line-height: 1.1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 .text-data-huge {
-  font-size: clamp(2.5rem, 4vw + 1rem, 4rem);
-  font-weight: 500;
+  font-size: clamp(2.8rem, 4vw + 1.4rem, 4.5rem);
+  font-weight: 300;
   font-variant-numeric: tabular-nums;
-  color: var(--color-secondary-default); 
-  line-height: 1;
+  letter-spacing: -0.05em;
+  color: var(--c-ink);
+  line-height: 0.95;
 }
 
 .text-overline {
-  font-size: 0.65rem;
-  font-weight: 500;
+  font-size: 0.66rem;
+  font-weight: 650;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-secondary-muted); 
+  letter-spacing: 0.13em;
+  color: var(--c-ink-3);
 }
 
-.text-body {
-  font-size: 1rem;
-  font-weight: 400;
-  color: var(--color-primary-default);
-}
+.text-body { font-size: 1rem; font-weight: 400; color: var(--c-ink); }
+.text-body-secondary { font-size: 0.9rem; font-weight: 400; color: var(--c-ink-2); }
 
-.text-body-secondary {
-  font-size: 0.9rem;
-  font-weight: 400;
-  color: var(--color-secondary-muted);
-}
-
+/* Legacy "script signature" now a quiet bold heading (script font retired) */
 .text-script-signature {
-  font-family: var(--font-script);
-  font-size: clamp(1.8rem, 3vw, 2.2rem);
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
   font-weight: 700;
-  color: var(--color-primary-default);
+  letter-spacing: -0.02em;
+  color: var(--c-ink);
   text-align: center;
   margin: 0 0 1.5rem 0;
   line-height: 1.2;
 }
 
-.text-accent-alpine {
-  color: var(--color-secondary-default);
-}
+.text-accent-alpine { color: var(--c-sky); }
+.text-accent-amber, .text-amber { color: var(--c-glow); }
+.text-primary-charcoal { color: var(--c-ink); }
 
-.text-accent-amber,
-.text-amber {
-  color: var(--status-amber);
-}
-
-.text-primary-charcoal {
-  color: var(--color-primary-default);
-}
-
-.title-link {  
-  color: var(--color-primary-default);  
-  text-decoration: none;  
-  transition: color 0.15s ease;  
-}  
-.title-link:hover {  
-  color: var(--color-secondary-default);  
-}
+.title-link { color: var(--c-ink); text-decoration: none; transition: color 0.15s ease; }
+.title-link:hover { color: var(--c-sky); }
 
 .title-link-large {
   display: block;
   font-size: 1rem;
-  color: var(--color-primary-default);
+  color: var(--c-ink);
   text-decoration: none;
   margin-bottom: 0.5rem;
 }
-.title-link-large:last-child {
-  margin-bottom: 0;
-}
-.title-link-large:hover {
-  color: var(--alpine-blue);
-}
+.title-link-large:last-child { margin-bottom: 0; }
+.title-link-large:hover { color: var(--c-sky); }
 
-[hidden] {
-  display: none !important;
-}
+/* Structural headings carry no underline rule */
+.text-section-title.section-title-clean { margin-top: 0; padding-bottom: 0; border-bottom: none; }
 
-/* Removes the gray underline on structural headings */
-.text-section-title.section-title-clean {
-  margin-top: 0;
-  padding-bottom: 0;
-  border-bottom: none;
-}
+/* Horizontal carousels never wrap */
+.horizontal-scroll-section { flex-wrap: nowrap !important; }
 
-/* Forces horizontal carousels to never wrap items */
-.horizontal-scroll-section {
-  flex-wrap: nowrap !important;
-}
-
-/* Forces section dividers to bleed to the edge of the layout container */
+/* Section dividers: hairline, full-bleed to the layout container */
 hr.section-divider {
-  max-width: 100% !important;
+  border: none;
+  height: 1px;
+  background: var(--c-line);
   width: 100%;
+  max-width: 100% !important;
+  margin: 2.5rem auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
