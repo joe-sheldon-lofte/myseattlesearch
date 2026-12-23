@@ -178,7 +178,7 @@ eleventyComputed:
   {% endif %}
 
   {# ==========================================================================
-     ALERTS: only what is active. Power alerts carry the utility contact.
+     ALERTS: a one-line summary only. Detail and outage contacts live on the Safety page.
      ========================================================================== #}
   {% set local_alerts = active_alerts.neighborhoods[city_slug] if (active_alerts and active_alerts.neighborhoods) else null %}
   {% set wx_list = local_alerts.weather_alerts if (local_alerts and local_alerts.weather_alerts) else [] %}
@@ -189,76 +189,26 @@ eleventyComputed:
   {% set any_alert = (wx_list | length) + (pw_list | length) + (sc_list | length) + (eq_list | length) + (wf_list | length) %}
 
   <section id="alerts" class="section" aria-label="{{ active_neighborhood }} alerts">
-    <div class="section-head">
-      <h2>Alerts</h2>
-      <a class="section-link" href="/neighborhood/{{ city_slug }}/emergency-safety/">Safety hub &rarr;</a>
-    </div>
-
-    <div class="alert-stack">
-      {% for wx in wx_list %}
-        <div class="alert-row is-weather">
-          <div class="alert-row-head">
-            <div class="alert-row-ic" aria-hidden="true">&#9888;</div>
-            <h3 class="alert-row-title">{{ wx.event }}</h3>
-            {% if wx.severity %}<span class="alert-row-sev">{{ wx.severity | upper }}</span>{% endif %}
-          </div>
-          {% if wx.headline %}<p class="alert-row-body">{{ wx.headline }}</p>{% endif %}
-          {% if wx.instruction %}<p class="alert-row-body">{{ wx.instruction }}</p>{% endif %}
-        </div>
-      {% endfor %}
-
-      {% for inc in pw_list %}
-        <div class="alert-row is-power">
-          <div class="alert-row-head">
-            <div class="alert-row-ic" aria-hidden="true">&#9889;</div>
-            <h3 class="alert-row-title">Power outage{% if inc.provider %} &middot; {{ inc.provider }}{% endif %}</h3>
-            {% if inc.status %}<span class="alert-row-sev">{{ inc.status | upper }}</span>{% endif %}
-          </div>
-          <p class="alert-row-body">
-            {% if inc.customers_affected %}{{ inc.customers_affected }} customers affected. {% endif %}{% if inc.cause %}Cause: {{ inc.cause }}. {% endif %}{% if inc.est_restoration %}Estimated restoration: {{ inc.est_restoration }}.{% endif %}
-          </p>
-          {% set outage_provider = inc.provider %}
-          {% include "components/widget/power-outage-contact.njk" %}
-        </div>
-      {% endfor %}
-
-      {% for rep in sc_list %}
-        <div class="alert-row is-other">
-          <div class="alert-row-head">
-            <div class="alert-row-ic" aria-hidden="true">&#127979;</div>
-            <h3 class="alert-row-title">{{ rep.org_name }}</h3>
-            {% if rep.category %}<span class="alert-row-sev">{{ rep.category | upper }}</span>{% endif %}
-          </div>
-          {% if rep.detail %}<p class="alert-row-body">{{ rep.detail }}</p>{% endif %}
-          {% if rep.tomorrow_note %}<p class="alert-row-body"><b>Tomorrow:</b> {{ rep.tomorrow_note }}</p>{% endif %}
-        </div>
-      {% endfor %}
-
-      {% for q in eq_list %}
-        <div class="alert-row is-other">
-          <div class="alert-row-head">
-            <div class="alert-row-ic" aria-hidden="true">&#127758;</div>
-            <h3 class="alert-row-title">M{{ q.magnitude }} earthquake</h3>
-            <span class="alert-row-sev">{{ q.distance_miles }} MI AWAY</span>
-          </div>
-          {% if q.place %}<p class="alert-row-body">{{ q.place }}</p>{% endif %}
-        </div>
-      {% endfor %}
-
-      {% for f in wf_list %}
-        <div class="alert-row is-other">
-          <div class="alert-row-head">
-            <div class="alert-row-ic" aria-hidden="true">&#128293;</div>
-            <h3 class="alert-row-title">{{ f.name }}</h3>
-            <span class="alert-row-sev">{{ f.distance_miles }} MI AWAY</span>
-          </div>
-          <p class="alert-row-body">{{ f.acres }} acres{% if f.containment_percent is not none %} &middot; {{ f.containment_percent }}% contained{% endif %}</p>
-        </div>
-      {% endfor %}
-    </div>
-
     {% if any_alert == 0 %}
-      <div class="allclear"><span class="dot is-ok"></span>Weather, power, earthquakes, wildfires and schools: all clear</div>
+      <div class="allclear"><span class="dot is-ok"></span>No active alerts for weather, power, earthquakes, wildfires or schools.
+        <a class="section-link" href="/neighborhood/{{ city_slug }}/emergency-safety/">Safety hub &rarr;</a></div>
+    {% else %}
+      <a class="alert-summary{% if wx_list | length %} is-weather{% endif %}" href="/neighborhood/{{ city_slug }}/emergency-safety/">
+        <span class="alert-summary-ic" aria-hidden="true">&#9888;</span>
+        <span class="alert-summary-main">
+          <strong class="alert-summary-title">{{ any_alert }} active {% if any_alert == 1 %}alert{% else %}alerts{% endif %} in {{ city.City }}</strong>
+          <span class="alert-summary-meta">
+            {%- set bits = [] -%}
+            {%- if wx_list | length %}{% set _ = bits.push((wx_list | length) ~ ' weather') %}{% endif -%}
+            {%- if pw_list | length %}{% set _ = bits.push((pw_list | length) ~ ' power ' ~ ('outage' if (pw_list | length) == 1 else 'outages')) %}{% endif -%}
+            {%- if sc_list | length %}{% set _ = bits.push((sc_list | length) ~ ' school') %}{% endif -%}
+            {%- if eq_list | length %}{% set _ = bits.push((eq_list | length) ~ ' earthquake' ~ ('' if (eq_list | length) == 1 else 's')) %}{% endif -%}
+            {%- if wf_list | length %}{% set _ = bits.push((wf_list | length) ~ ' wildfire' ~ ('' if (wf_list | length) == 1 else 's')) %}{% endif -%}
+            {{ bits | join(' · ') }}
+          </span>
+        </span>
+        <span class="alert-summary-go">View details &rarr;</span>
+      </a>
     {% endif %}
   </section>
 
