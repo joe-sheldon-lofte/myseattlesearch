@@ -15,16 +15,11 @@ eleventyComputed:
 {% set primary_district = city['School District'].split(',')[0] | trim if city['School District'] else '' %}
 {% set isp_col = "Beaux Arts" if active_neighborhood == "Beaux Arts Village" else active_neighborhood %}
 
-{% set last_upd = stats['Last Update'] if (stats and stats['Last Update']) else "Nov 12, 2026" %}
-{% set month_map = {
-  "Jan": 1, "Feb": 2, "Mar": 3, "Apr": 4, "May": 5, "Jun": 6,
-  "Jul": 7, "Aug": 8, "Sep": 9, "Oct": 10, "Nov": 11, "Dec": 12
-} %}
-{% set upd_month_str = last_upd | truncate(3, true, "") %}
-{% set current_month = month_map[upd_month_str] | default(11) %}
-{% set mm_pad = ("0" ~ current_month) if current_month < 10 else ("" ~ current_month) %}
-{% set dd_raw = last_upd.split(' ')[1] | replace(',', '') if (' ' in last_upd) else "12" %}
-{% set dd_pad = ("0" ~ dd_raw) if (dd_raw | length) == 1 else dd_raw %}
+{# Month and day come from the build date, never from stats.json (a stale "Last Update" pinned the featured category to November) #}
+{% set build_iso = buildDateISO if buildDateISO else "2026-12-01" %}
+{% set current_month = (build_iso.slice(5, 7) | int) %}
+{% set mm_pad = build_iso.slice(5, 7) %}
+{% set dd_pad = build_iso.slice(8, 10) %}
 {% set today_mmdd = mm_pad ~ "-" ~ dd_pad %}
 
 <main class="page">

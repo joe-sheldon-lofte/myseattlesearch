@@ -1,112 +1,142 @@
 ---
 layout: layouts/base.njk
 permalink: "/region/schools/index.html"
-title: "Puget Sound Regional Schools & Districts | MySeattleSearch"
-meta_description: "Browse King and Snohomish County school districts, public campuses, PSAI rankings, district maps, and OSPI academic telemetry."
+title: "Puget Sound School Districts | MySeattleSearch"
+meta_description: "Browse King and Snohomish County school districts: PSAI rankings, OSPI math, reading and science proficiency, campuses and service boundaries."
 ---
 
-<main class="layout-container layout-stack-main">
+{% set city_slug = "region" %}
+{% set active_neighborhood = "Puget Sound Region" %}
+{% set all_schools = ospi_school_data.schools if (ospi_school_data and ospi_school_data.schools) else [] %}
 
-  {# ==========================================================================
-     SECTION 1: PAGE HEADER
-     ========================================================================== #}
-  <div id="regional-schools-hero" class="portal-section-header">
-    <div class="hero-header-minimal">
-      <span class="text-overline text-accent-alpine">PUGET SOUND ACADEMIC INTELLIGENCE</span>
-      <h1 class="hero-title-primary">Puget Sound Regional Schools</h1>
-      <p class="hero-subtitle-secondary">King &amp; Snohomish County School Districts, Campuses &amp; OSPI Telemetry</p>
+{# Districts as a sortable list #}
+{% set dlist = [] %}
+{% if ospi_school_data and ospi_school_data.districts %}
+  {% for k, d in ospi_school_data.districts %}{% set _ = dlist.push(d) %}{% endfor %}
+{% endif %}
+
+{# Map payload: every campus #}
+{% set map_features = [] %}
+{% set lat_sum = 0 %}
+{% set lon_sum = 0 %}
+{% set geo_count = 0 %}
+{% for s in all_schools %}
+  {% if s.latitude is not none and s.longitude is not none %}
+    {% set lat_sum = lat_sum + (s.latitude | float) %}
+    {% set lon_sum = lon_sum + (s.longitude | float) %}
+    {% set geo_count = geo_count + 1 %}
+    {% set _ = map_features.push({
+      "name": s.school_name, "code": s.school_code, "district": s.district_name,
+      "lat": s.latitude, "lon": s.longitude, "address": s.address, "city": s.city, "zip": s.zip,
+      "type": s.school_type, "psai": s.psai_score,
+      "url": "/region/schools/" ~ (s.district_name | slugify) ~ "/#school-" ~ (s.school_name | slugify)
+    }) %}
+  {% endif %}
+{% endfor %}
+
+<main class="page">
+
+  {% set hero_title = "Puget Sound" %}
+  {% set hero_context = "King & Snohomish Counties" %}
+  {% set hero_back_href = "/" %}
+  {% set hero_back_label = "All neighborhoods" %}
+  {% set page_topic = "School districts" %}
+  {% include "components/section/page-hero.njk" %}
+  {% set region_nav_active = "schools" %}
+  {% include "components/widget/region-subnav.njk" %}
+
+  <section id="districts" class="section" aria-label="School districts">
+    <div class="feed-bar surface" role="search" aria-label="Filter districts">
+      <div class="feed-controls">
+        <label class="feed-field feed-field-search">
+          <span class="feed-label">Search</span>
+          <input type="search" class="feed-input" id="sch-q" placeholder="Search districts" autocomplete="off">
+        </label>
+        <label class="feed-field">
+          <span class="feed-label">Sort by</span>
+          <select class="feed-input" id="sch-sort" aria-label="Sort districts">
+            <option value="name">Name, A to Z</option>
+            <option value="psai">Academic index, high to low</option>
+            <option value="schools">Campuses, most to fewest</option>
+          </select>
+        </label>
+      </div>
+      <div class="feed-topics" id="sch-types" role="group" aria-label="Filter by county"></div>
     </div>
-  </div>
+    <div class="feed-status" aria-live="polite"><span id="sch-count"></span></div>
 
-  {# ==========================================================================
-     SECTION 2: NAVIGATION
-     ========================================================================== #}
-  <section id="regional-navigation" class="portal-section-nav" aria-label="Regional Navigation">
-    <span class="text-overline text-accent-alpine section-overline-lead">
-      EXPLORE PUGET SOUND
-    </span>
-    <div class="neighborhood-nav-container">
-      <nav class="neighborhood-nav-track" tabindex="0" aria-label="Regional Portals">
-        <a href="/" class="neighborhood-nav-pill is-inactive">Neighborhood Home</a>
-        <a href="/region/transit-commute/" class="neighborhood-nav-pill is-inactive">Regional Transit &amp; Commute</a>
-        <a href="/sports/pro/" class="neighborhood-nav-pill is-inactive">Pro Sports</a>
-        <a href="/sports/minor/" class="neighborhood-nav-pill is-inactive">Minor League Sports</a>
-        <a href="/sports/college/" class="neighborhood-nav-pill is-inactive">College Sports</a>
-      </nav>
+    <div class="sch-grid" id="sch-grid">
+      {% for d in dlist | sort(false, false, 'district_name') %}
+        {% set dp = d.psai_score | float if d.psai_score else 0 %}
+        {% set d_tier = "attention" if dp < 40 else ("moderate" if dp < 55 else ("proficient" if dp < 75 else "excellent")) %}
+        <a class="sch-card sch-district surface" href="/region/schools/{{ d.district_name | slugify }}/" data-type="{{ (d.county or 'other') | lower }}" data-psai="{{ d.psai_score or 0 }}" data-schools="{{ d.records_count or 0 }}" data-text="{{ d.district_name | lower | replace('"', '') }}">
+          <div class="sch-card-head">
+            <div class="sch-card-title">
+              <h3 class="sch-name">{{ d.district_name }}</h3>
+              <span class="sch-type">{{ d.county or 'Puget Sound' }} County &middot; {{ d.records_count or 0 }} campuses</span>
+            </div>
+            <div class="sch-badge sch-tier-{{ d_tier }}" title="Puget Sound Academic Index">
+              <b>{% if d.psai_score %}{{ d.psai_score | round(1) }}{% else %}&mdash;{% endif %}</b>
+              <small>PSAI</small>
+            </div>
+          </div>
+          <dl class="sch-metrics">
+            <div><dt>Math</dt><dd>{% if d.district_math_proficiency or d.district_math_proficiency == 0 %}{{ d.district_math_proficiency | round }}%{% else %}&mdash;{% endif %}</dd></div>
+            <div><dt>Reading</dt><dd>{% if d.district_ela_proficiency or d.district_ela_proficiency == 0 %}{{ d.district_ela_proficiency | round }}%{% else %}&mdash;{% endif %}</dd></div>
+            <div><dt>Science</dt><dd>{% if d.district_science_proficiency or d.district_science_proficiency == 0 %}{{ d.district_science_proficiency | round }}%{% else %}&mdash;{% endif %}</dd></div>
+          </dl>
+          <div class="sch-card-foot"><span class="sch-addr">View all campuses</span><span class="feed-go" aria-hidden="true">&rarr;</span></div>
+        </a>
+      {% endfor %}
     </div>
+    <p class="feed-empty" id="sch-empty" hidden>No districts match that search.</p>
   </section>
 
-  <hr class="section-divider">
-
-  {# ==========================================================================
-     SECTION 3: SCHOOL SEARCH
-     ========================================================================== #}
-  <section id="school-search" class="portal-section-widget" aria-label="Search Regional Schools">
-    {% set search_scope = "school" %}
-    {% set search_placeholder = "Search Puget Sound school districts, elementary, middle, or high schools..." %}
-    {% set search_title = "Regional School & District Search" %}
-    {% set search_overline = "INSTANT CAMPUS & DISTRICT INDEX" %}
-    {% set search_element_id = "pagefind-schools" %}
-    {% include "components/widget/search-box.njk" %}
-  </section>
-
-  <hr class="section-divider">
-
-  {# ==========================================================================
-     SECTION 4: BROWSE SCHOOLS (Nested County -> District -> School Directory)
-     ========================================================================== #}
-  <section id="browse-schools" class="portal-section-widget" aria-label="Puget Sound Regional School Directory">
-    {% set schools_data = ospi_school_data %}
-    {% set directory_title = "Puget Sound Regional School Directory" %}
-    {% set directory_overline = "ACADEMIC TELEMETRY & DISTRICT BOUNDARIES" %}
-    {% include "components/widget/region-school-list.njk" %}
-  </section>
-
-  <hr class="section-divider">
-
-  {# ==========================================================================
-     SECTION 5: SCHOOL MAP (All Campuses & District Service Boundaries)
-     ========================================================================== #}
-  {% set all_schools = ospi_school_data.schools if (ospi_school_data and ospi_school_data.schools) else [] %}
-  {% set map_features = [] %}
-  {% set lat_sum = 0 %}
-  {% set lon_sum = 0 %}
-  {% set geo_count = 0 %}
-
-  {% for s in all_schools %}
-    {% if s.latitude is not none and s.longitude is not none %}
-      {% set lat_sum = lat_sum + (s.latitude | float) %}
-      {% set lon_sum = lon_sum + (s.longitude | float) %}
-      {% set geo_count = geo_count + 1 %}
-      {% set d_slug = s.district_name | slugify %}
-      {% set s_slug = s.school_name | slugify %}
-      {% set _ = map_features.push({
-        "name": s.school_name,
-        "code": s.school_code,
-        "district": s.district_name,
-        "lat": s.latitude,
-        "lon": s.longitude,
-        "address": s.address,
-        "city": s.city,
-        "zip": s.zip,
-        "type": s.school_type,
-        "psai": s.psai_score,
-        "url": "/region/schools/" ~ d_slug ~ "/" ~ s_slug ~ "/"
-      }) %}
-    {% endif %}
-  {% endfor %}
-
-  <section id="school-map" class="portal-section-widget" aria-label="Puget Sound Public School Campuses and Boundaries">
+  <section id="school-map" class="section" aria-label="All campuses map">
     {% set map_lat = ((lat_sum / geo_count) | round(4)) if geo_count > 0 else 47.6998 %}
     {% set map_lon = ((lon_sum / geo_count) | round(4)) if geo_count > 0 else -122.0554 %}
     {% set map_zoom = 10 %}
     {% set map_layer = "schools" %}
     {% set map_title = "Puget Sound Public School Campuses & Boundaries" %}
-    {% set map_overline = "REGIONAL ACADEMIC CARTOGRAPHY" %}
+    {% set map_overline = "REGIONAL SCHOOL MAP" %}
     {% set map_aspect_class = "map-aspect-widescreen" %}
-    {% set map_accent_color = "var(--alpine-blue)" %}
+    {% set map_accent_color = "var(--c-sky)" %}
     {% set map_boundaries = school_boundaries.district_boundaries if (school_boundaries and school_boundaries.district_boundaries) else {} %}
     {% include "components/widget/map-custom.njk" %}
   </section>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var grid = document.getElementById('sch-grid'); if (!grid) return;
+    var cards = Array.prototype.slice.call(grid.querySelectorAll('.sch-card'));
+    var q = document.getElementById('sch-q'), sort = document.getElementById('sch-sort');
+    var typesEl = document.getElementById('sch-types'), countEl = document.getElementById('sch-count'), emptyEl = document.getElementById('sch-empty');
+    var type = '';
+    var counts = {}; cards.forEach(function (c) { var t = c.getAttribute('data-type'); counts[t] = (counts[t] || 0) + 1; });
+    var kinds = Object.keys(counts);
+    function chip(v, t) { var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.setAttribute('data-type', v); b.textContent = t; return b; }
+    if (kinds.length > 1) {
+      typesEl.appendChild(chip('', 'All counties'));
+      kinds.sort().forEach(function (k) { typesEl.appendChild(chip(k, k.charAt(0).toUpperCase() + k.slice(1) + ' County')); });
+    } else { typesEl.hidden = true; }
+    function num(c, k) { return parseFloat(c.getAttribute('data-' + k)) || 0; }
+    function apply() {
+      var term = q.value.trim().toLowerCase(), shown = 0, mode = sort.value;
+      var ordered = cards.slice();
+      if (mode === 'psai') ordered.sort(function (a, b) { return num(b, 'psai') - num(a, 'psai'); });
+      else if (mode === 'schools') ordered.sort(function (a, b) { return num(b, 'schools') - num(a, 'schools'); });
+      ordered.forEach(function (c) {
+        var ok = (!type || c.getAttribute('data-type') === type) && (!term || c.getAttribute('data-text').indexOf(term) > -1);
+        c.hidden = !ok; if (ok) shown++; grid.appendChild(c);
+      });
+      countEl.textContent = shown + (shown === 1 ? ' district' : ' districts');
+      emptyEl.hidden = shown !== 0;
+      Array.prototype.forEach.call(typesEl.children, function (b) { var on = b.getAttribute('data-type') === type; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    }
+    q.addEventListener('input', apply); sort.addEventListener('change', apply);
+    typesEl.addEventListener('click', function (e) { var b = e.target.closest('[data-type]'); if (b) { type = b.getAttribute('data-type'); apply(); } });
+    apply();
+  });
+  </script>
 
 </main>
