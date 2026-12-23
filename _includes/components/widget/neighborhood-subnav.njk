@@ -1,6 +1,6 @@
 {#
   COMPONENT: Neighborhood sub-page chip nav (widget.neighborhood.subnav)
-  INPUT: city (Object, required), subnav_active (String): overview | weather | transit | safety | real-estate | news-events
+  INPUT: city (Object, required), subnav_active (String): overview | weather | transit | safety | real-estate 
 #}
 {% set _slug = city.City | slugify %}
 {% set _district = city['School District'].split(',')[0] | trim if city['School District'] else '' %}
@@ -13,7 +13,8 @@
       {{ pill('/neighborhood/' ~ _slug ~ '/transit-commute/', 'Transit', 'transit', subnav_active) }}
       {{ pill('/neighborhood/' ~ _slug ~ '/emergency-safety/', 'Safety', 'safety', subnav_active) }}
       {{ pill('/neighborhood/' ~ _slug ~ '/real-estate/', 'Real estate', 'real-estate', subnav_active) }}
-      {{ pill('/neighborhood/' ~ _slug ~ '/news-events/', 'News & events', 'news-events', subnav_active) }}
+      <a href="/region/news/?city={{ _slug }}" class="neighborhood-nav-pill">News</a>
+      <a href="/region/events/?city={{ _slug }}" class="neighborhood-nav-pill">Events</a>
       {% if _district %}<a href="/region/school/{{ _district | slugify }}/" class="neighborhood-nav-pill">Schools</a>{% endif %}
       <a href="/neighborhood/{{ _slug }}/#city-hall" class="neighborhood-nav-pill">City hall</a>
     </div>

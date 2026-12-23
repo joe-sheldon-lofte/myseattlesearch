@@ -1,12 +1,18 @@
 ---
 layout: layouts/base.njk
 permalink: "/region/news/index.html"
-title: "Regional News Across Puget Sound | MySeattleSearch"
-meta_description: "Latest Puget Sound news wire covering local news, business, real estate, transit, politics, and good news across King and Snohomish Counties."
+title: "Puget Sound News by Neighborhood | MySeattleSearch"
+meta_description: "One news feed for King and Snohomish Counties. Filter by neighborhood, topic or keyword: local news, business, real estate, transit, and good news."
 ---
 
 {% set city_slug = "region" %}
 {% set active_neighborhood = "Puget Sound Region" %}
+
+{# City lookup (JSON string for the filter script) and the list of valid city slugs #}
+{% set city_slugs = [] %}
+{% set city_map_json %}{ {% for c_row in city_data %}{% if c_row.City %}{% set _ = city_slugs.push(c_row.City | slugify) %}"{{ c_row.City | slugify }}": {"name": "{{ c_row.City }}", "county": "{{ c_row.County | default('') | lower }}"}{% if not loop.last %}, {% endif %}{% endif %}{% endfor %} }{% endset %}
+
+{% set known_topics = ["goodnews", "business", "real-estate", "local-news", "sports", "entertainment", "politics", "transportation", "tech", "education", "environment", "health"] %}
 
 <main class="page">
 
@@ -14,113 +20,83 @@ meta_description: "Latest Puget Sound news wire covering local news, business, r
   {% set hero_context = "King & Snohomish Counties" %}
   {% set hero_back_href = "/" %}
   {% set hero_back_label = "All neighborhoods" %}
-  {% set page_topic = "Regional News" %}
+  {% set page_topic = "News" %}
   {% include "components/section/page-hero.njk" %}
   {% set region_nav_active = "news" %}
   {% include "components/widget/region-subnav.njk" %}
 
-  {# ==========================================================================
-     SECTION 2: LATEST NEWS ACROSS PUGET SOUND (Category-Filtered News Wire)
-     ========================================================================== #}
-  {% set location_tag_exclusions = [
-    "seattle", "eastside", "north-sound", "south-king", "snohomish-county", "king-county", "pierce-county", "all"
-  ] %}
-  {% set city_slug_exclusions = [] %}
-  {% if city_data %}
-    {% for c_row in city_data %}
-      {% if c_row.City %}
-        {% set _ = city_slug_exclusions.push(c_row.City | slugify) %}
-      {% endif %}
-    {% endfor %}
-  {% endif %}
+  <section id="news-feed" class="section" aria-label="News feed">
 
-  {% set matched_news = [] %}
-  {% set matched_tag_pool = [] %}
+    {% set feed_kind = "news" %}
+    {% set feed_noun = "stories" %}
+    {% set feed_search_label = "Search headlines" %}
+    {% include "components/widget/feed-filters.njk" %}
 
-  {% if market_news %}
-    {% for article in market_news %}
-      {% if article.title and (article.url or article.link) %}
-        {% set tag_tokens = [] %}
-        {% set has_topical_cat = false %}
+    <div class="feed-grid" data-feed>
+      {% if market_news %}
+        {% for article in market_news %}
+          {% if article.title and (article.url or article.link) %}
 
-        {% if article.tags %}
-          {% for t_item in article.tags %}
-            {% set t_clean = t_item | trim | lower %}
-            {% if t_clean == "goodnews" or t_clean == "good-news" %}
-              {% if "goodnews" not in tag_tokens %}{% set _ = tag_tokens.push("goodnews") %}{% endif %}
-              {% if "goodnews" not in matched_tag_pool %}{% set _ = matched_tag_pool.push("goodnews") %}{% endif %}
-              {% set has_topical_cat = true %}
-            {% elif t_clean == "business" %}
-              {% if "business" not in tag_tokens %}{% set _ = tag_tokens.push("business") %}{% endif %}
-              {% if "business" not in matched_tag_pool %}{% set _ = matched_tag_pool.push("business") %}{% endif %}
-              {% set has_topical_cat = true %}
-            {% elif t_clean == "real-estate" or t_clean == "realestate" %}
-              {% if "real-estate" not in tag_tokens %}{% set _ = tag_tokens.push("real-estate") %}{% endif %}
-              {% if "real-estate" not in matched_tag_pool %}{% set _ = matched_tag_pool.push("real-estate") %}{% endif %}
-              {% set has_topical_cat = true %}
-            {% elif t_clean == "local" or t_clean == "local-news" %}
-              {% if "local-news" not in tag_tokens %}{% set _ = tag_tokens.push("local-news") %}{% endif %}
-              {% if "local-news" not in matched_tag_pool %}{% set _ = matched_tag_pool.push("local-news") %}{% endif %}
-              {% set has_topical_cat = true %}
-            {% elif t_clean in ["sports", "entertainment", "politics", "transportation", "tech", "education", "environment", "health"] %}
-              {% if t_clean not in tag_tokens %}{% set _ = tag_tokens.push(t_clean) %}{% endif %}
-              {% if t_clean not in matched_tag_pool %}{% set _ = matched_tag_pool.push(t_clean) %}{% endif %}
-              {% set has_topical_cat = true %}
-            {% elif (t_clean in location_tag_exclusions) or (t_clean in city_slug_exclusions) %}
-              {% if "local-news" not in tag_tokens %}{% set _ = tag_tokens.push("local-news") %}{% endif %}
-              {% if "local-news" not in matched_tag_pool %}{% set _ = matched_tag_pool.push("local-news") %}{% endif %}
+            {# Cities this story is attached to (ignores regions like "eastside") #}
+            {% set a_cities = [] %}
+            {% if article.cities %}
+              {% for c in article.cities %}
+                {% set c_slug = c | slugify %}
+                {% if (c_slug in city_slugs) and (c_slug not in a_cities) %}{% set _ = a_cities.push(c_slug) %}{% endif %}
+              {% endfor %}
             {% endif %}
-          {% endfor %}
-        {% endif %}
+            {% if article.tags %}
+              {% for t in article.tags %}
+                {% set t_slug = t | slugify %}
+                {% if (t_slug in city_slugs) and (t_slug not in a_cities) %}{% set _ = a_cities.push(t_slug) %}{% endif %}
+              {% endfor %}
+            {% endif %}
 
-        {% if not has_topical_cat and ("local-news" not in tag_tokens) %}
-          {% set _ = tag_tokens.push("local-news") %}
-          {% if "local-news" not in matched_tag_pool %}{% set _ = matched_tag_pool.push("local-news") %}{% endif %}
-        {% endif %}
+            {# Topics #}
+            {% set a_cats = [] %}
+            {% if article.tags %}
+              {% for t in article.tags %}
+                {% set t_clean = t | trim | lower %}
+                {% if t_clean == "good-news" %}{% set t_clean = "goodnews" %}{% endif %}
+                {% if t_clean == "realestate" %}{% set t_clean = "real-estate" %}{% endif %}
+                {% if t_clean == "local" %}{% set t_clean = "local-news" %}{% endif %}
+                {% if (t_clean in known_topics) and (t_clean not in a_cats) %}{% set _ = a_cats.push(t_clean) %}{% endif %}
+              {% endfor %}
+            {% endif %}
+            {% if (a_cats | length) == 0 %}{% set _ = a_cats.push("local-news") %}{% endif %}
 
-        {% set _ = matched_news.push({
-          "title": article.title,
-          "url": article.url or article.link,
-          "source": article.source,
-          "paywall": article.paywall,
-          "match_tags": tag_tokens | join(" "),
-          "excerpt": article.excerpt,
-          "date_formatted": article.date_formatted or article.published
-        }) %}
+            {# Display name for a single-city story #}
+            {% set a_city_name = "" %}
+            {% if (a_cities | length) == 1 %}
+              {% for c_row in city_data %}
+                {% if (c_row.City | slugify) == a_cities[0] %}{% set a_city_name = c_row.City %}{% endif %}
+              {% endfor %}
+            {% endif %}
+
+            {% set a_url = article.url or article.link %}
+            <article class="feed-item feed-card surface" data-cities="{{ a_cities | join(' ') }}" data-cats="{{ a_cats | join(' ') }}" data-text="{{ (article.title ~ ' ' ~ (article.excerpt or '') ~ ' ' ~ (article.source or '')) | lower | striptags | replace('"', '') }}">
+              <div class="feed-meta">
+                <span class="feed-source">{{ article.source | default("Regional") }}</span>
+                <span class="feed-dot" aria-hidden="true">&middot;</span>
+                <time class="feed-time">{{ article.date_formatted or article.published or '' }}</time>
+              </div>
+              <h3 class="feed-title"><a href="{{ a_url }}" target="_blank" rel="noopener noreferrer">{{ article.title | safe }}</a></h3>
+              {% if article.excerpt %}<p class="feed-excerpt">{{ article.excerpt | safe }}</p>{% endif %}
+              <div class="feed-foot">
+                <span class="feed-tag">
+                  {%- if (a_cities | length) == 0 %}Region-wide
+                  {%- elif (a_cities | length) == 1 %}{{ a_city_name }}
+                  {%- else %}{{ a_cities | length }} neighborhoods{% endif -%}
+                </span>
+                <a class="feed-go" href="{{ a_url }}" target="_blank" rel="noopener noreferrer">Read story <span aria-hidden="true">&rarr;</span></a>
+              </div>
+            </article>
+          {% endif %}
+        {% endfor %}
       {% endif %}
-    {% endfor %}
-  {% endif %}
+    </div>
 
-  {% set canonical_news_cats = [
-    { "slug": "local-news", "label": "Local News" },
-    { "slug": "business", "label": "Business" },
-    { "slug": "real-estate", "label": "Real Estate" },
-    { "slug": "goodnews", "label": "Good News" },
-    { "slug": "politics", "label": "Politics & Civic" },
-    { "slug": "transportation", "label": "Transit & Traffic" },
-    { "slug": "sports", "label": "Sports" },
-    { "slug": "entertainment", "label": "Entertainment" },
-    { "slug": "tech", "label": "Tech" }
-  ] %}
-
-  {% set active_news_tabs = [] %}
-  {% for cat in canonical_news_cats %}
-    {% if cat.slug in matched_tag_pool %}
-      {% set _ = active_news_tabs.push(cat) %}
-    {% endif %}
-  {% endfor %}
-
-  {% if (matched_news | length) > 0 %}
-    <section id="regional-news" class="section">
-      <div class="section-head"><h2>Latest News Across Puget Sound</h2></div>
-      {% set city_name = active_neighborhood %}
-      {% set overline_text = "REGIONAL NEWS WIRE" %}
-      {% set all_news_heading = "Puget Sound News" %}
-      {% set all_news_items = matched_news %}
-      {% set news_filter_tabs = active_news_tabs %}
-      {% set hide_category_tag = true %}
-      {% include "components/widget/news-summary-list-all.njk" %}
-    </section>
-  {% endif %}
+    <p class="feed-empty" id="feed-empty" hidden>No stories match those filters. Try a different topic or clear the search.</p>
+  </section>
 
 </main>

@@ -1,0 +1,142 @@
+{#
+  COMPONENT: Feed filter bar + controller (widget.feed.filters)
+  PURPOSE: Shared by /region/news/ and /region/events/. Filters server-rendered
+           .feed-item cards by ?city=, ?topic= and ?q= without a page reload.
+  INPUT: feed_kind ("news" | "events"), feed_noun ("stories" | "events"),
+         feed_search_label (String), city_map_json (String: JSON object slug -> { name, county })
+  ITEM CONTRACT (set by the page):
+         .feed-item[data-cities="slug slug"][data-county="king"][data-cats="a b"][data-text="lowercase haystack"]
+  CITY RULE: with ?city=x an item is shown when it has no city tag, or when
+         its only city tag is x. Change FEED_CITY_MATCH to "includes" to also
+         show multi-city items that mention x.
+#}
+<div class="feed-bar surface" role="search" aria-label="Filter {{ feed_noun }}">
+  <div class="feed-controls">
+    <label class="feed-field feed-field-search">
+      <span class="feed-label">Search</span>
+      <input type="search" class="feed-input" id="feed-q" placeholder="{{ feed_search_label }}" autocomplete="off">
+    </label>
+    <label class="feed-field">
+      <span class="feed-label">Neighborhood</span>
+      <select class="feed-input" id="feed-city" aria-label="Filter by neighborhood">
+        <option value="">All of Puget Sound</option>
+      </select>
+    </label>
+  </div>
+  <div class="feed-topics" id="feed-topics" role="group" aria-label="Filter by topic"></div>
+</div>
+
+<div class="feed-status" aria-live="polite">
+  <span id="feed-count"></span>
+  <button type="button" class="feed-clear" id="feed-clear" hidden>Clear filters</button>
+</div>
+
+<script type="application/json" id="feed-cities">{{ city_map_json | safe }}</script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var FEED_CITY_MATCH = 'only';          // 'only' | 'includes'
+  var KIND = {{ feed_kind | dump | safe }};
+  var NOUN = {{ feed_noun | dump | safe }};
+  var root = document.querySelector('[data-feed]');
+  if (!root) return;
+  var cities = {};
+  try { cities = JSON.parse(document.getElementById('feed-cities').textContent) || {}; } catch (e) {}
+  var items = Array.prototype.slice.call(root.querySelectorAll('.feed-item'));
+  var qEl = document.getElementById('feed-q');
+  var cityEl = document.getElementById('feed-city');
+  var topicsEl = document.getElementById('feed-topics');
+  var countEl = document.getElementById('feed-count');
+  var clearEl = document.getElementById('feed-clear');
+  var emptyEl = document.getElementById('feed-empty');
+  var LABELS = { 'goodnews': 'Good news', 'real-estate': 'Real estate', 'local-news': 'Local news', 'music': 'Music & arts', 'family-friendly': 'Family friendly', 'all-ages': 'All ages' };
+  var params = new URLSearchParams(window.location.search);
+  var state = { city: (params.get('city') || '').toLowerCase(), topic: (params.get('topic') || '').toLowerCase(), q: params.get('q') || '' };
+  if (state.city && !cities[state.city]) state.city = '';
+
+  function words(s) { return (s || '').split(' ').filter(Boolean); }
+  function label(slug) { return LABELS[slug] || slug.replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
+
+  // City menu
+  Object.keys(cities).sort(function (a, b) { return cities[a].name.localeCompare(cities[b].name); }).forEach(function (slug) {
+    var o = document.createElement('option'); o.value = slug; o.textContent = cities[slug].name; cityEl.appendChild(o);
+  });
+  cityEl.value = state.city;
+  qEl.value = state.q;
+
+  // Topic chips, most common first
+  var counts = {};
+  items.forEach(function (it) { words(it.getAttribute('data-cats')).forEach(function (c) { counts[c] = (counts[c] || 0) + 1; }); });
+  var topics = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).slice(0, 9);
+  function chip(slug, text) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.setAttribute('data-topic', slug); b.textContent = text; return b;
+  }
+  topicsEl.appendChild(chip('', 'All'));
+  topics.forEach(function (t) { topicsEl.appendChild(chip(t, label(t))); });
+  if (topics.length < 2) topicsEl.hidden = true;
+
+  function cityOk(it) {
+    if (!state.city) return true;
+    var cs = words(it.getAttribute('data-cities'));
+    if (cs.length === 0) {
+      var co = it.getAttribute('data-county');
+      return !co || !cities[state.city] || (cities[state.city].county || '').toLowerCase() === co;
+    }
+    if (FEED_CITY_MATCH === 'includes') return cs.indexOf(state.city) > -1;
+    return cs.length === 1 && cs[0] === state.city;
+  }
+
+  function apply() {
+    var q = state.q.trim().toLowerCase(), shown = 0, lead = null;
+    items.forEach(function (it) {
+      var ok = cityOk(it);
+      if (ok && state.topic) ok = words(it.getAttribute('data-cats')).indexOf(state.topic) > -1;
+      if (ok && q) ok = (it.getAttribute('data-text') || '').indexOf(q) > -1;
+      it.hidden = !ok;
+      it.classList.remove('is-lead');
+      if (ok) { shown++; if (!lead) lead = it; }
+    });
+    if (KIND === 'news' && lead && !q) lead.classList.add('is-lead');
+    var name = state.city ? cities[state.city].name : '';
+    countEl.textContent = shown + ' ' + (shown === 1 ? NOUN.replace(/ies$/, 'y').replace(/s$/, '') : NOUN) +
+      (name ? ' for ' + name + ' and region-wide' : ' across Puget Sound');
+    if (emptyEl) emptyEl.hidden = shown !== 0;
+    clearEl.hidden = !(state.city || state.topic || q);
+    Array.prototype.forEach.call(topicsEl.children, function (b) {
+      var on = b.getAttribute('data-topic') === state.topic;
+      b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    // Keep the URL shareable
+    var p = new URLSearchParams();
+    if (state.city) p.set('city', state.city);
+    if (state.topic) p.set('topic', state.topic);
+    if (state.q) p.set('q', state.q);
+    var qs = p.toString();
+    try { history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '')); } catch (e) {}
+    // Region sub-nav keeps the chosen neighborhood
+    Array.prototype.forEach.call(document.querySelectorAll('.page-chips a[href^="/region/news/"], .page-chips a[href^="/region/events/"]'), function (a) {
+      var base = a.getAttribute('href').split('?')[0];
+      a.setAttribute('href', base + (state.city ? '?city=' + state.city : ''));
+    });
+    // Hero follows the neighborhood
+    var title = document.querySelector('.hero-title'), topic = document.querySelector('.hero-topic'), eyebrow = document.querySelector('.hero-eyebrow');
+    if (title && topic && eyebrow) {
+      if (!title.hasAttribute('data-orig')) { title.setAttribute('data-orig', title.firstChild.textContent); topic.setAttribute('data-orig', topic.textContent); eyebrow.setAttribute('data-orig', eyebrow.innerHTML); }
+      if (state.city) {
+        title.firstChild.textContent = name; topic.textContent = KIND === 'news' ? 'News' : 'Events';
+        var a = document.createElement('a'); a.href = '/neighborhood/' + state.city + '/'; a.textContent = '\u2190 ' + name;
+        eyebrow.textContent = ''; eyebrow.appendChild(a);
+        if (cities[state.city].county) eyebrow.appendChild(document.createTextNode(' \u00B7 ' + cities[state.city].county + ' County'));
+        document.title = name + ' ' + topic.textContent + ' | MySeattleSearch';
+      } else {
+        title.firstChild.textContent = title.getAttribute('data-orig'); topic.textContent = topic.getAttribute('data-orig'); eyebrow.innerHTML = eyebrow.getAttribute('data-orig');
+      }
+    }
+  }
+
+  qEl.addEventListener('input', function () { state.q = qEl.value; apply(); });
+  cityEl.addEventListener('change', function () { state.city = cityEl.value; apply(); });
+  topicsEl.addEventListener('click', function (e) { var b = e.target.closest('[data-topic]'); if (b) { state.topic = b.getAttribute('data-topic'); apply(); } });
+  clearEl.addEventListener('click', function () { state = { city: '', topic: '', q: '' }; qEl.value = ''; cityEl.value = ''; apply(); });
+  apply();
+});
+</script>

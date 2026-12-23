@@ -59,7 +59,8 @@ eleventyComputed:
         <a href="/neighborhood/{{ city_slug }}/transit-commute/" class="neighborhood-nav-pill">Transit</a>
         <a href="/neighborhood/{{ city_slug }}/emergency-safety/" class="neighborhood-nav-pill">Safety</a>
         <a href="/neighborhood/{{ city_slug }}/real-estate/" class="neighborhood-nav-pill">Real estate</a>
-        <a href="/neighborhood/{{ city_slug }}/news-events/" class="neighborhood-nav-pill">News &amp; events</a>
+        <a href="/region/news/?city={{ city_slug }}" class="neighborhood-nav-pill">News</a>
+        <a href="/region/events/?city={{ city_slug }}" class="neighborhood-nav-pill">Events</a>
         {% if primary_district %}<a href="#schools" class="neighborhood-nav-pill">Schools</a>{% endif %}
         <a href="#city-hall" class="neighborhood-nav-pill">City hall</a>
       </div>
@@ -159,15 +160,15 @@ eleventyComputed:
         {% set m_angle = -90 + ((m_capped / 6.0) * 180) %}
         <a href="/neighborhood/{{ city_slug }}/real-estate/" class="surface stat stat-link">
           <span class="overline">Market</span>
-          <svg class="gauge" width="100" height="44" viewBox="0 0 100 44" aria-hidden="true">
+          <svg class="gauge" viewBox="0 -6 100 52" aria-hidden="true">
             <defs>
               <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="0">
                 <stop offset="0" class="gauge-stop-a"/><stop offset="0.5" class="gauge-stop-b"/><stop offset="1" class="gauge-stop-a"/>
               </linearGradient>
             </defs>
-            <path class="gauge-track" d="M6 38a44 44 0 0 1 88 0"/>
-            <path class="gauge-arc" d="M6 38a44 44 0 0 1 88 0"/>
-            <line class="gauge-needle" x1="50" y1="38" x2="50" y2="12" transform="rotate({{ m_angle }} 50 38)"/>
+            <path class="gauge-track" d="M10 42a40 40 0 0 1 80 0"/>
+            <path class="gauge-arc" d="M10 42a40 40 0 0 1 80 0"/>
+            <line class="gauge-needle" x1="50" y1="42" x2="50" y2="14" transform="rotate({{ m_angle }} 50 42)"/>
           </svg>
           <div class="stat-sub">{{ "Seller's market" if m_supply < 2.0 else ("Balanced market" if m_supply <= 4.0 else "Buyer's market") }}</div>
         </a>
@@ -247,7 +248,9 @@ eleventyComputed:
 
   {% if (resolved_biz_list | length) > 0 %}
   <section id="local-favorites" class="section" aria-label="Local favorites in {{ active_neighborhood }}">
+    {% set month_names = ["January","February","March","April","May","June","July","August","September","October","November","December"] %}
     <div class="section-head"><h2>Local favorites</h2></div>
+    <p class="section-sub">{{ month_names[current_month - 1] }} spotlight: <strong>{{ resolved_cat_name | replace('_', ' ') | title }}</strong></p>
     <div class="rail rail-grid">
       {% for biz in resolved_biz_list %}
         {% if biz.name and loop.index0 < 6 %}
@@ -301,7 +304,7 @@ eleventyComputed:
   <section id="news-events" class="section" aria-label="News and events in {{ active_neighborhood }}">
     <div class="section-head">
       <h2>This week</h2>
-      <a class="section-link" href="/neighborhood/{{ city_slug }}/news-events/">All {{ active_neighborhood }} &rarr;</a>
+      <span class="section-links"><a class="section-link" href="/region/events/?city={{ city_slug }}">All events &rarr;</a> <a class="section-link" href="/region/news/?city={{ city_slug }}">All news &rarr;</a></span>
     </div>
     <div class="two-col">
       {% if (filtered_events | length) > 0 %}

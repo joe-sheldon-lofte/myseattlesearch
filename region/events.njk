@@ -1,12 +1,18 @@
 ---
 layout: layouts/base.njk
 permalink: "/region/events/index.html"
-title: "Upcoming Events Across Puget Sound | MySeattleSearch"
-meta_description: "Discover upcoming community, cultural, and civic events across King and Snohomish County neighborhoods in the Puget Sound region."
+title: "Puget Sound Events by Neighborhood | MySeattleSearch"
+meta_description: "One events calendar for King and Snohomish Counties. Filter by neighborhood, topic or keyword: community, civic, family, music and more."
 ---
 
 {% set city_slug = "region" %}
 {% set active_neighborhood = "Puget Sound Region" %}
+
+{# City lookup (JSON string for the filter script) and the list of valid city slugs #}
+{% set city_slugs = [] %}
+{% set city_map_json %}{ {% for c_row in city_data %}{% if c_row.City %}{% set _ = city_slugs.push(c_row.City | slugify) %}"{{ c_row.City | slugify }}": {"name": "{{ c_row.City }}", "county": "{{ c_row.County | default('') | lower }}"}{% if not loop.last %}, {% endif %}{% endif %}{% endfor %} }{% endset %}
+
+{% set mon_names = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"] %}
 
 <main class="page">
 
@@ -14,56 +20,91 @@ meta_description: "Discover upcoming community, cultural, and civic events acros
   {% set hero_context = "King & Snohomish Counties" %}
   {% set hero_back_href = "/" %}
   {% set hero_back_label = "All neighborhoods" %}
-  {% set page_topic = "Regional Events" %}
+  {% set page_topic = "Events" %}
   {% include "components/section/page-hero.njk" %}
   {% set region_nav_active = "events" %}
   {% include "components/widget/region-subnav.njk" %}
 
-  {# ==========================================================================
-     SECTION 2: UPCOMING EVENTS ACROSS PUGET SOUND (Category-Filtered Schedule)
-     ========================================================================== #}
-  {% set events_source = public_events_feed if public_events_feed else public_events %}
-  {% set matched_events = [] %}
+  <section id="events-feed" class="section" aria-label="Events">
 
-  {% if events_source %}
-    {% for ev in events_source %}
-      {% if ev.title %}
-        {% set clean_category_tags = [] %}
-        {% if ev.tags %}
-          {% for et_item in ev.tags %}
-            {% if et_item is string %}
-              {% set et_clean = et_item | trim | lower %}
-              {% if et_clean and et_clean.slice(0, 5) != "city-" and et_clean.slice(0, 7) != "county-" and et_clean != "all" %}
-                {% set _ = clean_category_tags.push(et_item | trim) %}
-              {% endif %}
+    {% set feed_kind = "events" %}
+    {% set feed_noun = "events" %}
+    {% set feed_search_label = "Search events" %}
+    {% include "components/widget/feed-filters.njk" %}
+
+    {% set events_source = public_events_feed if public_events_feed else public_events %}
+    <div class="feed-grid" data-feed>
+      {% if events_source %}
+        {% for ev in events_source %}
+          {% if ev.title %}
+            {% set e_cities = [] %}
+            {% set e_county = "" %}
+            {% set e_cats = [] %}
+            {% if ev.city %}
+              {% set ec = ev.city | slugify %}
+              {% if ec in city_slugs %}{% set _ = e_cities.push(ec) %}{% endif %}
             {% endif %}
-          {% endfor %}
-        {% endif %}
+            {% if ev.tags %}
+              {% for et in ev.tags %}
+                {% if et is string %}
+                  {% set et_clean = et | trim | lower %}
+                  {% if et_clean.slice(0, 5) == "city-" %}
+                    {% set ec = et_clean.slice(5) %}
+                    {% if (ec in city_slugs) and (ec not in e_cities) %}{% set _ = e_cities.push(ec) %}{% endif %}
+                  {% elif et_clean.slice(0, 7) == "county-" %}
+                    {% set e_county = et_clean.slice(7) | replace('-county', '') %}
+                  {% elif et_clean and et_clean != "all" %}
+                    {% set et_slug = et_clean | slugify %}
+                    {% if et_slug not in e_cats %}{% set _ = e_cats.push(et_slug) %}{% endif %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {% set primary_cat = (ev.categories[0] if (ev.categories and (ev.categories | length) > 0) else (ev.category or "Community")) %}
+            {% set pc_slug = primary_cat | slugify %}
+            {% if pc_slug not in e_cats %}{% set _ = e_cats.push(pc_slug) %}{% endif %}
 
-        {% set primary_cat = (ev.categories[0] if (ev.categories and (ev.categories | length) > 0) else (ev.category or "Community")) %}
+            {% set e_date = ev.display_date or ev.date or '' %}
+            {% set e_parts = e_date.split(',') %}
+            {% set md = (e_parts[1] if (e_parts | length) > 1 else e_date) | trim %}
+            {% set md_bits = md.split(' ') %}
+            {% set e_url = ev.url or ev.link %}
+            {% set e_loc_city = "" %}
+            {% if (e_cities | length) == 1 %}
+              {% for c_row in city_data %}{% if (c_row.City | slugify) == e_cities[0] %}{% set e_loc_city = c_row.City %}{% endif %}{% endfor %}
+            {% endif %}
 
-        {% set _ = matched_events.push({
-          "title": ev.title,
-          "url": ev.url or ev.link,
-          "date": ev.date or ev.display_date,
-          "time": ev.time or ev.display_time,
-          "location": ev.location,
-          "category": primary_cat,
-          "desc": ev.desc or ev.excerpt,
-          "tags": clean_category_tags
-        }) %}
+            <article class="feed-item feed-card surface" data-cities="{{ e_cities | join(' ') }}" data-county="{{ e_county }}" data-cats="{{ e_cats | join(' ') }}" data-text="{{ (ev.title ~ ' ' ~ (ev.desc or ev.excerpt or '') ~ ' ' ~ (ev.location or '')) | lower | striptags | replace('"', '') }}">
+              <div class="feed-card-top">
+                <div class="feed-stamp" aria-hidden="true">
+                  <span class="feed-stamp-mon">{{ md_bits[0].slice(0, 3) if (md_bits | length) > 0 else '' }}</span>
+                  <span class="feed-stamp-day">{{ md_bits[1] if (md_bits | length) > 1 else '' }}</span>
+                </div>
+                <div class="feed-card-head">
+                  <div class="feed-meta">
+                    <span class="feed-source">{{ primary_cat }}</span>
+                  </div>
+                  <h3 class="feed-title">{% if e_url %}<a href="{{ e_url }}" target="_blank" rel="noopener noreferrer">{{ ev.title | safe }}</a>{% else %}{{ ev.title | safe }}{% endif %}</h3>
+                  <p class="feed-when">{{ e_date }}{% if ev.display_time or ev.time %} &middot; {{ ev.display_time or ev.time }}{% endif %}</p>
+                </div>
+              </div>
+              {% if ev.location %}<p class="feed-where">{{ ev.location }}</p>{% endif %}
+              {% if ev.desc or ev.excerpt %}<p class="feed-excerpt">{{ ev.desc or ev.excerpt }}</p>{% endif %}
+              <div class="feed-foot">
+                <span class="feed-tag">
+                  {%- if (e_cities | length) == 0 %}{% if e_county %}{{ e_county | title }} County{% else %}Region-wide{% endif %}
+                  {%- elif (e_cities | length) == 1 %}{{ e_loc_city }}
+                  {%- else %}{{ e_cities | length }} neighborhoods{% endif -%}
+                </span>
+                {% if e_url %}<a class="feed-go" href="{{ e_url }}" target="_blank" rel="noopener noreferrer">View event <span aria-hidden="true">&rarr;</span></a>{% endif %}
+              </div>
+            </article>
+          {% endif %}
+        {% endfor %}
       {% endif %}
-    {% endfor %}
-  {% endif %}
+    </div>
 
-  {% if (matched_events | length) > 0 %}
-    <section id="regional-events" class="section">
-      <div class="section-head"><h2>Upcoming Events Across Puget Sound</h2></div>
-      {% set events_city_name = active_neighborhood %}
-      {% set events_heading = "Puget Sound Events" %}
-      {% set events_all_data = matched_events %}
-      {% include "components/widget/events-summary-list-all.njk" %}
-    </section>
-  {% endif %}
+    <p class="feed-empty" id="feed-empty" hidden>No events match those filters. Try a different topic or clear the search.</p>
+  </section>
 
 </main>
