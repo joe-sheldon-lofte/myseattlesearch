@@ -13,6 +13,9 @@ eleventyComputed:
 {% set city_slug = city.City | slugify %}
 {% set active_neighborhood = city.City %}
 {% set primary_district = city['School District'].split(',')[0] | trim if city['School District'] else '' %}
+{# District page address: use the exact OSPI district name for this city (city_data's name can differ, e.g. "Seattle Public Schools" vs "Seattle School District No. 1") #}
+{% set ospi_rating = ospi_school_data.city_district_ratings[city.City] if (ospi_school_data and ospi_school_data.city_district_ratings) else null %}
+{% set district_href = "/region/schools/" ~ ((ospi_rating.district_name if (ospi_rating and ospi_rating.district_name) else primary_district) | slugify) ~ "/" %}
 {% set isp_col = "Beaux Arts" if active_neighborhood == "Beaux Arts Village" else active_neighborhood %}
 
 {# Month and day come from the build date, never from stats.json (a stale "Last Update" pinned the featured category to November) #}
@@ -347,7 +350,7 @@ eleventyComputed:
   <section id="schools" class="section" aria-label="Schools in {{ active_neighborhood }}">
     <div class="section-head"><h2>Schools</h2></div>
     <div class="surface link-list">
-      <a class="link-row" href="/region/school/{{ primary_district | slugify }}/">
+      <a class="link-row" href="{{ district_href }}">
         <div class="row-main">
           <h3 class="row-title">{{ primary_district }}</h3>
           <p class="link-row-copy">Full directory &middot; every school, one page</p>

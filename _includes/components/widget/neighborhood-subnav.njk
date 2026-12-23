@@ -15,7 +15,8 @@
       {{ pill('/neighborhood/' ~ _slug ~ '/real-estate/', 'Real estate', 'real-estate', subnav_active) }}
       <a href="/region/news/?city={{ _slug }}" class="neighborhood-nav-pill">News</a>
       <a href="/region/events/?city={{ _slug }}" class="neighborhood-nav-pill">Events</a>
-      {% if _district %}<a href="/region/school/{{ _district | slugify }}/" class="neighborhood-nav-pill">Schools</a>{% endif %}
+      {% set _ospi = ospi_school_data.city_district_ratings[city.City] if (ospi_school_data and ospi_school_data.city_district_ratings) else null %}
+      {% if _district %}<a href="/region/schools/{{ (_ospi.district_name if (_ospi and _ospi.district_name) else _district) | slugify }}/" class="neighborhood-nav-pill">Schools</a>{% endif %}
       <a href="/neighborhood/{{ _slug }}/#city-hall" class="neighborhood-nav-pill">City hall</a>
     </div>
   </div>
