@@ -113,7 +113,7 @@ meta_description: "Live Puget Sound transit tracker, bus and rail telemetry, WSF
 
         {# Integrated Avionio Departures & Arrivals Board (SEA) #}
         <div class="avionio-widget">
-          <iframe id="avionio-frame-sea"
+          <iframe id="avionio-frame-sea" scrolling="no"
                   class="avionio-iframe"
                   height="650"
                   src="https://www.avionio.com/widget/en/sea/departures"
@@ -167,7 +167,7 @@ meta_description: "Live Puget Sound transit tracker, bus and rail telemetry, WSF
 
         {# Integrated Avionio Departures & Arrivals Board (PAE) #}
         <div class="avionio-widget">
-          <iframe id="avionio-frame-pae"
+          <iframe id="avionio-frame-pae" scrolling="no"
                   class="avionio-iframe"
                   height="650"
                   src="https://www.avionio.com/widget/en/pae/departures"
@@ -490,38 +490,32 @@ meta_description: "Live Puget Sound transit tracker, bus and rail telemetry, WSF
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
-  /* Avionio Multi-Frame Dynamic Height Resize */
-  window.addEventListener("message", function(e) {
-    if (typeof e.data !== "string") return;
-    if (e.data.indexOf("avionioHeight:") === -1 && e.data.indexOf("avionioHeightScroll:") === -1) return;
-
-    const frames = [
-      document.getElementById("avionio-frame-sea"),
-      document.getElementById("avionio-frame-pae")
-    ].filter(Boolean);
-
-    const targetFrame = frames.find(f => f.contentWindow === e.source);
-    if (!targetFrame) return;
-
-    if (e.data.indexOf("avionioHeight:") > -1) {
-      const nextH = parseInt(e.data.split("avionioHeight:")[1], 10);
-      if (!isNaN(nextH)) {
-        const px = `${nextH + 30}px`;
-        targetFrame.height = px;
-        targetFrame.style.height = px;
-      }
-    } else if (e.data.indexOf("avionioHeightScroll:") > -1) {
-      const nextH = parseInt(e.data.split("avionioHeightScroll:")[1], 10);
-      if (!isNaN(nextH)) {
-        const px = `${nextH + 30}px`;
-        const se = document.documentElement || document.body;
-        const sp = se.scrollTop - (se.scrollHeight - se.clientHeight);
-        targetFrame.height = px;
-        targetFrame.style.height = px;
-        se.scrollTop = sp + se.scrollHeight - se.clientHeight;
-      }
+    /* Avionio Multi-Frame Dynamic Height Resize: boards report their own height, so the frame always fits the full list */
+  (function() {
+    const frames = ["avionio-frame-sea", "avionio-frame-pae"].map(id => document.getElementById(id)).filter(Boolean);
+    function fit(frame, h) {
+      if (!frame || isNaN(h) || h < 100) return;
+      const px = (h + 40) + "px";
+      frame.height = px;
+      frame.style.height = px;
     }
-  }, false);
+    window.addEventListener("message", function(e) {
+      if (typeof e.data !== "string") return;
+      const m = e.data.match(/avionioHeight(?:Scroll)?:\s*(\d+)/);
+      if (!m) return;
+      fit(frames.find(f => f.contentWindow === e.source), parseInt(m[1], 10));
+    }, false);
+    /* If a board never reports a height, give it room instead of an inner scrollbar. */
+    frames.forEach(function(f) {
+      f.setAttribute("scrolling", "no");
+      f.addEventListener("load", function() {
+        setTimeout(function() { if (!f.dataset.fitted && f.offsetHeight < 1200) fit(f, 1200); }, 4000);
+      });
+    });
+    window.addEventListener("message", function(e) {
+      if (typeof e.data === "string" && /avionioHeight/.test(e.data)) frames.forEach(function(f) { if (f.contentWindow === e.source) f.dataset.fitted = "1"; });
+    }, false);
+  })();
 
   /* Custom Agency SVG Generators (Solid Blue Community Transit Bus) */
   function buildBusSvg(agency) {

@@ -265,18 +265,7 @@ meta_description: "Regional emergency dashboard tracking school closures, NWS se
 
         <div class="emergency-acc-drawer">
           {% if power_cnt > 0 %}
-            {# One contact block per utility, not per incident #}
-            {% set seen_providers = [] %}
-            {% for inc in reg_power %}
-              {% if inc.provider and inc.provider not in seen_providers %}
-                {% set _ = seen_providers.push(inc.provider) %}
-                {% set outage_provider = inc.provider %}
-                {% set outage_statement = inc.utility_statement %}
-                {% set outage_phone = inc.utility_phone %}
-                {% set outage_url = inc.utility_url %}
-                {% include "components/widget/power-outage-contact.njk" %}
-              {% endif %}
-            {% endfor %}
+            <p class="outage-contact-note">Power out? This site can&rsquo;t restore it or see your account; contact your utility directly. Downed power line? Stay 30 feet away and call 911. Don&rsquo;t call 911 just to report an outage.</p>
             {% for inc in reg_power %}
               <article class="emergency-alert-entry">
                 <div class="emergency-alert-entry-head">
@@ -286,6 +275,11 @@ meta_description: "Regional emergency dashboard tracking school closures, NWS se
                 <p class="emergency-alert-entry-body">
                   Cause: {{ inc.cause }}{% if inc.est_restoration %} &bull; Est. Restoration: {{ inc.est_restoration }}{% endif %}
                 </p>
+                {% set outage_provider = inc.provider %}
+                {% set outage_phone = inc.utility_phone %}
+                {% set outage_url = inc.utility_url %}
+                {% set outage_compact = true %}
+                {% include "components/widget/power-outage-contact.njk" %}
                 <a href="/region/emergency-safety/" class="emergency-alert-city-link">Regional Emergency Status &rarr;</a>
               </article>
             {% endfor %}

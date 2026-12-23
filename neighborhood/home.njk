@@ -136,7 +136,7 @@ eleventyComputed:
     {% endif %}
 
     {% if (t_live and (t_live.active_commute_score is not none or t_live.active_transit_score is not none)) or supply_val is not none %}
-    <div class="rail rail-gap">
+    <div class="stat-row">
       {% if t_live and t_live.active_commute_score is not none %}
         {% set c_val = t_live.active_commute_score | int %}
         <a href="/neighborhood/{{ city_slug }}/transit-commute/" class="surface stat stat-link">
@@ -218,9 +218,6 @@ eleventyComputed:
             {% if inc.customers_affected %}{{ inc.customers_affected }} customers affected. {% endif %}{% if inc.cause %}Cause: {{ inc.cause }}. {% endif %}{% if inc.est_restoration %}Estimated restoration: {{ inc.est_restoration }}.{% endif %}
           </p>
           {% set outage_provider = inc.provider %}
-          {% set outage_statement = inc.utility_statement %}
-          {% set outage_phone = inc.utility_phone %}
-          {% set outage_url = inc.utility_url %}
           {% include "components/widget/power-outage-contact.njk" %}
         </div>
       {% endfor %}
