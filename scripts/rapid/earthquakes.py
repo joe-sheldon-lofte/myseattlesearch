@@ -111,9 +111,20 @@ def upsert_to_d1(quakes):
         for q in quakes
     ]
 
-    response = requests.post(url, headers=headers, json=statements, timeout=20)
+    if not statements:
+        print("No PNW seismic events to upsert.")
+        return
+
+    # The D1 REST /query endpoint takes one object, or {"batch": [...]} for many.
+    # A bare list is rejected ("Expected object, received array").
+    response = requests.post(url, headers=headers, json={"batch": statements}, timeout=20)
     if response.status_code != 200:
-        raise Exception(f"D1 Batch Error: {response.text}")
+        # Fall back to one statement per request so a batch-format problem cannot lose data.
+        print(f"D1 batch rejected ({response.status_code}); retrying one at a time.")
+        for stmt in statements:
+            single = requests.post(url, headers=headers, json=stmt, timeout=20)
+            if single.status_code != 200:
+                raise Exception(f"D1 Error: {single.text}")
 
     print(f"Successfully upserted {len(quakes)} PNW seismic events to D1.")
 
