@@ -1,0 +1,20 @@
+{#
+  COMPONENT: Sports team card (widget.sports.team.card)
+  PURPOSE: One team tile on the /sports/ home. Live line is filled by assets/js/sports.js.
+  INPUT: team (Object from sports_data.teams), sp_block ("in" | "off")
+#}
+<a class="surface pad sp-team{% if sp_block == 'off' %} is-off{% endif %}" href="/sports/{{ team.slug }}/" data-slug="{{ team.slug }}" data-level="{{ team.level }}" data-sport="{{ team.sport }}" data-block="{{ sp_block }}">
+  <div class="sp-team-top">
+    {% if team.logo %}<img class="sp-logo" src="{{ team.logo }}" alt="" width="44" height="44" loading="lazy" decoding="async">{% else %}<span class="sp-logo-fallback" aria-hidden="true">{{ team.teamName | first }}</span>{% endif %}
+    <div>
+      <h3 class="sp-team-name">{{ team.teamName }}</h3>
+      <p class="sp-team-sub">{{ team.level }} &middot; {{ team.sport }}{% if team.gender == 'Women' %} (W){% endif %}</p>
+    </div>
+  </div>
+  <div class="sp-team-meta">
+    {% if team.currentRecord %}<span><strong>{{ team.currentRecord }}</strong></span>{% endif %}
+    {% if team.standingSummary %}<span>{{ team.standingSummary }}</span>{% endif %}
+    <span class="{% if sp_block == 'in' %}sp-pill-in{% endif %}">{{ team.season_label or team.season_status }}</span>
+  </div>
+  <p class="sp-team-line">{% if team.nextGame and team.nextGame.name %}Next: {{ team.nextGame.name }}{% endif %}</p>
+</a>

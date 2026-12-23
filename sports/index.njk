@@ -1,0 +1,94 @@
+---
+layout: layouts/base.njk
+title: "Washington Sports: Pro, Minor League & College Teams | Joe Sheldon"
+meta_description: "Live scores, schedules, records and venues for every major pro, minor league and college team in Washington, all in one place."
+permalink: /sports/index.html
+---
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+{% set sp_teams = sports_data.teams if sports_data and sports_data.teams else [] %}
+{% set sp_levels = ["Professional", "Minor League", "Collegiate"] %}
+{% set sp_sports = ["Baseball", "Basketball", "Football", "Hockey", "Soccer", "Rugby", "Multi-Sport"] %}
+{% set sp_idx = [] %}
+{% for t in sp_teams %}
+  {% set _c = t.facilityCoordinates.split(',') if t.facilityCoordinates else [] %}
+  {% set _l = sp_idx.push({ slug: t.slug, name: t.teamName, alt: t.altName, level: t.level, sport: t.sport, gender: t.gender, facility: t.homeFacilityName, lat: ((_c[0] | trim | float) if _c.length > 1 else null), lng: ((_c[1] | trim | float) if _c.length > 1 else null) }) %}
+{% endfor %}
+
+<main class="page res-page sp-page">
+
+  {% set hero_title = "Sports" %}
+  {% set hero_context = "" %}
+  {% set hero_back_href = "/" %}
+  {% set hero_back_label = "Home" %}
+  {% set page_topic = "Washington teams" %}
+  {% include "components/section/page-hero.njk" %}
+
+  <p class="calc-lead">Every pro, minor league and college team worth following in Washington, with live scores and a page for each. Pick a team for its schedule, results, leaders and where to watch.</p>
+
+  <section class="section sp-live sp-block" id="sp-live" hidden aria-label="Scores">
+    <div class="section-head"><h2 id="sp-live-title">Today</h2></div>
+    <div class="sp-live-rail" id="sp-live-rail"></div>
+  </section>
+
+  <section class="section sp-toolbar" aria-label="Filter teams">
+    <div class="chips" role="group" aria-label="Level">
+      <button type="button" class="chip is-on" data-level-chip="all" aria-pressed="true">All levels</button>
+      {% for lv in sp_levels %}<button type="button" class="chip" data-level-chip="{{ lv }}" aria-pressed="false">{{ lv }}</button>{% endfor %}
+    </div>
+    <div class="chips" role="group" aria-label="Sport">
+      <button type="button" class="chip is-on" data-sport-chip="all" aria-pressed="true">All sports</button>
+      {% for sp in sp_sports %}<button type="button" class="chip" data-sport-chip="{{ sp }}" aria-pressed="false">{{ sp }}</button>{% endfor %}
+    </div>
+  </section>
+
+  <section class="section sp-block-teams" data-block="in" aria-label="Teams in season">
+    <div class="section-head"><h2>In season now</h2></div>
+    <div class="sp-teams">
+      {% for lv in sp_levels %}{% for team in sp_teams %}{% if team.level == lv and team.season_status != 'Off-Season' %}
+        {% set sp_block = "in" %}
+        {% include "components/widget/sports-team-card.njk" %}
+      {% endif %}{% endfor %}{% endfor %}
+    </div>
+  </section>
+
+  <details class="section sp-block-teams" data-block="off">
+    <summary class="section-head"><h2>Off-season teams</h2><span class="section-link">Show</span></summary>
+    <div class="sp-teams">
+      {% for lv in sp_levels %}{% for team in sp_teams %}{% if team.level == lv and team.season_status == 'Off-Season' %}
+        {% set sp_block = "off" %}
+        {% include "components/widget/sports-team-card.njk" %}
+      {% endif %}{% endfor %}{% endfor %}
+    </div>
+  </details>
+
+  <p class="section sp-empty" id="sp-empty" hidden>No teams match that combination.</p>
+
+  <section class="section" aria-label="Venue map">
+    <div class="section-head"><h2>Where they play</h2></div>
+    <div class="surface pad sp-map-card">
+      <div id="sp-map" role="img" aria-label="Map of Washington team venues"></div>
+      <div class="sp-legend"><span><i class="l-pro"></i>Professional</span><span><i class="l-minor"></i>Minor league</span><span><i class="l-college"></i>Collegiate</span></div>
+    </div>
+  </section>
+
+  <section class="section" aria-label="Sports news">
+    {% set hub_news = [] %}
+    {% if market_news %}
+      {% for tag in ["sports-professional", "sports-minor league", "sports-collegiate"] %}
+        {% set hub_news = hub_news.concat(market_news | filter_contains('tags', tag)) %}
+      {% endfor %}
+    {% endif %}
+    {% set all_news_heading = "Washington Sports News" %}
+    {% set overline_text = "SPORTS WIRE" %}
+    {% set news_filter_tabs = [] %}
+    {% set all_news_items = hub_news %}
+    {% include "components/widget/news-summary-list-all.njk" %}
+  </section>
+
+</main>
+
+<script type="application/json" id="sp-index">{{ sp_idx | dump | safe }}</script>
+<script src="/assets/js/sports.js" defer></script>

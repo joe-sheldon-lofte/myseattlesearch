@@ -1,0 +1,163 @@
+---
+layout: layouts/base.njk
+pagination:
+  data: sports_data.teams
+  size: 1
+  alias: team
+permalink: "/sports/{{ team.slug }}/index.html"
+eleventyComputed:
+  title: "{{ team.teamName }}: Schedule, Scores & Stats | Joe Sheldon"
+  meta_description: "{{ team.teamName }} schedule, recent results, record, leaders, venue and where to watch."
+---
+
+{% set _c = team.facilityCoordinates.split(',') if team.facilityCoordinates else [] %}
+{% set sp_idx = [{ slug: team.slug, name: team.teamName, alt: team.altName, level: team.level, sport: team.sport, gender: team.gender, facility: team.homeFacilityName, lat: null, lng: null }] %}
+{% set has_recent = team.recentGames and (team.recentGames | length) > 0 %}
+{% set has_next = team.nextGame and team.nextGame.name %}
+
+<main class="page res-page sp-page" id="sp-team-root" data-slug="{{ team.slug }}">
+
+  {% set hero_title = team.teamName %}
+  {% set hero_context = team.level %}
+  {% set hero_back_href = "/sports/" %}
+  {% set hero_back_label = "Sports" %}
+  {% set page_topic = team.sport %}
+  {% include "components/section/page-hero.njk" %}
+
+  <section class="section" aria-label="Season snapshot">
+    <div class="feature pad-lg sp-head">
+      <div class="sp-head-top">
+        {% if team.logo %}<img class="sp-logo" src="{{ team.logo }}" alt="{{ team.teamName }} logo" width="72" height="72" decoding="async">{% else %}<span class="sp-logo-fallback" aria-hidden="true">{{ team.teamName | first }}</span>{% endif %}
+        <p class="sp-head-sub">{% if team.mascot %}{{ team.mascot }} &middot; {% endif %}{{ team.level }} {{ team.sport | lower }}{% if team.gender == 'Women' %} (women){% elif team.gender == 'Men' %} (men){% endif %}</p>
+      </div>
+      <div class="sp-facts">
+        <div class="sp-fact"><span class="overline">Season</span><strong>{{ team.season_label or team.season_status }}</strong><span>{{ team.season_status }}</span></div>
+        {% if team.currentRecord %}<div class="sp-fact"><span class="overline">Record</span><strong>{{ team.currentRecord }}</strong>{% if team.standingSummary %}<span>{{ team.standingSummary }}</span>{% endif %}</div>{% endif %}
+        {% if has_next %}<div class="sp-fact"><span class="overline">Next game</span><strong>{{ team.nextGame.shortName or team.nextGame.name }}</strong>{% if team.nextGame.date %}<span><time data-ts="{{ team.nextGame.date }}"></time></span>{% endif %}</div>{% endif %}
+        {% if team.homeFacilityName %}<div class="sp-fact"><span class="overline">Home</span><strong>{{ team.homeFacilityName }}</strong>{% if team.facilityCity %}<span>{{ team.facilityCity }}</span>{% endif %}</div>{% endif %}
+      </div>
+      <div class="sp-links">
+        {% if team.teamSite %}<a class="btn-primary" href="{{ team.teamSite }}" rel="noopener" target="_blank">Team site</a>{% endif %}
+        {% if team.liveScores %}<a class="btn-secondary" href="{{ team.liveScores }}" rel="noopener" target="_blank">Live scores</a>{% endif %}
+        {% if team.liveAudio and not team.audioBlackout %}<a class="btn-secondary" href="{{ team.liveAudio }}" rel="noopener" target="_blank">Listen live</a>{% endif %}
+        {% if team.liveVideo and not team.videoBlackout %}<a class="btn-secondary" href="{{ team.liveVideo }}" rel="noopener" target="_blank">Watch live</a>{% endif %}
+        {% if team.youTubeRSS %}<a class="btn-secondary" href="{{ team.youTubeRSS }}" rel="noopener" target="_blank">YouTube</a>{% endif %}
+        {% if team.podcastRSS %}<a class="btn-secondary" href="{{ team.podcastRSS }}" rel="noopener" target="_blank">Podcast</a>{% endif %}
+      </div>
+      {% if team.audioBlackout or team.videoBlackout %}<p class="sp-note">Some live audio or video links are hidden while a league blackout applies.</p>{% endif %}
+    </div>
+  </section>
+
+  <section class="section sp-block" id="sp-games-block" aria-label="Games"{% if not (has_recent or has_next) %} hidden{% endif %}>
+    <div class="section-head"><h2>Schedule &amp; results</h2></div>
+    <div class="sp-two">
+      <div>
+        <p class="overline">Next up</p>
+        <div id="sp-sched">
+          {% if has_next %}<div class="surface pad sp-game"><div class="sp-game-top"><span class="sp-league">{{ team.level }}</span>{% if team.nextGame.date %}<span class="sp-status"><time data-ts="{{ team.nextGame.date }}"></time></span>{% endif %}</div><div class="sp-side"><span class="sp-side-name">{{ team.nextGame.name }}</span></div></div>
+          {% else %}<p class="sp-empty">No upcoming games listed yet.</p>{% endif %}
+        </div>
+      </div>
+      <div>
+        <p class="overline">Recent results</p>
+        <div id="sp-results">
+          {% if has_recent %}
+          <div class="surface pad">
+            {% for g in team.recentGames | sort(true, false, 'game_date') %}{% if loop.index <= 5 %}
+            <div class="sp-recap">
+              <div class="sp-recap-top"><span class="sp-recap-score">{{ g.away_team }} {{ g.away_score }}, {{ g.home_team }} {{ g.home_score }}</span>{% if g.game_date %}<time data-ts="{{ g.game_date }}" data-day></time>{% endif %}</div>
+              {% if g.headline %}<h3>{{ g.headline }}</h3>{% endif %}
+              {% if g.abstract %}<p>{{ g.abstract }}</p>{% endif %}
+            </div>
+            {% endif %}{% endfor %}
+          </div>
+          {% else %}<p class="sp-empty">No recent results listed yet.</p>{% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {% if team.teamLeaders and (team.teamLeaders | length) > 0 %}
+  <section class="section" aria-label="Team leaders">
+    <div class="section-head"><h2>Team leaders</h2></div>
+    <div class="sp-leaders">
+      {% for l in team.teamLeaders %}
+      <div class="surface pad sp-leader">
+        {% if l.headshot %}<img class="sp-leader-img" src="{{ l.headshot }}" alt="" width="48" height="48" loading="lazy" decoding="async">{% else %}<span class="sp-leader-fallback" aria-hidden="true">{{ l.sweater or (l.player | first) }}</span>{% endif %}
+        <div class="sp-leader-body"><span class="sp-leader-cat">{{ l.category }}</span><span class="sp-leader-name">{{ l.player }}</span><span class="sp-leader-pos">{{ l.position }}{% if l.sweater %} &middot; #{{ l.sweater }}{% endif %}</span></div>
+        <span class="sp-leader-val">{{ l.value }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if team.playerStats and (team.playerStats | length) > 0 %}
+  {% set skaters = [] %}{% set goalies = [] %}
+  {% for p in team.playerStats %}
+    {% if p.position == 'G' %}{% set goalies = goalies.concat([p]) %}{% else %}{% set skaters = skaters.concat([p]) %}{% endif %}
+  {% endfor %}
+  <section class="section" aria-label="Player stats">
+    <div class="section-head"><h2>Player stats</h2></div>
+    {% if skaters | length %}
+    <div class="surface pad">
+      <div class="sp-table-wrap">
+        <table class="sp-table">
+          <thead><tr><th>Skater</th><th class="pos">Pos</th><th>GP</th><th>G</th><th>A</th><th>PTS</th><th>+/-</th></tr></thead>
+          <tbody>
+            {% for p in skaters | sort(true, false, 'points') %}
+            <tr><td><span class="sp-player">{% if p.headshot %}<img src="{{ p.headshot }}" alt="" width="28" height="28" loading="lazy" decoding="async">{% endif %}{{ p.player }}{% if p.sweater %} <span class="sp-note">#{{ p.sweater }}</span>{% endif %}</span></td><td class="pos">{{ p.position }}</td><td>{{ p.games_played }}</td><td>{{ p.goals }}</td><td>{{ p.assists }}</td><td class="pts">{{ p.points }}</td><td>{{ p.plus_minus }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+    {% if goalies | length %}
+    <div class="surface pad">
+      <div class="sp-table-wrap">
+        <table class="sp-table">
+          <thead><tr><th>Goalie</th><th>GP</th><th>W</th><th>L</th><th>SV%</th><th>GAA</th></tr></thead>
+          <tbody>
+            {% for p in goalies %}
+            <tr><td><span class="sp-player">{% if p.headshot %}<img src="{{ p.headshot }}" alt="" width="28" height="28" loading="lazy" decoding="async">{% endif %}{{ p.player }}</span></td><td>{{ p.games_played }}</td><td>{{ p.wins }}</td><td>{{ p.losses }}</td><td>{{ p.save_pct if p.save_pct != null else '–' }}</td><td>{{ p.gaa }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if team.homeFacilityName %}
+  <section class="section" aria-label="Venue">
+    <div class="section-head"><h2>Venue</h2></div>
+    <div class="surface pad sp-venue">
+      <h3>{{ team.homeFacilityName }}</h3>
+      <p>{{ team.facilityAddress }}{% if team.facilityCity %}{% if team.facilityAddress %}, {% endif %}{{ team.facilityCity }}{% endif %}</p>
+      {% if team.facilityCoordinates %}<div class="sp-links"><a class="btn-secondary" href="https://www.google.com/maps/dir/?api=1&destination={{ team.facilityCoordinates | replace(' ', '') | urlencode }}" rel="noopener" target="_blank">Directions</a></div>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section" aria-label="Team news">
+    {% set team_news_tag = "sports-" ~ (team.teamName | slugify) %}
+    {% set all_news_heading = team.teamName ~ " News" %}
+    {% set overline_text = ((team.altName or team.teamName) | upper) ~ " WIRE" %}
+    {% set news_filter_tabs = [] %}
+    {% set all_news_items = market_news | filter_contains('tags', team_news_tag) if market_news else [] %}
+    {% include "components/widget/news-summary-list-all.njk" %}
+  </section>
+
+  <section class="section" aria-label="More teams">
+    <div class="section-head"><h2>More {{ team.level | lower }} teams</h2><a class="section-link" href="/sports/">All sports</a></div>
+    <div class="chips">
+      {% for t in sports_data.teams %}{% if t.level == team.level and t.slug != team.slug %}<a class="chip" href="/sports/{{ t.slug }}/">{{ t.altName or t.teamName }}</a>{% endif %}{% endfor %}
+    </div>
+  </section>
+
+</main>
+
+<script type="application/json" id="sp-index">{{ sp_idx | dump | safe }}</script>
+<script src="/assets/js/sports.js" defer></script>
