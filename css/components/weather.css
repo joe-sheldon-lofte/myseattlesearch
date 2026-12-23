@@ -1,36 +1,220 @@
 /* File: css/components/weather.css */
 /* ==========================================================================
-   15. ATMOSPHERIC, HYDROLOGICAL & WEATHER SUITE
+   WEATHER PAGE — built on Alpine Night tokens. Page layout classes
+   (.tile-grid) are shared by every neighborhood sub-page.
    ========================================================================== */
 
-/* Shared Vector Icon Tokens */
-.weather-vector-cloud,
-.weather-svg-cloud-body {
-  fill: var(--color-secondary-muted, #6E6E73);
-  stroke: var(--color-secondary-muted, #6E6E73);
-  stroke-width: 1;
+/* ---- Shared sub-page layout --------------------------------------------- */
+.tile-grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
+.tile-grid + .tile-grid { margin-top: 12px; }
+@media (min-width: 640px) {
+  .tile-grid.cols-3, .tile-grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.weather-vector-rain,
-.weather-svg-rain-streak {
-  stroke: var(--alpine-blue, #1E4D6B);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-.weather-vector-sun-core,
-.weather-svg-sun-core {
-  fill: var(--status-amber, #D97706);
-}
-.weather-vector-sun-rays,
-.weather-svg-sun-ray {
-  stroke: var(--status-amber, #D97706);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-.weather-svg-lightning {
-  fill: var(--status-amber, #D97706);
+@media (min-width: 960px) {
+  .tile-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tile-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* Compact Atmospheric Weather Bar (widget.weather.current.widget) */
+/* ---- Weather icon vectors ------------------------------------------------ */
+.weather-vector-cloud, .weather-svg-cloud-body { fill: rgba(255, 255, 255, 0.16); stroke: #CFE3F0; stroke-width: 1.2; }
+.weather-vector-rain, .weather-svg-rain-streak { stroke: var(--c-sky); stroke-width: 2; stroke-linecap: round; }
+.weather-vector-sun-core, .weather-svg-sun-core { fill: var(--c-glow); }
+.weather-vector-sun-rays, .weather-svg-sun-ray { stroke: var(--c-glow); stroke-width: 2; stroke-linecap: round; }
+.weather-svg-lightning, .weather-vector-lightning { fill: var(--c-glow); }
+
+/* ---- Current conditions feature card ------------------------------------- */
+.weather-current-display-card {
+  display: flex; flex-direction: column; gap: 18px; width: 100%; padding: 20px;
+  border-radius: var(--r-lg); border: 1px solid var(--c-line-hi); box-sizing: border-box;
+  background: linear-gradient(160deg, var(--c-alpine-hi) 0%, var(--c-alpine) 55%, #17415C 100%);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.weather-current-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.weather-overline-tag { font-size: 0.66rem; font-weight: 650; letter-spacing: 0.13em; text-transform: uppercase; color: var(--c-ink-2); }
+.weather-neighborhood-badge { font-size: 0.72rem; font-weight: 600; color: var(--c-ink-2); background: rgba(255, 255, 255, 0.1); border: 1px solid var(--c-line); padding: 3px 10px; border-radius: var(--r-pill); }
+.weather-main-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.weather-condition-cluster { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.weather-icon-well { width: 56px; height: 56px; border-radius: 16px; background: rgba(255, 255, 255, 0.1); border: 1px solid var(--c-line); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.weather-icon-svg { width: 36px; height: 36px; display: block; }
+.weather-condition-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.weather-condition-headline { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; color: var(--c-ink); line-height: 1.2; }
+.weather-condition-subtext { font-size: 0.82rem; color: var(--c-ink-2); }
+.weather-temp-display { font-size: clamp(2.8rem, 12vw, 3.6rem); font-weight: 200; line-height: 1; letter-spacing: -0.04em; color: var(--c-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.weather-temp-unit { font-size: 1.3rem; font-weight: 300; color: var(--c-ink-2); margin-left: 2px; }
+.weather-metrics-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; border-top: 1px solid var(--c-line); padding-top: 14px; }
+.weather-vitals-cluster { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.weather-metric-group { display: flex; flex-direction: column; gap: 3px; }
+.weather-metric-label { font-size: 0.62rem; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; color: var(--c-ink-3); }
+.weather-highlow-value, .weather-vital-value { font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--c-ink); }
+.weather-low-span { color: var(--c-ink-2); font-weight: 400; }
+.weather-primary-row { margin-bottom: 12px; }
+
+/* ---- Compact tiles: AQI, UV, solar, tides -------------------------------- */
+.weather-compact-tile, .weather-tide-compact-card {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 10px; width: 100%;
+  padding: 14px 16px; box-sizing: border-box; border-radius: var(--r-md);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--c-line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.weather-compact-tile .overline, .weather-compact-tile .text-overline { color: var(--c-ink-3); }
+.weather-score-lockup { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.weather-score-squircle { width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center; color: #08202F; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.weather-score-squircle.score-tier-emerald { background: var(--c-green); }
+.weather-score-squircle.score-tier-amber { background: var(--c-glow); }
+.weather-score-squircle.score-tier-crimson { background: var(--c-red); }
+.weather-score-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.weather-score-primary { font-size: 0.92rem; font-weight: 650; color: var(--c-ink); line-height: 1.2; }
+.weather-score-secondary { font-size: 0.74rem; color: var(--c-ink-3); line-height: 1.2; }
+
+/* solar dial */
+.glance-solar-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; }
+.glance-solar-time { font-size: 0.8rem; font-weight: 600; color: var(--c-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.glance-solar-dial { width: 52px; height: 52px; flex-shrink: 0; }
+.glance-solar-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.glance-solar-day { fill: none; stroke: var(--c-glow); stroke-width: 6; }
+.glance-solar-night { fill: none; stroke: rgba(255, 255, 255, 0.16); stroke-width: 6; }
+.glance-solar-arrow-rise, .glance-solar-arrow-set { fill: var(--c-ink-3); }
+.glance-solar-dot { fill: #FFE2BF; stroke: var(--c-glow); stroke-width: 2; }
+
+/* tides */
+.weather-tide-compact-card { padding: 0; gap: 0; overflow: hidden; }
+.tide-band-high, .tide-band-low { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 16px; font-size: 0.74rem; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--c-ink); }
+.tide-band-label { letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-ink-2); }
+.tide-band-height { font-weight: 700; color: var(--c-ink); }
+.tide-wave-divider { display: block; width: 100%; height: 12px; }
+.tide-wave-divider-path { fill: var(--c-alpine); }
+.tide-band-mid { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 16px; background: var(--c-alpine); }
+.tide-mid-station { font-size: 0.72rem; line-height: 1.3; color: var(--c-ink-2); }
+.tide-mid-trend { font-size: 0.72rem; font-weight: 650; line-height: 1.2; color: var(--c-green); text-align: right; white-space: nowrap; }
+.tide-band-low { border-top: 1px solid var(--c-line); background: rgba(0, 0, 0, 0.14); }
+
+/* ---- Forecast accordions (10-day + pass outlook) ------------------------- */
+.weather-forecast-sevenday-card, .weather-passes-card { display: flex; flex-direction: column; gap: 14px; width: 100%; padding: 16px; box-sizing: border-box; border-radius: var(--r-md); background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03)); border: 1px solid var(--c-line); }
+.forecast-header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.forecast-title-stack { display: flex; flex-direction: column; gap: 3px; }
+.forecast-card-title { margin: 0; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; color: var(--c-ink); }
+.forecast-model-attribution { font-size: 0.7rem; color: var(--c-ink-3); }
+.forecast-days-stack, .pass-accordion-stack { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.forecast-accordion-item, .pass-accordion-item { border: 1px solid var(--c-line); border-radius: 14px; background: rgba(0, 0, 0, 0.14); overflow: hidden; transition: background 0.15s ease, border-color 0.15s ease; }
+.forecast-accordion-item[open], .pass-accordion-item[open] { background: rgba(255, 255, 255, 0.07); border-color: var(--c-line-hi); }
+.forecast-accordion-summary, .pass-accordion-summary { cursor: pointer; list-style: none; user-select: none; }
+.forecast-accordion-summary::-webkit-details-marker, .pass-accordion-summary::-webkit-details-marker { display: none; }
+.forecast-accordion-summary:hover, .pass-accordion-summary:hover { background: rgba(255, 255, 255, 0.05); }
+.forecast-accordion-summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; }
+.forecast-acc-day-col { display: flex; flex-direction: column; gap: 1px; min-width: 92px; }
+.forecast-acc-day { font-size: 0.95rem; font-weight: 650; color: var(--c-ink); line-height: 1.2; }
+.forecast-acc-date { font-size: 0.7rem; color: var(--c-ink-3); font-variant-numeric: tabular-nums; }
+.forecast-acc-icon { width: 28px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.forecast-condition-svg { width: 28px; height: 28px; }
+.forecast-acc-rain { min-width: 44px; font-size: 0.76rem; font-weight: 650; color: var(--c-sky); font-variant-numeric: tabular-nums; }
+.forecast-acc-temps { min-width: 78px; text-align: right; font-variant-numeric: tabular-nums; }
+.forecast-acc-high { font-size: 1rem; font-weight: 700; color: var(--c-ink); }
+.forecast-acc-low { font-size: 0.85rem; color: var(--c-ink-3); margin-left: 5px; }
+.forecast-acc-chevron { color: var(--c-ink-3); transition: transform 0.2s ease; flex-shrink: 0; }
+.forecast-accordion-item[open] .forecast-acc-chevron, .pass-accordion-item[open] .forecast-acc-chevron { transform: rotate(180deg); }
+.forecast-acc-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 14px; padding: 14px 16px; border-top: 1px solid var(--c-line); font-size: 0.85rem; }
+.forecast-acc-detail-block { display: flex; flex-direction: column; gap: 3px; }
+.forecast-acc-detail-label { font-size: 0.62rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.1em; color: var(--c-ink-3); }
+.forecast-acc-detail-value { font-weight: 600; color: var(--c-ink); font-variant-numeric: tabular-nums; }
+
+/* ---- Radar map ------------------------------------------------------------ */
+.weather-map-card { display: flex; flex-direction: column; gap: 12px; width: 100%; padding: 14px; box-sizing: border-box; border-radius: var(--r-md); background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03)); border: 1px solid var(--c-line); }
+.weather-map-header { display: flex; flex-direction: column; gap: 10px; }
+.weather-map-title { margin: 0; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; color: var(--c-ink); }
+.airport-board-filter-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.weather-map-header .btn-apt-tab { padding: 6px 12px; font-size: 0.76rem; font-weight: 600; border-radius: var(--r-pill); border: 1px solid var(--c-line); background: rgba(255, 255, 255, 0.07); color: var(--c-ink-2); cursor: pointer; }
+.weather-map-header .btn-apt-tab:hover { background: rgba(255, 255, 255, 0.12); color: var(--c-ink); border-color: var(--c-line-hi); }
+.weather-map-header .btn-apt-tab.is-active { background: var(--c-ink); color: var(--c-night); border-color: var(--c-ink); }
+.weather-map-stage { position: relative; width: 100%; height: 440px; border-radius: 14px; background: var(--c-night); overflow: hidden; border: 1px solid var(--c-line); }
+.weather-map-canvas { width: 100%; height: 100%; z-index: 1; }
+.map-playback-dock { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; align-items: center; gap: 12px; padding: 7px 12px; border-radius: var(--r-pill); background: rgba(10, 31, 48, 0.82); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--c-line-hi); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4); }
+.btn-map-play { width: 32px; height: 32px; border-radius: 50%; border: 0; display: flex; align-items: center; justify-content: center; background: var(--c-glow); color: var(--c-glow-ink); cursor: pointer; flex-shrink: 0; transition: transform 0.15s ease; }
+.btn-map-play:hover { transform: scale(1.06); }
+.map-timeline-track { display: flex; align-items: center; gap: 4px; padding: 0 4px; }
+.timeline-tick { width: 18px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.2); cursor: pointer; transition: background 0.15s ease; }
+.timeline-tick:hover, .timeline-tick.is-active { background: var(--c-glow); }
+.map-timestamp-badge { display: inline-flex; align-items: center; justify-content: center; width: 76px; flex-shrink: 0; box-sizing: border-box; padding: 3px 8px; border-radius: var(--r-pill); border: 1px solid var(--c-line); background: rgba(255, 255, 255, 0.08); font-size: 0.72rem; font-weight: 650; color: var(--c-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.map-attribution-pill { position: absolute; bottom: 28px; right: 10px; z-index: 999; padding: 3px 10px; border-radius: var(--r-pill); background: rgba(10, 31, 48, 0.7); border: 1px solid var(--c-line); font-size: 0.66rem; font-weight: 600; color: var(--c-ink-3); pointer-events: none; }
+.map-alerts-empty-pill { position: absolute; top: 14px; left: 54px; z-index: 999; padding: 4px 12px; border-radius: var(--r-pill); background: rgba(10, 31, 48, 0.82); border: 1px solid var(--c-line); font-size: 0.72rem; font-weight: 600; color: var(--c-ink-2); pointer-events: none; }
+.map-alerts-empty-pill.is-hidden { display: none; }
+.city-anchor-pin { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 8px; border-radius: var(--r-pill); background: var(--c-glow); color: var(--c-glow-ink); border: 2px solid #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); font-size: 0.72rem; font-weight: 700; white-space: nowrap; transform: translate(-50%, -50%); }
+.city-anchor-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c-glow-ink); flex-shrink: 0; }
+.wind-station-marker { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: var(--r-pill); background: rgba(10, 31, 48, 0.88); border: 1px solid var(--c-sky); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); font-size: 0.68rem; font-weight: 650; color: var(--c-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wind-arrow-svg { display: block; color: var(--c-sky); flex-shrink: 0; }
+
+/* ---- Mountain passes -------------------------------------------------------- */
+.pass-accordion-summary { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center; padding: 14px 16px; }
+.pass-id-col { display: flex; flex-direction: column; gap: 6px; }
+.pass-badges-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.pass-route-pill { padding: 2px 9px; border-radius: var(--r-pill); background: rgba(124, 192, 236, 0.16); color: var(--c-sky); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; }
+.pass-elevation-tag { font-size: 0.7rem; color: var(--c-ink-3); font-variant-numeric: tabular-nums; }
+.pass-status-pill { padding: 2px 9px; border-radius: var(--r-pill); font-size: 0.68rem; font-weight: 700; }
+.pass-status-pill.status-open { background: rgba(79, 214, 165, 0.16); color: var(--c-green); }
+.pass-status-pill.status-restricted { background: rgba(244, 162, 97, 0.18); color: var(--c-glow); }
+.pass-status-pill.status-closed { background: rgba(255, 107, 99, 0.18); color: var(--c-red); }
+.pass-name-heading { margin: 0; font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; color: var(--c-ink); line-height: 1.25; }
+.pass-conditions-col { grid-column: 1 / -1; grid-row: 2; display: flex; flex-direction: column; gap: 3px; }
+.pass-road-line { font-size: 0.85rem; font-weight: 600; color: var(--c-ink); line-height: 1.35; }
+.pass-road-sep { color: var(--c-ink-3); margin: 0 6px; }
+.pass-weather-sub { font-weight: 400; color: var(--c-ink-2); }
+.pass-restrictions-line { font-size: 0.78rem; color: var(--c-ink-3); line-height: 1.35; }
+.pass-restrictions-line.is-restricted { color: var(--c-glow); font-weight: 650; }
+.pass-telemetry-col { grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.pass-temp-stack { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-variant-numeric: tabular-nums; }
+.pass-temp-hero { font-size: 1.4rem; font-weight: 300; color: var(--c-ink); line-height: 1.1; }
+.pass-wind-caption { font-size: 0.7rem; color: var(--c-ink-3); }
+.pass-acc-details { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; border-top: 1px solid var(--c-line); }
+.pass-forecast-subbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pass-forecast-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.pass-day-cell { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 10px 4px; border-radius: 12px; background: rgba(0, 0, 0, 0.16); border: 1px solid var(--c-line); }
+.pass-day-name { font-size: 0.72rem; font-weight: 700; color: var(--c-ink); }
+.pass-day-date { font-size: 0.64rem; color: var(--c-ink-3); font-variant-numeric: tabular-nums; }
+.pass-day-temps { font-size: 0.92rem; font-weight: 700; color: var(--c-ink); font-variant-numeric: tabular-nums; }
+.pass-day-low { font-weight: 400; color: var(--c-ink-3); margin-left: 3px; font-size: 0.8rem; }
+.pass-day-precip { font-size: 0.66rem; color: var(--c-sky); }
+.pass-day-snow { font-size: 0.66rem; font-weight: 650; color: var(--c-ink); }
+.pass-day-snow.is-none { color: var(--c-ink-3); font-weight: 400; }
+
+/* ---- Rivers ------------------------------------------------------------------ */
+.river-bento-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; box-sizing: border-box; border-radius: var(--r-md); background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03)); border: 1px solid var(--c-line); }
+.river-card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.river-watershed-tag { font-size: 0.64rem; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; color: var(--c-ink-3); }
+.river-status-pill { padding: 2px 9px; border-radius: var(--r-pill); font-size: 0.68rem; font-weight: 700; white-space: nowrap; }
+.river-status-pill.status-river-normal { background: rgba(79, 214, 165, 0.16); color: var(--c-green); }
+.river-status-pill.status-river-warning { background: rgba(244, 162, 97, 0.18); color: var(--c-glow); }
+.river-status-pill.status-river-alert { background: rgba(255, 107, 99, 0.18); color: var(--c-red); }
+.river-status-pill.status-river-nodata { background: rgba(255, 255, 255, 0.1); color: var(--c-ink-2); }
+.river-station-heading { margin: 0; font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; color: var(--c-ink); }
+.river-dual-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.river-metric-col { display: flex; flex-direction: column; gap: 2px; }
+.river-metric-sublabel { font-size: 0.62rem; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-ink-3); }
+.river-flow-hero, .river-stage-hero { font-size: 1.5rem; font-weight: 300; color: var(--c-ink); font-variant-numeric: tabular-nums; line-height: 1.15; }
+.river-metric-unit { font-size: 0.78rem; font-weight: 400; color: var(--c-ink-3); }
+.river-pct-caption { font-size: 0.72rem; color: var(--c-ink-3); }
+.river-meter-svg { display: block; width: 100%; height: 10px; }
+.river-meter-track { fill: rgba(255, 255, 255, 0.1); }
+.river-meter-normal-band { fill: rgba(79, 214, 165, 0.45); }
+.river-meter-marker { fill: var(--c-glow); stroke: var(--c-night); stroke-width: 1.5; }
+.river-card-footer { display: flex; justify-content: space-between; gap: 8px; font-size: 0.7rem; color: var(--c-ink-3); font-variant-numeric: tabular-nums; }
+
+@media (min-width: 900px) {
+  .weather-map-header { flex-direction: row; justify-content: space-between; align-items: center; }
+  .weather-map-stage { height: 520px; }
+  .pass-accordion-summary { grid-template-columns: 1.2fr 1.5fr auto; }
+  .pass-conditions-col { grid-column: 2; grid-row: 1; }
+  .pass-telemetry-col { grid-column: 3; }
+  .pass-forecast-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .forecast-acc-rain { display: none; }
+  .timeline-tick { width: 12px; }
+  .map-attribution-pill { display: none; }
+}
+
+/* ==========================================================================
+   LEGACY WEATHER WIDGETS (aqi, climate comfort, retro broadcast, solar/tide
+   dials, 7-day widget). Ported in a later batch; remove as each is rebuilt.
+   ========================================================================== */
 .weather-current-widget-compact {
   display: flex;
   align-items: center;
@@ -88,94 +272,7 @@
   height: 28px;
   display: block;
 }
-
 /* Current Atmospheric Weather Display (widget.weather.current.display) */
-.weather-current-display-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 1.25rem;
-  width: 100%;
-  padding: 1.75rem;
-  background: #FFFFFF;
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--border-radius-squircle);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
-  box-sizing: border-box;
-}
-.weather-current-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  border-bottom: 1px solid var(--color-border-light);
-  padding-bottom: 0.75rem;
-}
-.weather-overline-tag { color: var(--alpine-blue); }
-.weather-neighborhood-badge {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--color-secondary-muted);
-  background: var(--color-surface-gray);
-  border: 1px solid var(--color-border-light);
-  padding: 0.2rem 0.65rem;
-  border-radius: var(--border-radius-pill);
-}
-.weather-main-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-}
-.weather-condition-cluster {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  min-width: 0;
-}
-.weather-icon-well {
-  width: 56px;
-  height: 56px;
-  border-radius: 12px;
-  background: var(--color-surface-gray);
-  border: 1px solid var(--color-border-light);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-.weather-icon-svg { width: 36px; height: 36px; display: block; }
-.weather-condition-meta { display: flex; flex-direction: column; gap: 0.2rem; }
-.weather-condition-headline { font-size: 1.25rem; font-weight: 500; color: var(--premier-charcoal); line-height: 1.2; }
-.weather-condition-subtext { font-size: 0.85rem; color: var(--color-secondary-muted); }
-.weather-temp-display {
-  font-size: clamp(2.5rem, 4vw, 3rem);
-  line-height: 1;
-  color: var(--premier-charcoal);
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  text-align: right;
-  white-space: nowrap;
-}
-.weather-temp-unit { font-size: 1.5rem; font-weight: 400; color: var(--color-secondary-muted); margin-left: 0.1rem; }
-.weather-metrics-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  border-top: 1px solid var(--color-border-light);
-  padding-top: 0.85rem;
-}
-.weather-vitals-cluster { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
-.weather-metric-group { display: flex; flex-direction: column; gap: 0.15rem; }
-.weather-metric-label { font-size: 0.65rem; font-weight: 500; letter-spacing: 0.06em; color: var(--color-secondary-muted); text-transform: uppercase; }
-.weather-highlow-value,
-.weather-vital-value { font-size: 0.95rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--premier-charcoal); margin-top: 0.15rem; }
-.weather-low-span { color: var(--color-secondary-muted); font-weight: 400; }
-
 /* Air Quality Index (widget.weather.aqi) */
 .weather-aqi-card { display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; width: 100%; padding: 1.5rem; background: #FFFFFF; border: 1px solid var(--color-border-light); border-radius: var(--border-radius-squircle); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06); box-sizing: border-box; }
 .aqi-header-row { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 0.5rem; }
@@ -196,7 +293,6 @@
 .aqi-tier-alert .aqi-status-pill { background: rgba(217, 35, 42, 0.1); color: var(--pnw-red); border-color: rgba(217, 35, 42, 0.2); }
 .aqi-pollutant-note { font-size: 0.75rem; color: var(--color-secondary-muted); margin-top: 0.35rem; }
 .aqi-pollutant-name { font-weight: 500; color: var(--premier-charcoal); }
-
 .weather-aqi-dialog,
 .climate-info-dialog { padding: 0; border: none; background: transparent; max-width: 460px; width: calc(100% - 32px); margin: auto; border-radius: var(--border-radius-squircle); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24); overflow: visible; }
 .weather-aqi-dialog::backdrop,
@@ -211,7 +307,6 @@
 .climate-dialog-title { margin: 0.25rem 0 0 0; font-size: 1.15rem; font-weight: 500; color: var(--premier-charcoal); }
 .aqi-dialog-body,
 .climate-dialog-body { margin-top: 0.85rem; font-size: 0.85rem; line-height: 1.55; color: var(--color-secondary-muted); }
-
 /* Climate Comfort Basic & Full (widget.weather.climate.comfort.index.*) */
 .climate-comfort-basic-card, .climate-comfort-full-card { display: flex; flex-direction: column; gap: 1.25rem; width: 100%; padding: 1.5rem; background: #FFFFFF; border: 1px solid var(--color-border-light); border-radius: var(--border-radius-squircle); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06); box-sizing: border-box; }
 .climate-header-row, .climate-full-header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; border-bottom: 1px solid var(--color-border-light); padding-bottom: 0.75rem; }
@@ -242,162 +337,37 @@
 .climate-metric-value.val-winter { color: var(--alpine-blue); }
 .climate-metric-value.val-sun { color: var(--status-amber); }
 .climate-metric-subtext { font-size: 0.7rem; color: var(--color-secondary-muted); }
-
 /* 7-Day Forecast & Cascading Accordions (widget.weather.forecast.sevenday) */
-.weather-forecast-sevenday-card { display: flex; flex-direction: column; gap: 1.25rem; width: 100%; padding: 1.75rem; background: #FFFFFF; border: 1px solid var(--color-border-light); border-radius: var(--border-radius-squircle); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06); box-sizing: border-box; }
-.forecast-header-row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 0.75rem; border-bottom: 1px solid var(--color-border-light); padding-bottom: 0.85rem; }
-.forecast-title-stack { display: flex; flex-direction: column; gap: 0.15rem; }
-.forecast-card-title { margin: 0.15rem 0 0 0; }
-.forecast-model-attribution { font-size: 0.75rem; color: var(--color-secondary-muted); }
-.forecast-days-stage { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.75rem; width: 100%; }
-.forecast-day-tile { background: var(--color-surface-gray); border: 1px solid var(--color-border-light); border-radius: 12px; padding: 1rem 0.65rem; display: flex; flex-direction: column; align-items: center; text-align: center; justify-content: space-between; gap: 0.65rem; box-sizing: border-box; transition: all 0.15s ease; }
-.forecast-day-tile:hover { background: #FFFFFF; border-color: var(--alpine-blue); transform: translateY(-2px); }
-.forecast-day-name { font-size: 0.8rem; font-weight: 500; color: var(--premier-charcoal); }
-.forecast-day-date { font-size: 0.65rem; color: var(--color-secondary-muted); font-variant-numeric: tabular-nums; }
-.forecast-icon-stage { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
-.forecast-condition-svg { width: 32px; height: 32px; display: block; }
-.forecast-temp-group { font-variant-numeric: tabular-nums; }
-.forecast-temp-high { font-size: 1rem; font-weight: 500; color: var(--premier-charcoal); }
-.forecast-temp-low { font-size: 0.8rem; font-weight: 400; color: var(--color-secondary-muted); margin-left: 0.2rem; }
-.forecast-rain-pill { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.7rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--alpine-blue); }
-.forecast-rain-icon { flex-shrink: 0; }
-.forecast-uv-pill { font-size: 0.65rem; font-weight: 500; font-variant-numeric: tabular-nums; padding: 0.15rem 0.5rem; border-radius: var(--border-radius-pill); border: 1px solid transparent; }
-.forecast-uv-pill.uv-low { background: rgba(16, 185, 129, 0.1); color: var(--status-emerald); border-color: rgba(16, 185, 129, 0.2); }
-.forecast-uv-pill.uv-moderate { background: rgba(217, 119, 6, 0.1); color: var(--status-amber); border-color: rgba(217, 119, 6, 0.2); }
-.forecast-uv-pill.uv-high { background: rgba(217, 35, 42, 0.1); color: var(--pnw-red); border-color: rgba(217, 35, 42, 0.2); }
-
-.forecast-days-stack { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; }
-.forecast-accordion-item { border: 1px solid var(--color-border-light); border-radius: 12px; background: var(--color-surface-gray); overflow: hidden; transition: background-color 0.15s ease, border-color 0.15s ease; }
-.forecast-accordion-item[open] { background: var(--color-background-universal); border-color: var(--alpine-blue); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); }
-.forecast-accordion-summary { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.9rem 1.25rem; cursor: pointer; list-style: none; user-select: none; }
-.forecast-accordion-summary::-webkit-details-marker { display: none; }
-.forecast-accordion-summary:hover { background-color: rgba(255, 255, 255, 0.7); }
-.forecast-acc-day { font-size: 0.95rem; font-weight: 500; color: var(--premier-charcoal); min-width: 64px; }
-.forecast-acc-icon { width: 28px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-.forecast-acc-rain { min-width: 48px; font-size: 0.75rem; color: var(--alpine-blue); font-weight: 500; font-variant-numeric: tabular-nums; }
-.forecast-acc-temps { min-width: 80px; text-align: right; font-variant-numeric: tabular-nums; }
-.forecast-acc-high { font-weight: 500; font-size: 1rem; color: var(--premier-charcoal); }
-.forecast-acc-low { color: var(--color-secondary-muted); font-size: 0.85rem; margin-left: 0.25rem; }
-.forecast-acc-chevron { color: var(--color-secondary-muted); transition: transform 0.2s ease; flex-shrink: 0; }
-.forecast-accordion-item[open] .forecast-acc-chevron { transform: rotate(180deg); }
-.forecast-acc-details { padding: 1rem 1.25rem; border-top: 1px solid var(--color-border-light); font-size: 0.85rem; color: var(--color-secondary-muted); line-height: 1.5; }
-
 /* USGS River Status (widget.weather.river.status) */
 .weather-river-status-card { display: flex; flex-direction: column; justify-content: space-between; gap: 1.25rem; width: 100%; min-height: 200px; padding: 1.75rem; background: #FFFFFF; border: 1px solid var(--color-border-light); border-radius: var(--border-radius-squircle); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06); box-sizing: border-box; }
 .river-header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; border-bottom: 1px solid var(--color-border-light); padding-bottom: 0.75rem; }
 .river-title-stack { display: flex; flex-direction: column; gap: 0.15rem; }
 .river-station-title { margin: 0.15rem 0 0 0; }
-.river-status-pill { font-size: 0.7rem; font-weight: 500; padding: 0.2rem 0.65rem; border-radius: var(--border-radius-pill); border: 1px solid var(--color-border-light); white-space: nowrap; }
-.river-status-pill.status-river-normal { background: rgba(16, 185, 129, 0.1); color: var(--status-emerald); border-color: rgba(16, 185, 129, 0.2); }
-.river-status-pill.status-river-warning { background: rgba(217, 119, 6, 0.1); color: var(--status-amber); border-color: rgba(217, 119, 6, 0.2); }
-.river-status-pill.status-river-alert { background: rgba(217, 35, 42, 0.1); color: var(--pnw-red); border-color: rgba(217, 35, 42, 0.2); }
-.river-status-pill.status-river-nodata { background: var(--color-surface-gray); color: var(--color-secondary-muted); }
 .river-metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: 100%; }
 .river-metric-tile { background: var(--color-surface-gray); border: 1px solid var(--color-border-light); border-radius: 12px; padding: 1.15rem 1rem; text-align: center; box-sizing: border-box; }
 .river-metric-overline { color: var(--color-secondary-muted); }
 .river-metric-figure { font-size: 1.65rem; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.1; letter-spacing: -0.02em; color: var(--premier-charcoal); margin-top: 0.35rem; }
 .river-metric-figure.val-flow { color: var(--alpine-blue); }
-.river-metric-unit { font-size: 0.7rem; color: var(--color-secondary-muted); margin-top: 0.25rem; }
 .river-footer-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; border-top: 1px solid var(--color-border-light); padding-top: 0.75rem; font-size: 0.75rem; color: var(--color-secondary-muted); }
 .river-footer-value { font-weight: 500; color: var(--premier-charcoal); font-variant-numeric: tabular-nums; }
-
 /* Slide 4: Almanac & 7-Day List */
-.ws4k-almanac-split {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 24px;
-  height: 100%;
-}
-
-.ws4k-7day-list { display: flex; flex-direction: column; gap: 6px; border-right: 2px solid rgba(255,255,255,0.2); padding-right: 16px; }
-.ws4k-7day-row { display: flex; justify-content: space-between; font-size: clamp(0.75rem, 1.7vw, 1rem); font-weight: 600; }
-.ws4k-7day-date { color: #FFFF00; width: 30%; }
-.ws4k-7day-cond { width: 40%; text-align: left; }
-.ws4k-7day-temp { width: 30%; text-align: right; }
-
-.ws4k-climate-box { display: flex; flex-direction: column; gap: 12px; font-size: clamp(0.85rem, 2vw, 1.15rem); font-weight: 600; }
-.ws4k-climate-section { background: rgba(0,0,0,0.3); padding: 10px; border-top: 2px solid #FFFF00; }
-.ws4k-climate-title { color: #FFFF00; margin-bottom: 6px; }
-.ws4k-climate-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
-
 /* Slide 5 & 6: Tides & Hazards */
 .ws4k-tide-list, .ws4k-hazard-list { display: flex; flex-direction: column; gap: 12px; }
-.ws4k-tide-row { display: flex; justify-content: space-between; align-items: center; background: rgba(0, 0, 0, 0.35); padding: 12px 16px; border-left: 4px solid #FFFF00; font-size: clamp(0.9rem, 2vw, 1.25rem); font-weight: 700; }
-.ws4k-tide-type { color: #FFFF00; width: 25%; }
-.ws4k-tide-time { width: 45%; text-align: left; }
-.ws4k-tide-level { width: 30%; text-align: right; }
-
-.ws4k-hazard-card { background: rgba(0, 0, 0, 0.35); padding: 10px; border: 1px solid rgba(255,255,255,0.2); }
-.ws4k-hazard-head { display: flex; justify-content: space-between; color: #FFFF00; font-weight: 700; margin-bottom: 4px; font-size: clamp(0.8rem, 1.8vw, 1.1rem); }
-.ws4k-hazard-desc { font-size: clamp(0.75rem, 1.6vw, 1rem); font-weight: 600; }
-.ws4k-hazard-alert { color: #FF4444; }
-
 /* Ticker Footer */
-.ws4k-broadcast-footer {
-  border-top: 3px solid #FFFF00;
-  padding-top: 8px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  box-shadow: 0 -4px 0 rgba(0,0,0,0.3);
-  overflow: hidden;
-}
-
-.ws4k-crawl-tag {
-  color: #FFFF00;
-  font-weight: 700;
-  font-size: clamp(0.85rem, 2vw, 1.15rem);
-  flex-shrink: 0;
-  background: #0000A0;
-  padding-right: 12px;
-  z-index: 2;
-}
-
-.ws4k-ticker-wrap {
-  flex-grow: 1;
-  overflow: hidden;
-  white-space: nowrap;
-  position: relative;
-}
-
-.ws4k-ticker-text {
-  display: inline-block;
-  font-size: clamp(0.8rem, 1.8vw, 1.1rem);
-  font-weight: 600;
-  padding-left: 100%;
-  animation: ws4kMarquee 25s linear infinite;
-}
-
 @keyframes ws4kMarquee {
   0% { transform: translate3d(0, 0, 0); }
   100% { transform: translate3d(-100%, 0, 0); }
 }
-
-.ws4k-dots-indicator {
-  letter-spacing: 0.25em;
-  font-size: clamp(0.85rem, 2vw, 1.15rem);
-  flex-shrink: 0;
-  background: #0000A0;
-  padding-left: 12px;
-  z-index: 2;
-}
-
 @media (max-width: 600px) {
-  .crt-television-frame {
+.crt-television-frame {
     border-radius: 24px;
     padding: 38px 16px 20px 16px;
     aspect-ratio: auto;
     min-height: 60vh;
   }
-  .crt-screen-bezel { border-radius: 16px; border-width: 4px; }
-  .ws4k-conditions-grid { grid-template-columns: 1fr; gap: 8px; }
-  .ws4k-almanac-split { grid-template-columns: 1fr; gap: 16px; }
-  .ws4k-7day-list { border-right: none; border-bottom: 2px solid rgba(255,255,255,0.2); padding-right: 0; padding-bottom: 12px; }
-  .crt-tv-top-strip { padding: 0 20px; }
+.crt-screen-bezel { border-radius: 16px; border-width: 4px; }
+.crt-tv-top-strip { padding: 0 20px; }
 }
-
-
 /* Astronomical Solar Sunrise & Sunset Dial (widget.weather.sunrise.sunset) */
 .weather-sunrise-sunset-card { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: 1.5rem; background: #FFFFFF; border: 1px solid var(--color-border-light); border-radius: var(--border-radius-squircle); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06); box-sizing: border-box; }
 .solar-dial-header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; width: 100%; border-bottom: 1px solid var(--color-border-light); padding-bottom: 0.65rem; }
@@ -413,7 +383,6 @@
 .solar-marker-inner { fill: var(--status-amber); }
 .solar-label-heading { font-size: 9px; font-weight: 500; fill: var(--color-secondary-muted); letter-spacing: 0.08em; }
 .solar-label-time { font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; fill: var(--premier-charcoal); }
-
 /* Intertidal Physical Hydrology Stratum (widget.weather.tides) */
 .weather-tides-card { display: flex; flex-direction: column; width: 100%; min-height: 240px; background: #FFFFFF; border: 1px solid var(--color-border-light); border-radius: var(--border-radius-squircle); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06); overflow: hidden; box-sizing: border-box; }
 .tide-sky-layer { flex: 1; min-height: 58px; padding: 0.75rem 1.25rem; display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; }
@@ -438,658 +407,25 @@
 .tide-sand-layer { flex: 1; min-height: 58px; background: var(--color-surface-gray); color: var(--premier-charcoal); padding: 0.75rem 1.25rem; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--color-border-light); box-sizing: border-box; }
 .tide-sand-label { color: var(--color-secondary-muted); }
 .tide-sand-val { font-size: 0.95rem; font-weight: 500; font-variant-numeric: tabular-nums; }
-
-@media (max-width: 820px) {
-  .forecast-days-stage { display: flex; overflow-x: auto; -webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory; gap: 0.65rem; padding-bottom: 0.5rem; }
-  .forecast-day-tile { flex: 0 0 115px; scroll-snap-align: start; }
-}
-
 @media (max-width: 600px) {
-  .river-metrics-grid { grid-template-columns: 1fr; gap: 0.75rem; }
-  .climate-metrics-grid { grid-template-columns: repeat(2, 1fr); }
-  .weather-current-display-card { padding: 1.25rem; }
-  .weather-temp-display { font-size: 2.5rem; }
-  .weather-current-widget-compact { padding: 1rem 1.25rem; gap: 1rem; }
-  .weather-compact-temp { font-size: 1.85rem; }
-  .weather-tides-card { min-height: 220px; }
-  .tide-current-figure { font-size: 1.85rem; }
-  .crt-television-frame { border-radius: 24px; padding: 32px 16px 16px 16px; aspect-ratio: auto; min-height: 480px; }
-  .ws4k-conditions-grid { grid-template-columns: 1fr; gap: 8px; }
+.river-metrics-grid { grid-template-columns: 1fr; gap: 0.75rem; }
+.climate-metrics-grid { grid-template-columns: repeat(2, 1fr); }
+.weather-current-widget-compact { padding: 1rem 1.25rem; gap: 1rem; }
+.weather-compact-temp { font-size: 1.85rem; }
+.weather-tides-card { min-height: 220px; }
+.tide-current-figure { font-size: 1.85rem; }
+.crt-television-frame { border-radius: 24px; padding: 32px 16px 16px 16px; aspect-ratio: auto; min-height: 480px; }
 }
-
-/* ==========================================================================
-   22. CASCADING 7-DAY FORECAST ACCORDION
-   ========================================================================== */
-.forecast-days-stack { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; }
-.forecast-accordion-item { border: 1px solid var(--color-border-light); border-radius: 12px; background: var(--color-surface-gray); overflow: hidden; transition: background-color 0.15s ease, border-color 0.15s ease; }
-.forecast-accordion-item[open] { background: var(--color-background-universal); border-color: var(--alpine-blue); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); }
-.forecast-accordion-summary { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.9rem 1.25rem; cursor: pointer; list-style: none; user-select: none; }
-.forecast-accordion-summary::-webkit-details-marker { display: none; }
-.forecast-accordion-summary:hover { background-color: rgba(255, 255, 255, 0.7); }
-
-.forecast-acc-day { font-size: 0.95rem; font-weight: 500; color: var(--premier-charcoal); min-width: 64px; }
-.forecast-acc-icon { width: 28px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-.forecast-acc-rain { min-width: 48px; font-size: 0.75rem; color: var(--alpine-blue); font-weight: 500; font-variant-numeric: tabular-nums; }
-.forecast-acc-temps { min-width: 80px; text-align: right; font-variant-numeric: tabular-nums; }
-.forecast-acc-high { font-weight: 500; font-size: 1rem; color: var(--premier-charcoal); }
-.forecast-acc-low { color: var(--color-secondary-muted); font-size: 0.85rem; margin-left: 0.25rem; }
-.forecast-acc-chevron { color: var(--color-secondary-muted); transition: transform 0.2s ease; flex-shrink: 0; }
-.forecast-accordion-item[open] .forecast-acc-chevron { transform: rotate(180deg); }
-
-.forecast-acc-details { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; border-top: 1px solid var(--color-border-light); font-size: 0.85rem; color: var(--color-secondary-muted); line-height: 1.45; }
-.forecast-acc-detail-block { display: flex; flex-direction: column; gap: 0.15rem; }
-.forecast-acc-detail-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-secondary-muted); font-weight: 500; }
-.forecast-acc-detail-value { font-weight: 500; color: var(--premier-charcoal); font-variant-numeric: tabular-nums; }
-
-/* ==========================================================================
-   23. INTERACTIVE WEATHER MAP & FLOATING PLAYBACK DOCK
-   ========================================================================== */
-.weather-map-card { padding: 1.5rem; background: var(--color-background-universal); border: 1px solid var(--color-border-light); border-radius: var(--border-radius-squircle); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06); display: flex; flex-direction: column; gap: 1rem; width: 100%; box-sizing: border-box; }
-.weather-map-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--color-border-light); padding-bottom: 0.85rem; }
-.weather-map-stage { position: relative; width: 100%; height: 500px; border-radius: 12px; background: var(--color-surface-gray); overflow: hidden; border: 1px solid var(--color-border-light); }
-
-.map-playback-dock { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1000; background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.85); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15); border-radius: var(--border-radius-pill); padding: 8px 12px; display: flex; align-items: center; gap: 0.85rem; }
-.btn-map-play { width: 34px; height: 34px; border-radius: 50%; background: var(--alpine-blue); border: none; display: flex; align-items: center; justify-content: center; color: #FFFFFF; cursor: pointer; transition: transform 0.15s ease; flex-shrink: 0; }
-.btn-map-play:hover { transform: scale(1.05); }
-.map-timeline-track { display: flex; align-items: center; gap: 4px; padding: 0 0.5rem; }
-.timeline-tick { width: 24px; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.1); cursor: pointer; transition: background 0.15s ease; }
-.timeline-tick:hover, .timeline-tick.is-active { background: var(--alpine-blue); }
-.map-timestamp-badge { font-size: 0.75rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--premier-charcoal); background: var(--color-surface-gray); padding: 0.2rem 0.65rem; border-radius: var(--border-radius-pill); border: 1px solid var(--color-border-light); }
-
-.weather-primary-row { margin-bottom: 1.5rem; }
-.weather-map-canvas { width: 100%; height: 100%; }
-.river-station-footer { margin-top: 0.85rem; }
-.river-stage-value { color: var(--premier-charcoal); font-weight: 500; }
-
-/* ==========================================================================
-   22. COMPACT ATMOSPHERIC VITALS ROW & 3-BAND TIDE CARD
-   ========================================================================== */
-.weather-primary-row { margin-bottom: 1.25rem; }
-
-.weather-compact-tile {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.6rem;
-  width: 100%;
-  padding: 0.95rem 1.1rem;
-  background: var(--color-background-universal, #FFFFFF);
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--border-radius-squircle, 18px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
-  box-sizing: border-box;
-}
-
-.weather-score-lockup {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 44px;
-}
-
-.weather-score-squircle {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #FFFFFF;
-  font-size: 1.25rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-.weather-score-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  min-width: 0;
-}
-
-.weather-score-primary {
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: var(--premier-charcoal);
-  line-height: 1.2;
-}
-
-.weather-score-secondary {
-  font-size: 0.72rem;
-  font-weight: 400;
-  color: var(--color-secondary-muted);
-  line-height: 1.2;
-}
-
 /* Compact 3-Band Marine Tides Card (Zero-Beige Apple x PNW Palette) */
-.weather-tide-compact-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  width: 100%;
-  background: var(--color-background-universal, #FFFFFF);
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--border-radius-squircle, 18px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-.tide-band-high {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.65rem 0.95rem 0.35rem;
-  background: var(--color-background-universal, #FFFFFF);
-  font-size: 0.72rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--premier-charcoal);
-}
-
-.tide-band-label {
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--premier-charcoal);
-}
-
-.tide-band-height {
-  font-weight: 500;
-  color: var(--premier-charcoal);
-}
-
-.tide-wave-divider {
-  display: block;
-  width: 100%;
-  height: 12px;
-  background: var(--color-background-universal, #FFFFFF);
-}
-
-.tide-wave-divider-path {
-  fill: var(--alpine-blue, #1E4D6B);
-}
-
-.tide-band-mid {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.45rem 0.95rem 0.55rem;
-  background: var(--alpine-blue, #1E4D6B);
-  color: #FFFFFF;
-}
-
-.tide-mid-station {
-  font-size: 0.72rem;
-  font-weight: 400;
-  line-height: 1.25;
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.tide-mid-trend {
-  font-size: 0.72rem;
-  font-weight: 500;
-  line-height: 1.2;
-  color: #34D399;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.tide-band-low {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.55rem 0.95rem;
-  background: var(--color-surface-gray, #F5F5F7);
-  border-top: 1px solid var(--color-border-light);
-  font-size: 0.72rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--premier-charcoal);
-}
-
-/* ==========================================================================
-   23. CASCADING 7-DAY FORECAST ACCORDION
-   ========================================================================== */
-.forecast-days-stack { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; }
-.forecast-accordion-item { border: 1px solid var(--color-border-light); border-radius: 12px; background: var(--color-surface-gray); overflow: hidden; transition: background-color 0.15s ease, border-color 0.15s ease; }
-.forecast-accordion-item[open] { background: var(--color-background-universal); border-color: var(--alpine-blue); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); }
-.forecast-accordion-summary { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.85rem 1.25rem; cursor: pointer; list-style: none; user-select: none; }
-.forecast-accordion-summary::-webkit-details-marker { display: none; }
-.forecast-accordion-summary:hover { background-color: rgba(255, 255, 255, 0.7); }
-
-.forecast-acc-day-col { display: flex; flex-direction: column; gap: 0.1rem; min-width: 112px; }
-.forecast-acc-day { font-size: 0.95rem; font-weight: 500; color: var(--premier-charcoal); line-height: 1.2; }
-.forecast-acc-date { font-size: 0.7rem; font-weight: 400; color: var(--color-secondary-muted); font-variant-numeric: tabular-nums; }
-.forecast-acc-icon { width: 28px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-.forecast-acc-rain { min-width: 48px; font-size: 0.75rem; color: var(--alpine-blue); font-weight: 500; font-variant-numeric: tabular-nums; }
-.forecast-acc-temps { min-width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
-.forecast-acc-high { font-weight: 500; font-size: 1rem; color: var(--premier-charcoal); }
-.forecast-acc-low { color: var(--color-secondary-muted); font-size: 0.85rem; margin-left: 0.3rem; }
-.forecast-acc-chevron { color: var(--color-secondary-muted); transition: transform 0.2s ease; flex-shrink: 0; }
-.forecast-accordion-item[open] .forecast-acc-chevron { transform: rotate(180deg); }
-
-.forecast-acc-details { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem; padding: 0.95rem 1.25rem; border-top: 1px solid var(--color-border-light); font-size: 0.85rem; }
-.forecast-acc-detail-block { display: flex; flex-direction: column; gap: 0.15rem; }
-.forecast-acc-detail-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-secondary-muted); font-weight: 500; }
-.forecast-acc-detail-value { font-weight: 500; color: var(--premier-charcoal); font-variant-numeric: tabular-nums; }
-
-/* ==========================================================================
-   24. INTERACTIVE WEATHER MAP & FLOATING PLAYBACK DOCK
-   ========================================================================== */
-.weather-map-card { padding: 1.5rem; background: var(--color-background-universal); border: 1px solid var(--color-border-light); border-radius: var(--border-radius-squircle); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06); display: flex; flex-direction: column; gap: 1rem; width: 100%; box-sizing: border-box; }
-.weather-map-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.85rem; border-bottom: 1px solid var(--color-border-light); padding-bottom: 0.85rem; }
-.weather-map-title { margin: 0; }
-.weather-map-stage { position: relative; width: 100%; height: 500px; border-radius: 12px; background: var(--color-surface-gray); overflow: hidden; border: 1px solid var(--color-border-light); }
-.weather-map-canvas { width: 100%; height: 100%; z-index: 1; }
-
-.map-playback-dock { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1000; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(0, 0, 0, 0.08); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15); border-radius: var(--border-radius-pill); padding: 7px 12px; display: flex; align-items: center; gap: 0.75rem; }
-.btn-map-play { width: 32px; height: 32px; border-radius: 50%; background: var(--alpine-blue); border: none; display: flex; align-items: center; justify-content: center; color: #FFFFFF; cursor: pointer; transition: transform 0.15s ease; flex-shrink: 0; }
-.btn-map-play:hover { transform: scale(1.05); }
-.map-timeline-track { display: flex; align-items: center; gap: 4px; padding: 0 0.25rem; }
-.timeline-tick { width: 20px; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.12); cursor: pointer; transition: background 0.15s ease; }
-.timeline-tick:hover, .timeline-tick.is-active { background: var(--alpine-blue); }
-.map-timestamp-badge { font-size: 0.72rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--premier-charcoal); background: var(--color-surface-gray); padding: 0.2rem 0.6rem; border-radius: var(--border-radius-pill); border: 1px solid var(--color-border-light); white-space: nowrap; }
-
-.map-attribution-pill { position: absolute; bottom: 16px; right: 14px; z-index: 999; background: rgba(255, 255, 255, 0.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(0, 0, 0, 0.08); border-radius: var(--border-radius-pill); padding: 0.25rem 0.65rem; font-size: 0.68rem; font-weight: 500; color: var(--color-secondary-muted); pointer-events: none; }
-
-.river-station-footer { margin-top: 0.85rem; }
-.river-stage-value { color: var(--premier-charcoal); font-weight: 500; }
-
-@media (max-width: 768px) {
-  .forecast-acc-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .timeline-tick { width: 12px; }
-  .map-attribution-pill { display: none; }
-}
-
-.map-alerts-empty-pill { position: absolute; bottom: 16px; left: 14px; z-index: 999; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(0, 0, 0, 0.08); border-radius: var(--border-radius-pill); padding: 0.3rem 0.75rem; font-size: 0.72rem; font-weight: 500; color: var(--color-secondary-muted); pointer-events: none; }
-.map-alerts-empty-pill.is-hidden { display: none; }
-
-.map-alerts-empty-pill {
-  position: absolute;
-  top: 14px;
-  left: 54px;
-  z-index: 999;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: var(--border-radius-pill);
-  padding: 0.3rem 0.75rem;
-  font-size: 0.72rem;
-  font-weight: 500;
-  color: var(--color-secondary-muted);
-  pointer-events: none;
-}
-.map-alerts-empty-pill.is-hidden { display: none; }
-
 .wind-station-divicon {
   background: transparent;
   border: none;
 }
-
-.wind-station-marker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.2rem 0.45rem;
-  border-radius: var(--border-radius-pill);
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid var(--alpine-blue);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
-  font-size: 0.68rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--premier-charcoal);
-  white-space: nowrap;
-}
-
-.wind-arrow-glyph {
-  display: inline-block;
-  color: var(--alpine-blue);
-  font-size: 0.75rem;
-  line-height: 1;
-}
-
-/* ==========================================================================
-   24. INTERACTIVE WEATHER MAP, CITY PIN & FLOATING PLAYBACK DOCK
-   ========================================================================== */
-.weather-map-card { padding: 1.5rem; background: var(--color-background-universal); border: 1px solid var(--color-border-light); border-radius: var(--border-radius-squircle); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06); display: flex; flex-direction: column; gap: 1rem; width: 100%; box-sizing: border-box; }
-.weather-map-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.85rem; border-bottom: 1px solid var(--color-border-light); padding-bottom: 0.85rem; }
-.weather-map-title { margin: 0; }
-.weather-map-stage { position: relative; width: 100%; height: 500px; border-radius: 12px; background: var(--color-surface-gray); overflow: hidden; border: 1px solid var(--color-border-light); }
-.weather-map-canvas { width: 100%; height: 100%; z-index: 1; }
-
-.map-playback-dock { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1000; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(0, 0, 0, 0.08); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15); border-radius: var(--border-radius-pill); padding: 7px 12px; display: flex; align-items: center; gap: 0.75rem; }
-.btn-map-play { width: 32px; height: 32px; border-radius: 50%; background: var(--alpine-blue); border: none; display: flex; align-items: center; justify-content: center; color: #FFFFFF; cursor: pointer; transition: transform 0.15s ease; flex-shrink: 0; }
-.btn-map-play:hover { transform: scale(1.05); }
-.map-timeline-track { display: flex; align-items: center; gap: 4px; padding: 0 0.25rem; }
-.timeline-tick { width: 20px; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.12); cursor: pointer; transition: background 0.15s ease; }
-.timeline-tick:hover, .timeline-tick.is-active { background: var(--alpine-blue); }
-.map-timestamp-badge { display: inline-flex; align-items: center; justify-content: center; width: 76px; flex-shrink: 0; box-sizing: border-box; font-size: 0.72rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--premier-charcoal); background: var(--color-surface-gray); padding: 0.22rem 0.5rem; border-radius: var(--border-radius-pill); border: 1px solid var(--color-border-light); white-space: nowrap; }
-
-.map-attribution-pill { position: absolute; bottom: 28px; right: 10px; z-index: 999; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(0, 0, 0, 0.08); border-radius: var(--border-radius-pill); padding: 0.22rem 0.65rem; font-size: 0.66rem; font-weight: 500; color: var(--color-secondary-muted); pointer-events: none; }
-.map-alerts-empty-pill { position: absolute; top: 14px; left: 54px; z-index: 999; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(0, 0, 0, 0.08); border-radius: var(--border-radius-pill); padding: 0.3rem 0.75rem; font-size: 0.72rem; font-weight: 500; color: var(--color-secondary-muted); pointer-events: none; }
-.map-alerts-empty-pill.is-hidden { display: none; }
-
 .city-anchor-divicon { background: transparent; border: none; }
-.city-anchor-pin { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.24rem 0.65rem 0.24rem 0.42rem; border-radius: var(--border-radius-pill); background: var(--alpine-blue); color: #FFFFFF; border: 2px solid #FFFFFF; box-shadow: 0 4px 12px rgba(30, 77, 107, 0.35); font-size: 0.72rem; font-weight: 500; white-space: nowrap; transform: translate(-50%, -50%); }
-.city-anchor-dot { width: 7px; height: 7px; border-radius: 50%; background: #FFFFFF; flex-shrink: 0; }
-
 .wind-station-divicon { background: transparent; border: none; }
-.wind-station-marker { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.45rem; border-radius: var(--border-radius-pill); background: rgba(255, 255, 255, 0.92); border: 1px solid var(--alpine-blue); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14); font-size: 0.68rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--premier-charcoal); white-space: nowrap; }
-.wind-arrow-svg { display: block; color: var(--alpine-blue); flex-shrink: 0; }
-
-/* ==========================================================================
-   25. CASCADE MOUNTAIN PASS CONDITIONS & RIVER BASELINE CONTEXT
-   ========================================================================== */
-.pass-condition-card { display: flex; flex-direction: column; justify-content: space-between; gap: 0.85rem; padding: 1.15rem 1.25rem; background: var(--color-background-universal); border: 1px solid var(--color-border-light); border-radius: var(--border-radius-squircle); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05); box-sizing: border-box; }
-.pass-header-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-.pass-route-pill { display: inline-block; padding: 0.18rem 0.55rem; border-radius: var(--border-radius-pill); background: rgba(30, 77, 107, 0.08); color: var(--alpine-blue); font-size: 0.68rem; font-weight: 500; letter-spacing: 0.04em; }
-.pass-elevation-tag { font-size: 0.7rem; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--color-secondary-muted); }
-.pass-title-block { display: flex; flex-direction: column; gap: 0.15rem; }
-.pass-name-heading { margin: 0; font-size: 1rem; font-weight: 500; color: var(--premier-charcoal); line-height: 1.25; }
-.pass-temp-row { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding-top: 0.35rem; border-top: 1px solid var(--color-border-light); }
-.pass-temp-hero { font-size: 1.55rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--premier-charcoal); line-height: 1; }
-.pass-condition-summary { font-size: 0.78rem; font-weight: 400; color: var(--color-secondary-muted); text-align: right; }
-.pass-footer-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.72rem; color: var(--color-secondary-muted); }
-.pass-traction-val { font-weight: 500; color: var(--premier-charcoal); }
-
-.river-tile-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.35rem; }
-.river-baseline-note { margin-top: 0.45rem; font-size: 0.72rem; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--color-secondary-muted); }
-.river-station-footer { margin-top: 0.75rem; }
-.river-stage-value { color: var(--premier-charcoal); font-weight: 500; }
-
-@media (max-width: 768px) {
-  .forecast-acc-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .timeline-tick { width: 12px; }
-  .map-attribution-pill { display: none; }
-}
-
-/* ==========================================================================
-   22. COMPACT ATMOSPHERIC VITALS ROW & 3-BAND TIDE CARD
-   ========================================================================== */
-.weather-primary-row { margin-bottom: 1.25rem; }
-
-.weather-compact-tile {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.6rem;
-  width: 100%;
-  padding: 0.95rem 1.1rem;
-  background: var(--color-background-universal, #FFFFFF);
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--border-radius-squircle, 18px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
-  box-sizing: border-box;
-}
-
-.weather-score-lockup {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 44px;
-}
-
-.weather-score-squircle {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #FFFFFF;
-  font-size: 1.25rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-.weather-score-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  min-width: 0;
-}
-
-.weather-score-primary {
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: var(--premier-charcoal);
-  line-height: 1.2;
-}
-
-.weather-score-secondary {
-  font-size: 0.72rem;
-  font-weight: 400;
-  color: var(--color-secondary-muted);
-  line-height: 1.2;
-}
-
-.weather-tide-compact-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  width: 100%;
-  background: var(--color-background-universal, #FFFFFF);
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--border-radius-squircle, 18px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-.tide-band-high {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.65rem 0.95rem 0.35rem;
-  background: var(--color-background-universal, #FFFFFF);
-  font-size: 0.72rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--premier-charcoal);
-}
-
-.tide-band-label {
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--premier-charcoal);
-}
-
-.tide-band-height {
-  font-weight: 500;
-  color: var(--premier-charcoal);
-}
-
-.tide-wave-divider {
-  display: block;
-  width: 100%;
-  height: 12px;
-  background: var(--color-background-universal, #FFFFFF);
-}
-
-.tide-wave-divider-path {
-  fill: var(--alpine-blue, #1E4D6B);
-}
-
-.tide-band-mid {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.45rem 0.95rem 0.55rem;
-  background: var(--alpine-blue, #1E4D6B);
-  color: #FFFFFF;
-}
-
-.tide-mid-station {
-  font-size: 0.72rem;
-  font-weight: 400;
-  line-height: 1.25;
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.tide-mid-trend {
-  font-size: 0.72rem;
-  font-weight: 500;
-  line-height: 1.2;
-  color: #34D399;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.tide-band-low {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.55rem 0.95rem;
-  background: var(--color-surface-gray, #F5F5F7);
-  border-top: 1px solid var(--color-border-light);
-  font-size: 0.72rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--premier-charcoal);
-}
-
-/* ==========================================================================
-   23. CASCADING 10-DAY FORECAST ACCORDION
-   ========================================================================== */
-.forecast-days-stack { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; }
-.forecast-accordion-item { border: 1px solid var(--color-border-light); border-radius: 12px; background: var(--color-surface-gray); overflow: hidden; transition: background-color 0.15s ease, border-color 0.15s ease; }
-.forecast-accordion-item[open] { background: var(--color-background-universal); border-color: var(--alpine-blue); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); }
-.forecast-accordion-summary { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.85rem 1.25rem; cursor: pointer; list-style: none; user-select: none; }
-.forecast-accordion-summary::-webkit-details-marker { display: none; }
-.forecast-accordion-summary:hover { background-color: rgba(255, 255, 255, 0.7); }
-
-.forecast-acc-day-col { display: flex; flex-direction: column; gap: 0.1rem; min-width: 112px; }
-.forecast-acc-day { font-size: 0.95rem; font-weight: 500; color: var(--premier-charcoal); line-height: 1.2; }
-.forecast-acc-date { font-size: 0.7rem; font-weight: 400; color: var(--color-secondary-muted); font-variant-numeric: tabular-nums; }
-.forecast-acc-icon { width: 28px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-.forecast-acc-rain { min-width: 48px; font-size: 0.75rem; color: var(--alpine-blue); font-weight: 500; font-variant-numeric: tabular-nums; }
-.forecast-acc-temps { min-width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
-.forecast-acc-high { font-weight: 500; font-size: 1rem; color: var(--premier-charcoal); }
-.forecast-acc-low { color: var(--color-secondary-muted); font-size: 0.85rem; margin-left: 0.3rem; }
-.forecast-acc-chevron { color: var(--color-secondary-muted); transition: transform 0.2s ease; flex-shrink: 0; }
-.forecast-accordion-item[open] .forecast-acc-chevron { transform: rotate(180deg); }
-
-.forecast-acc-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.85rem; padding: 0.95rem 1.25rem; border-top: 1px solid var(--color-border-light); font-size: 0.85rem; }
-.forecast-acc-detail-block { display: flex; flex-direction: column; gap: 0.15rem; }
-.forecast-acc-detail-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-secondary-muted); font-weight: 500; }
-.forecast-acc-detail-value { font-weight: 500; color: var(--premier-charcoal); font-variant-numeric: tabular-nums; }
-
-/* ==========================================================================
-   24. INTERACTIVE WEATHER MAP, CITY PIN & FLOATING PLAYBACK DOCK
-   ========================================================================== */
-.weather-map-card { padding: 1.5rem; background: var(--color-background-universal); border: 1px solid var(--color-border-light); border-radius: var(--border-radius-squircle); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06); display: flex; flex-direction: column; gap: 1rem; width: 100%; box-sizing: border-box; }
-.weather-map-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.85rem; border-bottom: 1px solid var(--color-border-light); padding-bottom: 0.85rem; }
-.weather-map-title { margin: 0; }
-.weather-map-stage { position: relative; width: 100%; height: 500px; border-radius: 12px; background: var(--color-surface-gray); overflow: hidden; border: 1px solid var(--color-border-light); }
-.weather-map-canvas { width: 100%; height: 100%; z-index: 1; }
-
-.map-playback-dock { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 1000; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(0, 0, 0, 0.08); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15); border-radius: var(--border-radius-pill); padding: 7px 12px; display: flex; align-items: center; gap: 0.75rem; }
-.btn-map-play { width: 32px; height: 32px; border-radius: 50%; background: var(--alpine-blue); border: none; display: flex; align-items: center; justify-content: center; color: #FFFFFF; cursor: pointer; transition: transform 0.15s ease; flex-shrink: 0; }
-.btn-map-play:hover { transform: scale(1.05); }
-.map-timeline-track { display: flex; align-items: center; gap: 4px; padding: 0 0.25rem; }
-.timeline-tick { width: 20px; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.12); cursor: pointer; transition: background 0.15s ease; }
-.timeline-tick:hover, .timeline-tick.is-active { background: var(--alpine-blue); }
-.map-timestamp-badge { display: inline-flex; align-items: center; justify-content: center; width: 76px; flex-shrink: 0; box-sizing: border-box; font-size: 0.72rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--premier-charcoal); background: var(--color-surface-gray); padding: 0.22rem 0.5rem; border-radius: var(--border-radius-pill); border: 1px solid var(--color-border-light); white-space: nowrap; }
-
-.map-attribution-pill { position: absolute; bottom: 28px; right: 10px; z-index: 999; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(0, 0, 0, 0.08); border-radius: var(--border-radius-pill); padding: 0.22rem 0.65rem; font-size: 0.66rem; font-weight: 500; color: var(--color-secondary-muted); pointer-events: none; }
-.map-alerts-empty-pill { position: absolute; top: 14px; left: 54px; z-index: 999; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(0, 0, 0, 0.08); border-radius: var(--border-radius-pill); padding: 0.3rem 0.75rem; font-size: 0.72rem; font-weight: 500; color: var(--color-secondary-muted); pointer-events: none; }
-.map-alerts-empty-pill.is-hidden { display: none; }
-
 .city-anchor-divicon { background: transparent; border: none; }
-.city-anchor-pin { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.24rem 0.65rem 0.24rem 0.42rem; border-radius: var(--border-radius-pill); background: var(--alpine-blue); color: #FFFFFF; border: 2px solid #FFFFFF; box-shadow: 0 4px 12px rgba(30, 77, 107, 0.35); font-size: 0.72rem; font-weight: 500; white-space: nowrap; transform: translate(-50%, -50%); }
-.city-anchor-dot { width: 7px; height: 7px; border-radius: 50%; background: #FFFFFF; flex-shrink: 0; }
-
 .wind-station-divicon { background: transparent; border: none; }
-.wind-station-marker { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.45rem; border-radius: var(--border-radius-pill); background: rgba(255, 255, 255, 0.92); border: 1px solid var(--alpine-blue); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14); font-size: 0.68rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--premier-charcoal); white-space: nowrap; }
-.wind-arrow-svg { display: block; color: var(--alpine-blue); flex-shrink: 0; }
-
-/* ==========================================================================
-   25. CASCADE MOUNTAIN PASS ACCORDION & UNIVERSAL WHITE RIVER CARDS
-   ========================================================================== */
-.weather-passes-card { display: flex; flex-direction: column; gap: 1.15rem; width: 100%; padding: 1.75rem; background: var(--color-background-universal); border: 1px solid var(--color-border-light); border-radius: var(--border-radius-squircle); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06); box-sizing: border-box; }
-.pass-accordion-stack { display: flex; flex-direction: column; gap: 0.65rem; width: 100%; }
-.pass-accordion-item { border: 1px solid var(--color-border-light); border-radius: 14px; background: var(--color-surface-gray); overflow: hidden; transition: background-color 0.15s ease, border-color 0.15s ease; }
-.pass-accordion-item[open] { background: var(--color-background-universal); border-color: var(--alpine-blue); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05); }
-
-.pass-accordion-summary { display: grid; grid-template-columns: minmax(220px, 1.15fr) minmax(240px, 1.5fr) auto; align-items: center; gap: 1.25rem; padding: 1.1rem 1.35rem; cursor: pointer; list-style: none; user-select: none; }
-.pass-accordion-summary::-webkit-details-marker { display: none; }
-.pass-accordion-summary:hover { background-color: rgba(255, 255, 255, 0.72); }
-
-.pass-id-col { display: flex; flex-direction: column; gap: 0.35rem; }
-.pass-badges-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem; }
-.pass-route-pill { display: inline-block; padding: 0.16rem 0.55rem; border-radius: var(--border-radius-pill); background: rgba(30, 77, 107, 0.1); color: var(--alpine-blue); font-size: 0.68rem; font-weight: 500; letter-spacing: 0.04em; }
-.pass-elevation-tag { font-size: 0.7rem; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--color-secondary-muted); }
-.pass-status-pill { display: inline-block; padding: 0.16rem 0.55rem; border-radius: var(--border-radius-pill); font-size: 0.68rem; font-weight: 500; }
-.pass-status-pill.status-open { background: rgba(16, 185, 129, 0.12); color: var(--status-emerald); }
-.pass-status-pill.status-restricted { background: rgba(217, 119, 6, 0.12); color: var(--status-amber); }
-.pass-status-pill.status-closed { background: rgba(217, 35, 42, 0.12); color: var(--pnw-red); }
-.pass-name-heading { margin: 0; font-size: 1.02rem; font-weight: 500; color: var(--premier-charcoal); line-height: 1.25; }
-
-.pass-conditions-col { display: flex; flex-direction: column; gap: 0.3rem; }
-.pass-road-line { font-size: 0.85rem; font-weight: 500; color: var(--premier-charcoal); line-height: 1.35; }
-.pass-road-sep { color: var(--color-secondary-muted); margin: 0 0.35rem; }
-.pass-weather-sub { font-weight: 400; color: var(--color-secondary-muted); }
-.pass-restrictions-line { font-size: 0.76rem; font-weight: 400; color: var(--color-secondary-muted); line-height: 1.35; }
-.pass-restrictions-line.is-restricted { color: var(--status-amber); font-weight: 500; }
-
-.pass-telemetry-col { display: flex; align-items: center; gap: 0.9rem; justify-content: flex-end; }
-.pass-temp-stack { display: flex; flex-direction: column; align-items: flex-end; gap: 0.1rem; font-variant-numeric: tabular-nums; }
-.pass-temp-hero { font-size: 1.35rem; font-weight: 500; color: var(--premier-charcoal); line-height: 1.1; }
-.pass-wind-caption { font-size: 0.7rem; color: var(--color-secondary-muted); }
-.pass-accordion-item[open] .forecast-acc-chevron { transform: rotate(180deg); }
-
-.pass-acc-details { display: flex; flex-direction: column; gap: 0.9rem; padding: 1.15rem 1.35rem 1.3rem; border-top: 1px solid var(--color-border-light); background: var(--color-background-universal); }
-.pass-forecast-subbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
-.pass-forecast-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 0.5rem; width: 100%; }
-.pass-day-cell { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.35rem; padding: 0.7rem 0.35rem; background: var(--color-surface-gray); border: 1px solid var(--color-border-light); border-radius: 10px; font-variant-numeric: tabular-nums; }
-.pass-day-name { font-size: 0.72rem; font-weight: 500; color: var(--premier-charcoal); }
-.pass-day-date { font-size: 0.64rem; color: var(--color-secondary-muted); }
-.pass-day-temps { font-size: 0.78rem; font-weight: 500; color: var(--premier-charcoal); }
-.pass-day-low { color: var(--color-secondary-muted); font-weight: 400; margin-left: 0.15rem; }
-.pass-day-precip { font-size: 0.68rem; font-weight: 500; color: var(--alpine-blue); }
-.pass-day-snow { font-size: 0.65rem; font-weight: 500; padding: 0.12rem 0.4rem; border-radius: var(--border-radius-pill); background: rgba(30, 77, 107, 0.12); color: var(--alpine-blue); }
-.pass-day-snow.is-none { background: transparent; color: var(--color-secondary-muted); font-weight: 400; }
-
 /* Universal White River Gauge Bento Cards */
-.river-bento-card { display: flex; flex-direction: column; justify-content: space-between; gap: 0.85rem; padding: 1.35rem 1.4rem; background: var(--color-background-universal); border: 1px solid var(--color-border-light); border-radius: var(--border-radius-squircle); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05); box-sizing: border-box; }
-.river-card-header { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-.river-watershed-tag { font-size: 0.68rem; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; color: var(--alpine-blue); }
-.river-station-heading { margin: 0; font-size: 1.02rem; font-weight: 500; color: var(--premier-charcoal); line-height: 1.25; }
-.river-dual-metrics { display: grid; grid-template-columns: 1.3fr 1fr; gap: 0.75rem; padding-top: 0.55rem; border-top: 1px solid var(--color-border-light); }
-.river-metric-col { display: flex; flex-direction: column; gap: 0.15rem; }
-.river-metric-sublabel { font-size: 0.65rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-secondary-muted); }
-.river-flow-hero { font-size: 1.45rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--premier-charcoal); line-height: 1.15; }
-.river-stage-hero { font-size: 1.2rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--premier-charcoal); line-height: 1.15; }
-.river-pct-caption { font-size: 0.72rem; font-weight: 500; color: var(--color-secondary-muted); font-variant-numeric: tabular-nums; }
-.river-meter-svg { display: block; width: 100%; height: 10px; }
-.river-meter-track { fill: var(--color-surface-gray); }
-.river-meter-normal-band { fill: rgba(16, 185, 129, 0.28); }
-.river-meter-marker { fill: var(--alpine-blue); stroke: #FFFFFF; stroke-width: 1.5; }
-.river-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.72rem; font-variant-numeric: tabular-nums; color: var(--color-secondary-muted); }
-
-@media (max-width: 1024px) {
-  .pass-accordion-summary { grid-template-columns: 1fr auto; }
-  .pass-conditions-col { grid-column: 1 / -1; order: 3; }
-  .pass-forecast-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-}
-
-@media (max-width: 768px) {
-  .forecast-acc-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pass-forecast-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .timeline-tick { width: 12px; }
-  .map-attribution-pill { display: none; }
-}
-
 /* Retro Weather Broadcast Terminal (widget.weather.retro) */
 .retro-weather-standalone-viewport {
   background-color: #111215;
@@ -1103,7 +439,6 @@
   box-sizing: border-box;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
-
 .retro-weather-standalone-stage {
   width: 100%;
   display: flex;
@@ -1111,7 +446,6 @@
   align-items: center;
   gap: 1.25rem;
 }
-
 .retro-weather-back-link {
   color: rgba(255, 255, 255, 0.45);
   text-decoration: none;
@@ -1121,11 +455,9 @@
   text-transform: uppercase;
   transition: color 0.15s ease;
 }
-
 .retro-weather-back-link:hover {
   color: #FFFFFF;
 }
-
 .retro-weather-tv-wrapper {
   display: flex;
   justify-content: center;
@@ -1133,7 +465,6 @@
   width: 100%;
   box-sizing: border-box;
 }
-
 .crt-television-frame {
   position: relative;
   width: 100%;
@@ -1154,7 +485,6 @@
   display: flex;
   flex-direction: column;
 }
-
 .crt-tv-top-strip {
   position: absolute;
   top: 10px;
@@ -1166,7 +496,6 @@
   padding: 0 40px;
   z-index: 20;
 }
-
 .crt-tv-channel-id {
   font-size: 0.72rem;
   font-weight: 600;
@@ -1174,13 +503,11 @@
   color: rgba(255, 240, 220, 0.72);
   text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.6);
 }
-
 .crt-tv-controls {
   display: flex;
   align-items: center;
   gap: 0.45rem;
 }
-
 .btn-rw-control {
   display: inline-flex;
   align-items: center;
@@ -1199,34 +526,28 @@
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
   transition: all 0.1s ease;
 }
-
 .btn-rw-control:hover {
   color: #FFFFFF;
   border-top-color: #777777;
 }
-
 .btn-rw-control.is-active {
   background: linear-gradient(180deg, #1E3A8A 0%, #0F235C 100%);
   border-top-color: #60A5FA;
   color: #FFFF00;
 }
-
 .btn-rw-control:active {
   transform: translateY(1px);
   background: #111111;
   border-top-color: #111111;
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
 }
-
 .rw-control-icon {
   width: 12px;
   height: 12px;
 }
-
 .rw-control-icon.is-hidden {
   display: none;
 }
-
 .crt-screen-bezel {
   position: relative;
   width: 100%;
@@ -1241,7 +562,6 @@
     inset 0 0 14px rgba(0, 0, 0, 0.85);
   box-sizing: border-box;
 }
-
 .crt-scanlines {
   position: absolute;
   inset: 0;
@@ -1249,7 +569,6 @@
   z-index: 10;
   background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0px, rgba(0, 0, 0, 0.18) 1px, transparent 1px, transparent 3px);
 }
-
 .crt-tracking-bar {
   position: absolute;
   left: 0;
@@ -1260,12 +579,10 @@
   z-index: 11;
   animation: crtTracking 8s linear infinite;
 }
-
 @keyframes crtTracking {
   0% { top: -20px; }
   100% { top: 100%; }
 }
-
 .rw-screen-content {
   position: relative;
   z-index: 5;
@@ -1281,7 +598,6 @@
   flex-direction: column;
   justify-content: space-between;
 }
-
 .rw-broadcast-header {
   border-bottom: 3px solid #FFFF00;
   padding-bottom: 7px;
@@ -1291,20 +607,17 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-
 .rw-header-city {
   font-size: clamp(1.05rem, 2.5vw, 1.45rem);
   font-weight: 700;
   color: #FFFF00;
   text-shadow: 0 0 3px rgba(255, 255, 0, 0.8), 0 0 10px rgba(0, 0, 140, 0.9);
 }
-
 .rw-header-mode {
   font-size: clamp(0.85rem, 1.9vw, 1.15rem);
   font-weight: 700;
   color: #FFFFFF;
 }
-
 .rw-substation-bar {
   font-size: 0.78rem;
   font-weight: 700;
@@ -1312,7 +625,6 @@
   color: #D8E2FF;
   margin-bottom: 10px;
 }
-
 .rw-view-pane {
   display: none;
   flex-direction: column;
@@ -1321,17 +633,14 @@
   padding: 12px 0;
   box-sizing: border-box;
 }
-
 .rw-view-pane.is-active {
   display: flex;
   animation: crtFlicker 0.15s ease-out;
 }
-
 @keyframes crtFlicker {
   0% { opacity: 0.82; transform: scale(0.996); }
   100% { opacity: 1; transform: scale(1); }
 }
-
 .rw-conditions-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -1340,50 +649,42 @@
   font-weight: 700;
   line-height: 1.35;
 }
-
 .rw-val {
   color: #FFFF00;
 }
-
 .rw-temp-hero {
   color: #FFFF00;
   font-size: clamp(1.5rem, 3.6vw, 2.45rem);
   font-weight: 700;
 }
-
 .rw-forecast-stack {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-
 .rw-forecast-card {
   background: rgba(0, 0, 0, 0.34);
   padding: 10px 14px;
   border-left: 4px solid #FFFF00;
   box-sizing: border-box;
 }
-
 .rw-period-title {
   color: #FFFF00;
   font-weight: 700;
   margin-bottom: 4px;
   font-size: clamp(0.88rem, 1.9vw, 1.12rem);
 }
-
 .rw-period-text {
   font-size: clamp(0.82rem, 1.8vw, 1.05rem);
   line-height: 1.35;
   font-weight: 600;
 }
-
 .rw-extended-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 14px;
   text-align: center;
 }
-
 .rw-extended-card {
   background: rgba(0, 0, 0, 0.34);
   padding: 16px 8px;
@@ -1395,43 +696,36 @@
   justify-content: space-between;
   gap: 0.65rem;
 }
-
 .rw-day-tag {
   color: #FFFF00;
   font-weight: 700;
   font-size: clamp(0.95rem, 2.2vw, 1.25rem);
 }
-
 .rw-retro-icon {
   width: 40px;
   height: 40px;
   filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.4));
 }
-
 .rw-retro-svg {
   width: 40px;
   height: 40px;
   display: block;
 }
-
 .rw-cond-tag {
   font-size: clamp(0.78rem, 1.7vw, 1rem);
   font-weight: 600;
 }
-
 .rw-temps-tag {
   color: #FFFF00;
   font-weight: 700;
   font-size: clamp(0.95rem, 2.2vw, 1.25rem);
 }
-
 .rw-almanac-split {
   display: grid;
   grid-template-columns: 1.25fr 1fr;
   gap: 20px;
   align-items: center;
 }
-
 .rw-7day-list {
   display: flex;
   flex-direction: column;
@@ -1439,29 +733,24 @@
   border-right: 2px solid rgba(255, 255, 255, 0.22);
   padding-right: 16px;
 }
-
 .rw-7day-row {
   display: flex;
   justify-content: space-between;
   font-size: clamp(0.76rem, 1.65vw, 0.98rem);
   font-weight: 700;
 }
-
 .rw-7day-date {
   color: #FFFF00;
   width: 28%;
 }
-
 .rw-7day-cond {
   width: 42%;
   text-align: left;
 }
-
 .rw-7day-temp {
   width: 30%;
   text-align: right;
 }
-
 .rw-climate-box {
   display: flex;
   flex-direction: column;
@@ -1469,30 +758,25 @@
   font-size: clamp(0.8rem, 1.75vw, 1.02rem);
   font-weight: 700;
 }
-
 .rw-climate-section {
   background: rgba(0, 0, 0, 0.34);
   padding: 10px 12px;
   border-top: 2px solid #FFFF00;
 }
-
 .rw-climate-title {
   color: #FFFF00;
   margin-bottom: 6px;
 }
-
 .rw-climate-row {
   display: flex;
   justify-content: space-between;
   margin-bottom: 4px;
 }
-
 .rw-tide-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
-
 .rw-tide-row {
   display: flex;
   justify-content: space-between;
@@ -1503,33 +787,27 @@
   font-size: clamp(0.85rem, 1.9vw, 1.15rem);
   font-weight: 700;
 }
-
 .rw-tide-empty {
   justify-content: center;
 }
-
 .rw-tide-type {
   color: #FFFF00;
   width: 30%;
 }
-
 .rw-tide-time {
   width: 42%;
   text-align: left;
 }
-
 .rw-tide-level {
   width: 28%;
   text-align: right;
 }
-
 /* Slide 6: All 5 Cascade Mountain Passes */
 .rw-pass-list {
   display: flex;
   flex-direction: column;
   gap: 7px;
 }
-
 .rw-pass-row {
   background: rgba(0, 0, 0, 0.36);
   border-left: 4px solid #FFFF00;
@@ -1538,7 +816,6 @@
   flex-direction: column;
   gap: 3px;
 }
-
 .rw-pass-primary {
   display: flex;
   justify-content: space-between;
@@ -1547,16 +824,13 @@
   font-size: clamp(0.8rem, 1.75vw, 1.02rem);
   font-weight: 700;
 }
-
 .rw-pass-name {
   color: #FFFFFF;
 }
-
 .rw-pass-elev {
   color: #D8E2FF;
   font-size: 0.78rem;
 }
-
 .rw-pass-meta {
   display: flex;
   justify-content: space-between;
@@ -1565,20 +839,16 @@
   font-size: clamp(0.72rem, 1.55vw, 0.9rem);
   font-weight: 700;
 }
-
 .rw-pass-temp {
   color: #D8E2FF;
 }
-
 .rw-pass-status {
   letter-spacing: 0.03em;
 }
-
 .rw-hazard-alert {
   color: #FF5555;
   text-shadow: 0 0 4px rgba(255, 85, 85, 0.65);
 }
-
 .rw-broadcast-footer {
   border-top: 3px solid #FFFF00;
   padding-top: 7px;
@@ -1588,7 +858,6 @@
   gap: 12px;
   overflow: hidden;
 }
-
 .rw-crawl-tag {
   color: #FFFF00;
   font-weight: 700;
@@ -1597,14 +866,12 @@
   padding-right: 8px;
   z-index: 2;
 }
-
 .rw-ticker-wrap {
   flex-grow: 1;
   overflow: hidden;
   white-space: nowrap;
   position: relative;
 }
-
 .rw-ticker-text {
   display: inline-block;
   font-size: clamp(0.78rem, 1.7vw, 1rem);
@@ -1612,12 +879,10 @@
   padding-left: 100%;
   animation: rwMarquee 28s linear infinite;
 }
-
 @keyframes rwMarquee {
   0% { transform: translate3d(0, 0, 0); }
   100% { transform: translate3d(-100%, 0, 0); }
 }
-
 .rw-dots-indicator {
   letter-spacing: 0.2em;
   font-size: clamp(0.8rem, 1.8vw, 1.05rem);
@@ -1625,32 +890,31 @@
   padding-left: 8px;
   z-index: 2;
 }
-
 @media (max-width: 640px) {
-  .crt-television-frame {
+.crt-television-frame {
     border-radius: 24px;
     padding: 40px 14px 16px 14px;
     aspect-ratio: auto;
     min-height: 540px;
   }
-  .crt-screen-bezel {
+.crt-screen-bezel {
     border-radius: 16px;
     border-width: 4px;
   }
-  .crt-tv-top-strip {
+.crt-tv-top-strip {
     padding: 0 18px;
     flex-wrap: wrap;
     gap: 0.35rem;
   }
-  .rw-conditions-grid {
+.rw-conditions-grid {
     grid-template-columns: 1fr;
     gap: 8px;
   }
-  .rw-almanac-split {
+.rw-almanac-split {
     grid-template-columns: 1fr;
     gap: 12px;
   }
-  .rw-7day-list {
+.rw-7day-list {
     border-right: none;
     border-bottom: 2px solid rgba(255, 255, 255, 0.2);
     padding-right: 0;

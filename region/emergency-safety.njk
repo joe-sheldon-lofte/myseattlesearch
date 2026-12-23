@@ -63,6 +63,9 @@ meta_description: "Regional emergency dashboard tracking school closures, NWS se
           "status": inc.status,
           "cause": inc.cause,
           "est_restoration": inc.est_restoration,
+          "utility_statement": inc.utility_statement,
+          "utility_phone": inc.utility_phone,
+          "utility_url": inc.utility_url,
           "latitude": inc.latitude,
           "longitude": inc.longitude,
           "geometry": inc.geometry
@@ -109,40 +112,22 @@ meta_description: "Regional emergency dashboard tracking school closures, NWS se
 {% set quake_cnt = reg_quakes | length %}
 {% set fire_cnt = reg_fires | length %}
 
-<main class="layout-container layout-stack-main">
+<main class="page">
 
-  {# ==========================================================================
-     SECTION 1: REGIONAL HEADER & EXPLORE NAVIGATION PILLS
-     ========================================================================== #}
-  <div id="neighborhood-hero" class="portal-section-header">
-    {% set city = { "City": "Puget Sound Region" } %}
-    {% set hero_welcome_label = "King & Snohomish Counties" %}
-    {% set subpage_title = "Emergency & Safety" %}
-    {% include "components/widget/neighborhood-subpage-header.njk" %}
-  </div>
-
-  <section id="explore-neighborhood" class="portal-section-nav" aria-label="Explore {{ active_neighborhood }}">
-    <span class="text-overline text-accent-alpine section-overline-lead">
-      EXPLORE {{ active_neighborhood | upper }}
-    </span>
-    <div class="neighborhood-nav-container">
-      <nav class="neighborhood-nav-track" tabindex="0" aria-label="{{ active_neighborhood }} Subpages">
-        <a href="/region/" class="neighborhood-nav-pill is-inactive">Regional Home</a>
-        <a href="/region/news/" class="neighborhood-nav-pill is-inactive">Regional News</a>
-        <a href="/region/events/" class="neighborhood-nav-pill is-inactive">Regional Events</a>
-        <a href="/region/transit-commute/" class="neighborhood-nav-pill is-inactive">Regional Transit</a>
-        <a href="/sports/pro/" class="neighborhood-nav-pill is-inactive">Pro Sports</a>
-      </nav>
-    </div>
-  </section>
-
-  <hr class="section-divider">
+  {% set hero_title = "Puget Sound" %}
+  {% set hero_context = "King & Snohomish Counties" %}
+  {% set hero_back_href = "/" %}
+  {% set hero_back_label = "All neighborhoods" %}
+  {% set page_topic = "Emergency & Safety" %}
+  {% include "components/section/page-hero.njk" %}
+  {% set region_nav_active = "safety" %}
+  {% include "components/widget/region-subnav.njk" %}
 
   {# ==========================================================================
      SECTION 2: REGIONAL ACTIVE EMERGENCY INFORMATION (5-Row Color-Coded Accordion)
      ========================================================================== #}
-  <section id="active-emergency-info" class="portal-section-widget">
-    <h2 class="text-section-title section-title-clean">Active Emergency Information</h2>
+  <section id="active-emergency-info" class="section">
+    <div class="section-head"><h2>Active Emergency Information</h2></div>
 
     <div class="emergency-accordion-card">
 
@@ -280,6 +265,18 @@ meta_description: "Regional emergency dashboard tracking school closures, NWS se
 
         <div class="emergency-acc-drawer">
           {% if power_cnt > 0 %}
+            {# One contact block per utility, not per incident #}
+            {% set seen_providers = [] %}
+            {% for inc in reg_power %}
+              {% if inc.provider and inc.provider not in seen_providers %}
+                {% set _ = seen_providers.push(inc.provider) %}
+                {% set outage_provider = inc.provider %}
+                {% set outage_statement = inc.utility_statement %}
+                {% set outage_phone = inc.utility_phone %}
+                {% set outage_url = inc.utility_url %}
+                {% include "components/widget/power-outage-contact.njk" %}
+              {% endif %}
+            {% endfor %}
             {% for inc in reg_power %}
               <article class="emergency-alert-entry">
                 <div class="emergency-alert-entry-head">
@@ -398,13 +395,11 @@ meta_description: "Regional emergency dashboard tracking school closures, NWS se
     </div>
   </section>
 
-  <hr class="section-divider">
-
   {# ==========================================================================
      SECTION 3: ACTIVE EMERGENCY MAP (Regional Hazards & Outages — No PulsePoint)
      ========================================================================== #}
-  <section id="emergency-hazards-map" class="portal-section-widget">
-    <h2 class="text-section-title section-title-clean">Active Emergency Map</h2>
+  <section id="emergency-hazards-map" class="section">
+    <div class="section-head"><h2>Active Emergency Map</h2></div>
 
     <div class="emergency-map-card">
       <header class="emergency-map-header">
@@ -456,12 +451,12 @@ meta_description: "Regional emergency dashboard tracking school closures, NWS se
       scrollWheelZoom: false
     });
 
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
       attribution: "Esri, HERE, Garmin",
       maxZoom: 16
     }).addTo(map);
 
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
       maxZoom: 16,
       pane: "overlayPane"
     }).addTo(map);

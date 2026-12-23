@@ -1,0 +1,22 @@
+{#
+  COMPONENT: Sub-page hero (section.page.hero)
+  PURPOSE: Compact hero for neighborhood and region sub-pages.
+  INPUT: page_topic (String, required, e.g. "Weather")
+         city (Object) for neighborhood pages, OR for region pages:
+         hero_title, hero_context, hero_back_href, hero_back_label (all optional overrides)
+#}
+{% set _title = hero_title or city.City %}
+{% set _context = hero_context or ((city.County ~ ' County') if city.County else '') %}
+{% set _back_href = hero_back_href or ('/neighborhood/' ~ (city.City | slugify) ~ '/') %}
+{% set _back_label = hero_back_label or city.City %}
+<header id="neighborhood-hero" class="hero hero-compact" aria-label="{{ _title }} {{ page_topic }}">
+  <svg class="topo" viewBox="0 0 390 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g fill="none" stroke="#fff" stroke-opacity=".07">
+      <ellipse cx="60" cy="60" rx="60" ry="34"/><ellipse cx="60" cy="60" rx="100" ry="58"/><ellipse cx="60" cy="60" rx="140" ry="82"/><ellipse cx="60" cy="60" rx="180" ry="106"/><ellipse cx="60" cy="60" rx="220" ry="130"/>
+    </g>
+  </svg>
+  <div class="hero-inner">
+    <div class="hero-eyebrow"><a href="{{ _back_href }}">&larr; {{ _back_label }}</a>{% if _context %} &middot; {{ _context }}{% endif %}</div>
+    <h1 class="hero-title">{{ _title }}<span class="hero-topic">{{ page_topic }}</span></h1>
+  </div>
+</header>

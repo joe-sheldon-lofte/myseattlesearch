@@ -14,48 +14,15 @@ eleventyComputed:
 {% set active_neighborhood = city.City %}
 {% set primary_district = city['School District'].split(',')[0] | trim if city['School District'] else '' %}
 
-<main class="layout-container layout-stack-main">
+<main class="page">
+
+  {% set page_topic = "Weather" %}
+  {% include "components/section/page-hero.njk" %}
+  {% set subnav_active = "weather" %}
+  {% include "components/widget/neighborhood-subnav.njk" %}
 
   {# ==========================================================================
-     SECTION 1: CANONICAL NEIGHBORHOOD HERO HEADER
-     ========================================================================== #}
-  <div id="neighborhood-hero" class="portal-section-header">
-    {% set hero_img_main = city.HeroImageMain %}
-    {% set hero_img_left = city.HeroImageLeft %}
-    {% set hero_img_right = city.HeroImageRight %}
-    {% set hero_welcome_label = "Welcome to the neighborhood" %}
-    {% set subpage_title = "Weather" %}
-    {% include "components/widget/neighborhood-subpage-header.njk" %}
-  </div>
-
-  {# ==========================================================================
-     SECTION 2: EXPLORE NAVIGATION PILLS (Shuffled Subpage Dock)
-     ========================================================================== #}
-  <section id="explore-neighborhood" class="portal-section-nav" aria-label="Explore {{ active_neighborhood }}">
-    <span class="text-overline text-accent-alpine section-overline-lead">
-      EXPLORE {{ active_neighborhood | upper }}
-    </span>
-    <div class="neighborhood-nav-container">
-      <nav class="neighborhood-nav-track" tabindex="0" aria-label="{{ active_neighborhood }} Subpages">
-        <a href="/neighborhood/{{ city_slug }}/" class="neighborhood-nav-pill is-inactive">City Home</a>
-        <a href="/neighborhood/{{ city_slug }}/news-events/" class="neighborhood-nav-pill is-inactive">News &amp; Events</a>
-        <a href="/neighborhood/{{ city_slug }}/transit-commute/" class="neighborhood-nav-pill is-inactive">Transit &amp; Commute</a>
-        <a href="/neighborhood/{{ city_slug }}/emergency-safety/" class="neighborhood-nav-pill is-inactive">Emergency &amp; Safety</a>
-        <a href="/neighborhood/{{ city_slug }}/municipal/" class="neighborhood-nav-pill is-inactive">Municipal</a>
-        <a href="/neighborhood/{{ city_slug }}/real-estate/" class="neighborhood-nav-pill is-inactive">Real Estate</a>
-        {% if primary_district %}
-          <a href="/region/school/{{ primary_district | slugify }}/" class="neighborhood-nav-pill is-inactive">School District</a>
-        {% endif %}
-        <a href="/sports/pro/" class="neighborhood-nav-pill is-inactive">Pro Sports</a>
-        <a href="/region/transit-commute/" class="neighborhood-nav-pill is-inactive">Regional Transit</a>
-      </nav>
-    </div>
-  </section>
-
-  <hr class="section-divider">
-
-  {# ==========================================================================
-     SECTION 3: CURRENT CONDITIONS & COMPACT ATMOSPHERIC VITALS
+     CURRENT CONDITIONS & COMPACT ATMOSPHERIC VITALS
      ========================================================================== #}
   {% set w_city = city_weather[city_slug] if city_weather else null %}
   {% set fc_main = w_city.forecast_11_day if (w_city and w_city.forecast_11_day) else (w_city.forecast_7_day if w_city else null) %}
@@ -65,10 +32,10 @@ eleventyComputed:
     {% set show_tides = true %}
   {% endif %}
 
-  <section id="current-weather" class="portal-section-glance">
-    <h2 class="text-section-title section-title-clean">Current Conditions</h2>
+  <section id="current-weather" class="section">
+    <div class="section-head"><h2>Current Conditions</h2></div>
 
-    <div class="section-grid-static grid-cols-1 weather-primary-row">
+    <div class="weather-primary-row">
       {% if w_city and w_city.current %}
         {% set current_weather_temp = w_city.current.temp_f | round %}
         {% set w_code = w_city.current.weather_code | int %}
@@ -90,14 +57,14 @@ eleventyComputed:
       {% endif %}
     </div>
 
-    <div class="section-grid-static {% if show_tides %}grid-cols-4{% else %}grid-cols-3{% endif %}">
+    <div class="tile-grid {% if show_tides %}cols-4{% else %}cols-3{% endif %}">
 
       {# 3.1: Compact Air Quality Index Squircle #}
       {% if w_city and w_city.air_quality and w_city.air_quality.us_aqi is not none %}
         {% set aqi_num = w_city.air_quality.us_aqi | round %}
         {% set aqi_tier = "score-tier-emerald" if aqi_num <= 50 else ("score-tier-amber" if aqi_num <= 100 else "score-tier-crimson") %}
         <article class="weather-compact-tile" aria-label="Air Quality Index">
-          <span class="text-overline text-accent-alpine">AIR QUALITY INDEX</span>
+          <span class="overline">AIR QUALITY INDEX</span>
           <div class="weather-score-lockup">
             <span class="weather-score-squircle {{ aqi_tier }}">{{ aqi_num }}</span>
             <div class="weather-score-meta">
@@ -115,7 +82,7 @@ eleventyComputed:
         {% set uv_num = w_city.current.uv_index | round %}
         {% set uv_tier = "score-tier-emerald" if uv_num <= 2 else ("score-tier-amber" if uv_num <= 5 else "score-tier-crimson") %}
         <article class="weather-compact-tile" aria-label="UV Index">
-          <span class="text-overline text-accent-alpine">UV INDEX</span>
+          <span class="overline">UV INDEX</span>
           <div class="weather-score-lockup">
             <span class="weather-score-squircle {{ uv_tier }}">{{ uv_num }}</span>
             <div class="weather-score-meta">
@@ -164,7 +131,7 @@ eleventyComputed:
                  aria-label="Sunrise and Sunset"
                  data-rise-mins="{{ rise_mins }}"
                  data-set-mins="{{ set_mins }}">
-          <span class="text-overline text-accent-alpine">SUNRISE &amp; SUNSET</span>
+          <span class="overline">SUNRISE &amp; SUNSET</span>
           <div class="glance-solar-row">
             <span class="glance-solar-time">{{ rise_disp }}</span>
             <div class="glance-solar-dial" aria-hidden="true">
@@ -223,23 +190,19 @@ eleventyComputed:
     </div>
   </section>
 
-  <hr class="section-divider">
-
   {# ==========================================================================
      SECTION 4: 10-DAY OUTLOOK (Cascading Accordion)
      ========================================================================== #}
-  <section id="extended-forecast" class="portal-section-widget">
-    <h2 class="text-section-title section-title-clean">10-Day Outlook</h2>
+  <section id="extended-forecast" class="section">
+    <div class="section-head"><h2>10-Day Outlook</h2></div>
     {% include "components/widget/weather-forecast-accordion.njk" %}
   </section>
-
-  <hr class="section-divider">
 
   {# ==========================================================================
      SECTION 5: INTERACTIVE WEATHER MAP (Smooth NOAA MRMS + City Pin + Wind)
      ========================================================================== #}
-  <section id="weather-map" class="portal-section-widget">
-    <h2 class="text-section-title section-title-clean">Live Radar &amp; Cloud Cover</h2>
+  <section id="weather-map" class="section">
+    <div class="section-head"><h2>Live Radar &amp; Cloud Cover</h2></div>
 
     <div class="weather-map-card">
       <header class="weather-map-header">
@@ -288,15 +251,14 @@ eleventyComputed:
   {% set pass_sakamoto_t = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4] %}
 
   {% if weather_mountain_passes and (weather_mountain_passes | length) > 0 %}
-    <hr class="section-divider">
 
-    <section id="mountain-passes" class="portal-section-widget">
-      <h2 class="text-section-title section-title-clean">Mountain Pass Conditions</h2>
+    <section id="mountain-passes" class="section">
+      <div class="section-head"><h2>Mountain Pass Conditions</h2></div>
 
       <div class="weather-passes-card">
         <header class="forecast-header-row">
           <div class="forecast-title-stack">
-            <span class="text-overline text-accent-alpine">CASCADE CORRIDORS</span>
+            <span class="overline">CASCADE CORRIDORS</span>
             <h3 class="forecast-card-title text-widget-title">WSDOT Pass Status &amp; 10-Day Forecast</h3>
           </div>
         </header>
@@ -361,7 +323,7 @@ eleventyComputed:
               {% if p_fc and p_fc.dates %}
                 <div class="pass-acc-details">
                   <div class="pass-forecast-subbar">
-                    <span class="text-overline text-accent-alpine">10-DAY PASS OUTLOOK</span>
+                    <span class="overline">10-DAY PASS OUTLOOK</span>
                     {% if pass.current and pass.current.temp_source %}
                       <span class="forecast-model-attribution">Telemetry: {{ pass.current.temp_source }}</span>
                     {% endif %}
@@ -439,12 +401,11 @@ eleventyComputed:
      SECTION 7: REGIONAL RIVER STATUS (Universal White Bento Cards)
      ========================================================================== #}
   {% if river_gauges and (river_gauges | length) > 0 %}
-    <hr class="section-divider">
 
-    <section id="river-gauges" class="portal-section-widget">
-      <h2 class="text-section-title section-title-clean">Regional River Status</h2>
+    <section id="river-gauges" class="section">
+      <div class="section-head"><h2>Regional River Status</h2></div>
 
-      <div class="section-grid-static grid-cols-3">
+      <div class="tile-grid cols-3">
         {% for gauge in river_gauges %}
           {% set clean_station = gauge.name | replace("Nf ", "NF ") | replace("Sf ", "SF ") %}
           {% set watershed_label = clean_station.split(" River")[0] ~ " River" if (" River" in clean_station) else clean_station %}
@@ -639,12 +600,12 @@ eleventyComputed:
       scrollWheelZoom: false
     });
 
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
       attribution: "Esri, HERE, Garmin, NOAA, USGS",
       maxZoom: 16
     }).addTo(map);
 
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
       maxZoom: 16,
       pane: "overlayPane"
     }).addTo(map);

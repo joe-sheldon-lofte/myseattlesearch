@@ -1,0 +1,21 @@
+{#
+  COMPONENT: Neighborhood sub-page chip nav (widget.neighborhood.subnav)
+  INPUT: city (Object, required), subnav_active (String): overview | weather | transit | safety | real-estate | news-events
+#}
+{% set _slug = city.City | slugify %}
+{% set _district = city['School District'].split(',')[0] | trim if city['School District'] else '' %}
+<nav id="explore-neighborhood" class="page-chips" aria-label="Explore {{ city.City }}">
+  <div class="neighborhood-nav-container">
+    <div class="neighborhood-nav-track" tabindex="0">
+      {% macro pill(href, label, key, active) %}{% if key == active %}<span class="neighborhood-nav-pill is-active" aria-current="page">{{ label }}</span>{% else %}<a href="{{ href }}" class="neighborhood-nav-pill">{{ label }}</a>{% endif %}{% endmacro %}
+      {{ pill('/neighborhood/' ~ _slug ~ '/', 'Overview', 'overview', subnav_active) }}
+      {{ pill('/neighborhood/' ~ _slug ~ '/weather/', 'Weather', 'weather', subnav_active) }}
+      {{ pill('/neighborhood/' ~ _slug ~ '/transit-commute/', 'Transit', 'transit', subnav_active) }}
+      {{ pill('/neighborhood/' ~ _slug ~ '/emergency-safety/', 'Safety', 'safety', subnav_active) }}
+      {{ pill('/neighborhood/' ~ _slug ~ '/real-estate/', 'Real estate', 'real-estate', subnav_active) }}
+      {{ pill('/neighborhood/' ~ _slug ~ '/news-events/', 'News & events', 'news-events', subnav_active) }}
+      {% if _district %}<a href="/region/school/{{ _district | slugify }}/" class="neighborhood-nav-pill">Schools</a>{% endif %}
+      <a href="/neighborhood/{{ _slug }}/#city-hall" class="neighborhood-nav-pill">City hall</a>
+    </div>
+  </div>
+</nav>
