@@ -40,24 +40,28 @@ permalink: /realestate/resources/dpafinder/index.html
 }
 </script>
 
-<main class="layout-container layout-stack-main">
+<main class="page res-page calc-page">
 
-  <header class="surface-bento page-hero-bento">
-    <h1 class="text-page-title">Down Payment Assistance Finder</h1>
-    <p class="text-body page-hero-lead">
-      A self-screening tool to view local assistance programs, community grants, and deferred loans based on your target city and household profile.
-    </p>
-  </header>
+  {% set hero_title = "Down Payment Assistance Finder" %}
+  {% set hero_context = "Real estate resources" %}
+  {% set hero_back_href = "/realestate/resources/" %}
+  {% set hero_back_label = "Resources" %}
+  {% set page_topic = "Guide" %}
+  {% include "components/section/page-hero.njk" %}
+  {% set re_nav_active = "resources" %}
+  {% include "components/widget/realestate-subnav.njk" %}
 
-  <hr class="section-divider">
+  <p class="calc-lead">A self-screening tool to view local assistance programs, community grants, and deferred loans based on your target city and household profile.</p>
+
 
   {# Section 1.0: Strategy Control Card #}
-  <section id="wizard-inputs" data-nav-title="Screener" class="surface-bento">
+  <section id="wizard-inputs" data-nav-title="Screener" class="section">
+    <div class="surface pad calc-panel">
     <div class="card-header-split">
       <h2 class="text-widget-title">Explore Program Options</h2>
     </div>
 
-    <div class="section-grid-static grid-cols-2">
+    <div class="res-grid res-grid-2">
       <div class="calc-field-group">
         <label for="citySelect">Where are you planning to buy?</label>
         <select id="citySelect"></select>
@@ -91,13 +95,12 @@ permalink: /realestate/resources/dpafinder/index.html
         <button type="button" class="btn btn-secondary" onclick="evaluateDpaPrograms(true)">Show All Available Programs</button>
       </div>
     </div>
+    </div>
   </section>
-
-  <hr class="section-divider">
 
   {# Section 2.0: Results Container #}
   <section id="resultsSection" class="calc-results-stage" data-nav-title="Programs">
-    <div class="surface-bento calc-summary-card">
+    <div class="feature pad calc-summary-card">
       <h2 class="text-widget-title" id="txtResultsSummaryTitle">Potential Matches</h2>
       <div class="calc-stat-hero" id="txtTotalMatchesCount">0 Options Identified</div>
 
@@ -106,7 +109,7 @@ permalink: /realestate/resources/dpafinder/index.html
       </div>
     </div>
 
-    <div class="section-grid-static grid-cols-2" id="programsOutputContainer"></div>
+    <div class="res-grid res-grid-2" id="programsOutputContainer"></div>
   </section>
 
 </main>
@@ -285,7 +288,7 @@ permalink: /realestate/resources/dpafinder/index.html
         }
 
         matchesHtml += `
-          <article class="surface-bento pathway-item-card">
+          <article class="surface pad res-card">
             <div class="card-header-split">
               <span class="text-overline text-accent-alpine">ASSISTANCE PROGRAM</span>
               <span class="dpa-agency-badge">${escapeHtml(prog['Administering Agency'] || 'Regional Authority')}</span>
@@ -324,7 +327,7 @@ permalink: /realestate/resources/dpafinder/index.html
       if (matchCount === 0) {
         container.classList.remove('is-grid-active');
         container.classList.add('is-list-empty');
-        container.innerHTML = `<div class="surface-bento callout-feature-card"><p class="text-body-secondary">No active program options match the current combination of income, city selection, or homeownership history parameters.</p></div>`;
+        container.innerHTML = `<div class="surface pad callout-feature-card"><p class="text-body-secondary">No active program options match the current combination of income, city selection, or homeownership history parameters.</p></div>`;
       } else {
         container.classList.remove('is-list-empty');
         container.classList.add('is-grid-active');
