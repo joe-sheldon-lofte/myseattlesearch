@@ -99,45 +99,12 @@ eleventyComputed:
   {% endfor %}
 {% endif %}
 
-<main class="layout-container layout-stack-main">
+<main class="page">
 
-  {# ==========================================================================
-     SECTION 1: CANONICAL NEIGHBORHOOD SUBPAGE HERO HEADER
-     ========================================================================== #}
-  <div id="neighborhood-hero" class="portal-section-header">
-    {% set hero_img_main = city.HeroImageMain %}
-    {% set hero_img_left = city.HeroImageLeft %}
-    {% set hero_img_right = city.HeroImageRight %}
-    {% set hero_welcome_label = "Welcome to the neighborhood" %}
-    {% set subpage_title = "Real Estate" %}
-    {% include "components/widget/neighborhood-subpage-header.njk" %}
-  </div>
-
-  {# ==========================================================================
-     SECTION 2: EXPLORE NAVIGATION PILLS
-     ========================================================================== #}
-  <section id="explore-neighborhood" class="portal-section-nav" aria-label="Explore {{ active_neighborhood }}">
-    <span class="text-overline text-accent-alpine section-overline-lead">
-      EXPLORE {{ active_neighborhood | upper }}
-    </span>
-    <div class="neighborhood-nav-container">
-      <nav class="neighborhood-nav-track" tabindex="0" aria-label="{{ active_neighborhood }} Subpages">
-        <a href="/neighborhood/{{ city_slug }}/" class="neighborhood-nav-pill is-inactive">City Home</a>
-        <a href="/neighborhood/{{ city_slug }}/news-events/" class="neighborhood-nav-pill is-inactive">News &amp; Events</a>
-        <a href="/neighborhood/{{ city_slug }}/weather/" class="neighborhood-nav-pill is-inactive">Weather</a>
-        <a href="/neighborhood/{{ city_slug }}/transit-commute/" class="neighborhood-nav-pill is-inactive">Transit &amp; Commute</a>
-        <a href="/neighborhood/{{ city_slug }}/emergency-safety/" class="neighborhood-nav-pill is-inactive">Emergency &amp; Safety</a>
-        <a href="/neighborhood/{{ city_slug }}/municipal/" class="neighborhood-nav-pill is-inactive">Municipal</a>
-        {% if primary_district %}
-          <a href="/region/school/{{ primary_district | slugify }}/" class="neighborhood-nav-pill is-inactive">School District</a>
-        {% endif %}
-        <a href="/sports/pro/" class="neighborhood-nav-pill is-inactive">Pro Sports</a>
-        <a href="/region/transit-commute/" class="neighborhood-nav-pill is-inactive">Regional Transit</a>
-      </nav>
-    </div>
-  </section>
-
-  <hr class="section-divider">
+  {% set page_topic = "Real Estate" %}
+  {% include "components/section/page-hero.njk" %}
+  {% set subnav_active = "real-estate" %}
+  {% include "components/widget/neighborhood-subnav.njk" %}
 
   {# ==========================================================================
      SECTION 3: CURRENT MARKET HEADLINES (Infosparks Balance Bar + Rates + Chart)
@@ -149,17 +116,16 @@ eleventyComputed:
   {% set rates_len = rates_list | length %}
   {% set latest_rate = rates_list[rates_len - 1] if rates_len > 0 else null %}
 
-  <section id="market-headlines" class="portal-section-widget">
-    <div class="realestate-section-head">
-      <h2 class="text-section-title section-title-clean">Current Market Headlines</h2>
+  <section id="market-headlines" class="section">
+    <div class="section-head"><h2>Current Market Headlines</h2>
       {% if latest_rate and latest_rate.Date %}
-        <span class="realestate-cadence-pill">Updated: {{ pretty_date(latest_rate.Date) | trim }}</span>
+        <span class="pill">Updated: {{ pretty_date(latest_rate.Date) | trim }}</span>
       {% endif %}
     </div>
 
     <div class="realestate-headlines-split">
       {# Pos 1: Market Balance Bar (Strictly from Infosparks NWMLS — Zero Fallback) #}
-      {% set current_months_supply = latest_ms_val %}
+      {% set current_months_supply = (latest_ms_val | round(1)) if latest_ms_val is not none else null %}
       {% include "components/widget/realestate-market-balance-bar.njk" %}
 
       {# Pos 2: Daily Mortgage Rates Table #}
@@ -241,13 +207,11 @@ eleventyComputed:
   {% endif %}
 
   {% if market_row %}
-    <hr class="section-divider">
 
     {# SECTION 4: REAL-TIME MARKET DATA (6 Stat Cards) #}
-    <section id="realtime-market-data" class="portal-section-widget">
-      <div class="realestate-section-head">
-        <h2 class="text-section-title section-title-clean">Real-Time Market Data</h2>
-        <span class="realestate-cadence-pill">Updated Every 15 Minutes</span>
+    <section id="realtime-market-data" class="section">
+      <div class="section-head"><h2>Real-Time Market Data</h2>
+        <span class="pill">Updated Every 15 Minutes</span>
       </div>
 
       {% set rt_new = market_row['New Listings'] | int %}
@@ -257,7 +221,7 @@ eleventyComputed:
       {% set rt_avg_price = market_row['Avg New Price'] | float | round %}
       {% set rt_cuts = market_row['Total Price Cuts ($)'] | float | round %}
 
-      <div class="section-grid-static grid-cols-3">
+      <div class="tile-grid cols-3 is-stats">
         {% set stat_value = rt_new | localeString %}
         {% set stat_label = "New Listings" %}
         {% set stat_context = "Past 15 Minutes" %}
@@ -309,7 +273,6 @@ eleventyComputed:
     {% set hist_12 = city_hist_all.slice(-12) %}
     {% set hist_12_len = hist_12 | length %}
     {% if hist_12_len > 1 %}
-      <hr class="section-divider">
 
       {% set h_x_labels = [] %}
       {% set h_hover_dates = [] %}
@@ -366,10 +329,9 @@ eleventyComputed:
       {% set ceil_avg_k = (((max_avg_k * 1.1) / 250) | round(0, 'ceil')) * 250 %}
       {% set ceil_cut_k = (((max_cut_k * 1.1) / 100) | round(0, 'ceil')) * 100 %}
 
-      <section id="realtime-data-graphs" class="portal-section-widget">
-        <div class="realestate-section-head">
-          <h2 class="text-section-title section-title-clean">Real-Time Data Graphs</h2>
-          <span class="realestate-cadence-pill">Updated: {{ pretty_date(hist_12[hist_12_len - 1].Timestamp) | trim }}</span>
+      <section id="realtime-data-graphs" class="section">
+        <div class="section-head"><h2>Real-Time Data Graphs</h2>
+          <span class="pill">Updated: {{ pretty_date(hist_12[hist_12_len - 1].Timestamp) | trim }}</span>
         </div>
 
         <div class="realestate-stacked-charts">
@@ -427,15 +389,13 @@ eleventyComputed:
      SECTION 6: MONTHLY MARKET DATA FROM REDFIN (6 Stat Cards)
      ========================================================================== #}
   {% if redfin_row %}
-    <hr class="section-divider">
 
-    <section id="redfin-monthly-data" class="portal-section-widget">
-      <div class="realestate-section-head">
-        <h2 class="text-section-title section-title-clean">Monthly Market Data from Redfin</h2>
-        <span class="realestate-cadence-pill">Updated: {{ pretty_date(redfin_row.last_updated or redfin_row.period_end) | trim }}</span>
+    <section id="redfin-monthly-data" class="section">
+      <div class="section-head"><h2>Monthly Market Data from Redfin</h2>
+        <span class="pill">Updated: {{ pretty_date(redfin_row.last_updated or redfin_row.period_end) | trim }}</span>
       </div>
 
-      <div class="section-grid-static grid-cols-3">
+      <div class="tile-grid cols-3 is-stats">
         {% set stat_value = ("$" ~ ((redfin_row.price_per_sqft | round) | localeString)) if redfin_row.price_per_sqft is not none else "--" %}
         {% set stat_label = "Price Per Square Foot" %}
         {% set stat_context = "Median Active Footprint" %}
@@ -482,7 +442,6 @@ eleventyComputed:
      ========================================================================== #}
   {% set has_nwmls = (msp_series | length) > 0 or (cs_series | length) > 0 %}
   {% if has_nwmls %}
-    <hr class="section-divider">
 
     {% set msp_len = msp_series | length %}
     {% set cs_len = cs_series | length %}
@@ -498,15 +457,14 @@ eleventyComputed:
     {% set latest_lp = lp_series[lp_len - 1] if lp_len > 0 else null %}
     {% set nwmls_updated_date = latest_msp.date if (latest_msp and latest_msp.date) else (latest_cs.date if latest_cs else '') %}
 
-    <section id="nwmls-monthly-data" class="portal-section-widget">
-      <div class="realestate-section-head">
-        <h2 class="text-section-title section-title-clean">Monthly Market Data from NWMLS</h2>
+    <section id="nwmls-monthly-data" class="section">
+      <div class="section-head"><h2>Monthly Market Data from NWMLS</h2>
         {% if nwmls_updated_date %}
-          <span class="realestate-cadence-pill">Updated: {{ nwmls_updated_date }}</span>
+          <span class="pill">Updated: {{ nwmls_updated_date }}</span>
         {% endif %}
       </div>
 
-      <div class="section-grid-static grid-cols-3">
+      <div class="tile-grid cols-3 is-stats">
         {% set stat_value = ("$" ~ ((latest_msp.val | int) | localeString)) if latest_msp else "--" %}
         {% set stat_label = "Median Sale Price" %}
         {% set stat_context = "MLS Final" %}
@@ -564,7 +522,6 @@ eleventyComputed:
     {% set lp_12 = lp_series.slice(-12) %}
 
     {% if (msp_12 | length) > 1 and (cs_12 | length) > 1 %}
-      <hr class="section-divider">
 
       {% set nw_x_labels = [] %}
       {% set nw_hover_dates = [] %}
@@ -636,11 +593,10 @@ eleventyComputed:
       {% set ceil_ms = (((max_ms * 1.15) / 2) | round(0, 'ceil')) * 2 %}
       {% set ceil_spl = (((max_spl * 1.15) / 2) | round(0, 'ceil')) * 2 %}
 
-      <section id="nwmls-market-graphs" class="portal-section-widget">
-        <div class="realestate-section-head">
-          <h2 class="text-section-title section-title-clean">Monthly Market Graphs from NWMLS</h2>
+      <section id="nwmls-market-graphs" class="section">
+        <div class="section-head"><h2>Monthly Market Graphs from NWMLS</h2>
           {% if nwmls_updated_date %}
-            <span class="realestate-cadence-pill">Updated: {{ nwmls_updated_date }}</span>
+            <span class="pill">Updated: {{ nwmls_updated_date }}</span>
           {% endif %}
         </div>
 
@@ -696,7 +652,6 @@ eleventyComputed:
      ========================================================================== #}
   {% set sea_migration = redfin_migration.data.metros['Seattle, WA'] if (redfin_migration and redfin_migration.data and redfin_migration.data.metros) else null %}
   {% if sea_migration %}
-    <hr class="section-divider">
 
     {% set migration_inflows = [] %}
     {% for item in sea_migration.top_inflow %}
@@ -720,11 +675,10 @@ eleventyComputed:
       }) %}
     {% endfor %}
 
-    <section id="migration-dynamics" class="portal-section-widget">
-      <div class="realestate-section-head">
-        <h2 class="text-section-title section-title-clean">Migration Data &amp; Relocation Map</h2>
+    <section id="migration-dynamics" class="section">
+      <div class="section-head"><h2>Migration Data &amp; Relocation Map</h2>
         {% if redfin_migration.last_updated_utc %}
-          <span class="realestate-cadence-pill">Updated: {{ pretty_date(redfin_migration.last_updated_utc) | trim }}</span>
+          <span class="pill">Updated: {{ pretty_date(redfin_migration.last_updated_utc) | trim }}</span>
         {% endif %}
       </div>
 
@@ -745,7 +699,6 @@ eleventyComputed:
   {% endfor %}
 
   {% if (sea_afford | length) > 0 %}
-    <hr class="section-divider">
 
     {% set latest_aff_row = sea_afford[(sea_afford | length) - 1] %}
     {% set latest_aff_period = latest_aff_row['PERIOD END'] %}
@@ -840,11 +793,10 @@ eleventyComputed:
       {% endfor %}
     {% endfor %}
 
-    <section id="housing-affordability" class="portal-section-widget">
-      <div class="realestate-section-head">
-        <h2 class="text-section-title section-title-clean">Regional Housing Affordability Metrics</h2>
+    <section id="housing-affordability" class="section">
+      <div class="section-head"><h2>Regional Housing Affordability Metrics</h2>
         {% if aff_updated_raw %}
-          <span class="realestate-cadence-pill">Updated: {{ pretty_date(aff_updated_raw) | trim }}</span>
+          <span class="pill">Updated: {{ pretty_date(aff_updated_raw) | trim }}</span>
         {% endif %}
       </div>
 
@@ -852,6 +804,9 @@ eleventyComputed:
       {% include "components/widget/realestate-housing-affordability-dashboard.njk" %}
     </section>
   {% endif %}
+
+  {% include "components/widget/property-viewer-cta.njk" %}
+  {% include "components/widget/community-cta.njk" %}
 
 </main>
 

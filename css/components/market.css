@@ -1,0 +1,466 @@
+/* File: css/components/market.css */
+/* ==========================================================================
+   MARKET: neighborhood real estate analytics (Alpine Night, flat)
+   Covers: market balance, daily mortgage rates, stat cards, trend charts,
+   migration map, affordability dashboard. Rule of two: a section holds
+   cards; a card holds rows. Rows use dividers, never boxes.
+   Imported AFTER realestate.css and maps.css, so these win ties; the
+   doubled .widget-card selectors beat 99-ghost.
+   ========================================================================== */
+
+/* ---- Card shell shared by every market widget ----------------------------- */
+.widget-card.market-balance-bar-card,
+.widget-card.realestate-mortgage-rates-daily-card,
+.widget-card.universal-data-chart-card,
+.widget-card.realestate-migration-map-card,
+.widget-card.housing-affordability-dashboard-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-height: 0;
+  padding: 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  box-sizing: border-box;
+}
+.widget-card.market-balance-bar-card .text-widget-title,
+.widget-card.realestate-mortgage-rates-daily-card .text-widget-title,
+.widget-card.universal-data-chart-card .text-widget-title,
+.widget-card.realestate-migration-map-card .text-widget-title,
+.widget-card.housing-affordability-dashboard-container .text-widget-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--c-ink);
+}
+
+/* Stacked sections on these pages: charts follow charts */
+.realestate-stacked-charts { display: flex; flex-direction: column; gap: 12px; }
+.section > .widget-card + .widget-card { margin-top: 12px; }
+.realestate-headlines-split { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px; }
+@media (min-width: 960px) { .realestate-headlines-split { grid-template-columns: 1.25fr 1fr; } }
+.realestate-headlines-split > .widget-card { height: 100%; }
+
+/* Plain-language explainer under a chart: an accent bar, not a box */
+.realestate-callout-note {
+  margin-top: 14px;
+  padding: 2px 0 2px 14px;
+  background: none;
+  border: 0;
+  border-left: 3px solid var(--c-sage);
+  border-radius: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--c-ink-2);
+}
+.realestate-callout-note strong { color: var(--c-ink); font-weight: 600; }
+
+/* ---- Market balance --------------------------------------------------------- */
+.market-balance-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.market-balance-meter-body { display: flex; flex-direction: column; gap: 10px; margin: auto 0; }
+.market-balance-scale-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.market-balance-scale-seller, .market-balance-scale-buyer { color: var(--c-glow); }
+.market-balance-scale-balanced { color: var(--c-sky); }
+.market-balance-track-wrap { position: relative; padding: 6px 0; }
+.market-balance-bar-track {
+  position: relative;
+  width: 100%;
+  height: 16px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg,
+    rgba(244, 162, 97, 0.7) 0%, rgba(244, 162, 97, 0.7) 30%,
+    rgba(124, 192, 236, 0.75) 38%, rgba(124, 192, 236, 0.75) 62%,
+    rgba(244, 162, 97, 0.7) 70%, rgba(244, 162, 97, 0.7) 100%);
+  box-shadow: none;
+}
+.balance-zone-divider { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--c-canvas); opacity: 0.7; }
+.balance-marker {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: var(--marker-pos, 50%);
+  width: 4px;
+  margin-left: -2px;
+  background: var(--c-ink);
+  border: 0;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--c-canvas);
+}
+.balance-marker-arrow { display: none; }
+.market-balance-footer { display: flex; justify-content: center; }
+.market-balance-caption {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--c-ink-2);
+}
+.market-balance-number { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--c-ink); }
+.market-status-pill {
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+.status-pill-seller, .status-pill-buyer {
+  background: rgba(244, 162, 97, 0.14);
+  color: var(--c-glow);
+  border-color: rgba(244, 162, 97, 0.3);
+}
+.status-pill-balanced {
+  background: rgba(124, 192, 236, 0.14);
+  color: var(--c-sky);
+  border-color: rgba(124, 192, 236, 0.3);
+}
+
+/* ---- Daily mortgage rates: rows with dividers ------------------------------- */
+.mortgage-rates-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--c-line);
+}
+.mortgage-rates-title-stack { display: flex; flex-direction: column; gap: 2px; }
+.mortgage-date-pill { font-size: 0.75rem; font-weight: 600; color: var(--c-ink-3); }
+.mortgage-rates-list { display: flex; flex-direction: column; gap: 0; }
+.mortgage-rate-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--c-line);
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+}
+.mortgage-rate-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.mortgage-rate-row:hover { background: none; border-color: var(--c-line); transform: none; }
+.mortgage-program-name { font-size: 0.92rem; font-weight: 500; color: var(--c-ink-2); }
+.mortgage-rate-value {
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ink);
+}
+.mortgage-rate-value.rate-accent { color: var(--c-glow); }
+.mortgage-rates-footer { padding-top: 10px; border-top: 1px solid var(--c-line); font-size: 0.75rem; color: var(--c-ink-3); }
+
+/* ---- Stat cards (tile-grid cells) ------------------------------------------ */
+.tile-grid.is-stats { gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 960px) { .tile-grid.is-stats.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 16px;
+  text-align: left;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  box-sizing: border-box;
+  transition: border-color 0.2s ease;
+}
+.stat-card:hover { transform: none; border-color: var(--c-line-hi); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+.stat-card .stat-value {
+  order: 2;
+  margin: 0;
+  font-size: clamp(1.5rem, 5.4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+.stat-card .stat-label {
+  order: 1;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--c-ink-3);
+}
+/* Context is a plain caption (no pill inside a card) */
+.stat-card .stat-context {
+  order: 3;
+  margin: 4px 0 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ink-3);
+}
+.stat-card .stat-context-positive { background: none; border: 0; color: var(--c-green); }
+.stat-card .stat-context-negative { background: none; border: 0; color: var(--c-red); }
+.stat-card .stat-context-neutral { background: none; border: 0; color: var(--c-ink-3); }
+
+/* ---- Trend charts ------------------------------------------------------------ */
+.chart-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 0;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--c-line);
+}
+.chart-title-stack { display: flex; flex-direction: column; gap: 2px; }
+.chart-legend-cluster { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.chart-legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--c-ink-2); }
+.chart-legend-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+.universal-data-chart-card .series-1 { stroke: var(--c-sky); fill: var(--c-sky); background-color: var(--c-sky); }
+.universal-data-chart-card .series-2 { stroke: var(--c-glow); fill: var(--c-glow); background-color: var(--c-glow); }
+.universal-data-chart-card .series-3 { stroke: var(--c-green); fill: var(--c-green); background-color: var(--c-green); }
+.universal-data-chart-card .series-4 { stroke: var(--c-violet); fill: var(--c-violet); background-color: var(--c-violet); }
+.universal-data-chart-card .chart-legend-swatch { stroke: none; }
+
+.universal-data-chart-card .chart-canvas-wrap { position: relative; width: 100%; aspect-ratio: 960 / 280; min-height: 200px; }
+.universal-data-chart-card .chart-svg-stage { width: 100%; height: 100%; display: block; overflow: visible; }
+.universal-data-chart-card .chart-axis-label {
+  font-size: 11px;
+  font-weight: 500;
+  font-family: inherit;
+  fill: var(--c-ink-3);
+  stroke: none;
+  font-variant-numeric: tabular-nums;
+}
+/* Phones: the 960-unit viewBox shrinks to ~1/3, so enlarge axis text to stay legible */
+@media (max-width: 640px) {
+  .universal-data-chart-card .chart-axis-label { font-size: 28px; }
+  .universal-data-chart-card .chart-canvas-wrap { min-height: 170px; }
+}
+.universal-data-chart-card .chart-grid-line { stroke: var(--c-line); stroke-width: 1; stroke-dasharray: 4 4; fill: none; }
+.universal-data-chart-card .chart-series-polyline {
+  fill: none;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+/* Dots appear on hover only: 30 permanent dots read as noise */
+.universal-data-chart-card .chart-data-dot { stroke: var(--c-canvas); stroke-width: 1.5; opacity: 0; transition: opacity 0.12s ease; }
+.universal-data-chart-card .chart-data-dot.is-active { opacity: 1; r: 4.5; }
+.universal-data-chart-card .chart-crosshair-line {
+  stroke: var(--c-line-hi);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0;
+  transition: opacity 0.1s ease;
+  pointer-events: none;
+}
+.universal-data-chart-card .chart-crosshair-line.is-visible { opacity: 1; }
+.universal-data-chart-card .chart-hit-band { fill: transparent; cursor: crosshair; }
+
+.chart-floating-tooltip {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  z-index: 10;
+  min-width: 165px;
+  padding: 10px 12px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  background: var(--c-night);
+  border: 1px solid var(--c-line-hi);
+  border-radius: var(--r-sm);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--c-ink);
+  font-variant-numeric: tabular-nums;
+}
+.chart-floating-tooltip.is-visible { opacity: 1; transform: translateY(0); }
+.chart-tooltip-date { margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--c-line); font-weight: 700; color: var(--c-ink); }
+.chart-tooltip-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.chart-tooltip-series { display: inline-flex; align-items: center; gap: 6px; color: var(--c-ink-2); }
+.chart-tooltip-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.chart-tooltip-dot.series-1 { background: var(--c-sky); }
+.chart-tooltip-dot.series-2 { background: var(--c-glow); }
+.chart-tooltip-dot.series-3 { background: var(--c-green); }
+.chart-tooltip-dot.series-4 { background: var(--c-violet); }
+.chart-tooltip-val { font-weight: 700; color: var(--c-ink); }
+
+/* ---- Migration map: map + two flat lists ------------------------------------ */
+.migration-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--c-line);
+}
+.migration-title-stack { display: flex; flex-direction: column; gap: 2px; }
+.migration-legend-cluster { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.migration-legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--c-ink-2); }
+.migration-legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot-inflow { background: var(--c-sky); }
+.dot-outflow { background: var(--c-glow); }
+
+.migration-trio-grid { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+.migration-col-map { order: 1; }
+.migration-col-inflow { order: 2; }
+.migration-col-outflow { order: 3; }
+@media (min-width: 960px) {
+  .migration-trio-grid { grid-template-columns: 1fr 1.4fr 1fr; align-items: center; }
+  .migration-col-inflow { order: 1; }
+  .migration-col-map { order: 2; }
+  .migration-col-outflow { order: 3; }
+}
+/* The map is a picture, not a card: no border, just a darker field */
+.migration-col-map {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  padding: 0;
+  overflow: hidden;
+  background: rgba(10, 31, 48, 0.55);
+  border: 0;
+  border-radius: var(--r-sm);
+}
+.migration-col-map .migration-svg-stage { width: 100%; height: 100%; max-height: 290px; display: block; }
+.migration-us-baseplate { fill: var(--c-alpine); stroke: var(--c-alpine-hi); stroke-width: 1.2; opacity: 0.55; }
+.vector-arc-inflow-solid, .vector-arc-inflow-dashed { fill: none; stroke: var(--c-sky); stroke-width: 1.8; opacity: 0.9; }
+.vector-arc-outflow-solid, .vector-arc-outflow-dashed { fill: none; stroke: var(--c-glow); stroke-width: 1.8; opacity: 0.9; }
+.vector-arc-inflow-dashed, .vector-arc-outflow-dashed { stroke-dasharray: 3, 3; }
+.map-point-inflow { fill: var(--c-sky); }
+.map-point-outflow { fill: var(--c-glow); }
+.migration-col-map .map-city-text { font-size: 6.2px; font-weight: 500; fill: var(--c-ink-2); }
+.map-hub-pin-outer { fill: var(--c-ink); }
+.map-hub-pin-inner { fill: var(--c-night); }
+.migration-col-map .map-hub-label-top { font-size: 7px; font-weight: 700; fill: var(--c-ink); text-anchor: middle; }
+
+/* Lists: header, then rows with dividers (no well box) */
+.migration-table-well { padding: 0; background: none; border: 0; border-radius: 0; }
+.migration-well-header { margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--c-line); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; }
+.header-inflow { color: var(--c-sky); }
+.header-outflow { color: var(--c-glow); }
+.migration-data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.migration-data-table td { padding: 9px 0; border-bottom: 1px solid var(--c-line); color: var(--c-ink-2); }
+.migration-data-table tr:last-child td { border-bottom: 0; }
+.cell-city-label { font-weight: 600; color: var(--c-ink); }
+.cell-share-metric { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.share-inflow { color: var(--c-sky); }
+.share-outflow { color: var(--c-glow); }
+.cell-net-differential { text-align: right; color: var(--c-ink-3); font-variant-numeric: tabular-nums; }
+.migration-footer-strip { padding-top: 10px; border-top: 1px solid var(--c-line); font-size: 0.75rem; color: var(--c-ink-3); }
+
+/* ---- Housing affordability dashboard: one card, three flat panels ------------ */
+.widget-card.housing-affordability-dashboard-container { gap: 22px; }
+.affordability-master-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--c-line);
+}
+.widget-card .affordability-master-title { margin: 2px 0 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; color: var(--c-ink); }
+.affordability-panels-stack { display: flex; flex-direction: column; gap: 26px; width: 100%; }
+.affordability-gap-md { gap: 26px; }
+/* Panels are sections inside the card: a divider and a heading, no box */
+.affordability-subpanel,
+.affordability-tier-ladder-card,
+.affordability-downpayment-card,
+.affordability-household-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.affordability-panels-stack > .affordability-subpanel + .affordability-subpanel,
+.affordability-panels-stack > .affordability-subpanel + .affordability-panels-stack,
+.affordability-panels-stack + .affordability-panels-stack { padding-top: 22px; border-top: 1px solid var(--c-line); }
+.affordability-subpanel-header { padding: 0; border: 0; }
+.widget-card .affordability-subpanel-title { margin: 2px 0 0; font-size: 1.05rem; font-weight: 700; color: var(--c-ink); }
+.affordability-master-footer { padding-top: 12px; border-top: 1px solid var(--c-line); font-size: 0.75rem; color: var(--c-ink-3); }
+.affordability-legend-row { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.72rem; color: var(--c-ink-2); }
+.affordability-legend-item { display: flex; align-items: center; gap: 6px; }
+.legend-swatch { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.swatch-alpine { background: var(--c-sky); }
+.swatch-amber { background: var(--c-glow); }
+.swatch-teal { background: var(--c-sage); }
+.swatch-emerald { background: var(--c-green); }
+.swatch-crimson { background: var(--c-glow); }
+
+.tier-ladder-row { display: flex; flex-direction: column; gap: 6px; }
+.tier-ladder-meta, .dp-meta-row, .hh-bar-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 0.85rem; }
+.tier-label-name, .dp-tier-name, .hh-bar-group { font-weight: 600; color: var(--c-ink); }
+.tier-label-piti { color: var(--c-ink-3); font-variant-numeric: tabular-nums; }
+.tier-bar-row { display: flex; align-items: center; gap: 12px; }
+.tier-bar-track, .dp-stacked-track, .hh-bar-track { background: rgba(255, 255, 255, 0.08); border-radius: var(--r-pill); overflow: hidden; }
+.tier-bar-track { flex-grow: 1; height: 8px; }
+.tier-bar-fill { height: 100%; width: var(--bar-width, 0%); border-radius: var(--r-pill); }
+.tier-fill-blue { background: var(--c-sky); }
+.tier-fill-amber { background: var(--c-glow); }
+.tier-bar-metric { min-width: 68px; text-align: right; font-size: 0.78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tier-metric-blue { color: var(--c-sky); }
+.tier-metric-amber { color: var(--c-glow); }
+.dp-stacked-card { display: flex; flex-direction: column; gap: 8px; }
+.dp-total-num, .hh-bar-val { font-weight: 700; color: var(--c-sky); font-variant-numeric: tabular-nums; }
+.dp-stacked-track { display: flex; width: 100%; height: 10px; }
+.dp-seg-mort { background: var(--c-sky); width: var(--bar-width, 0%); }
+.dp-seg-tax { background: var(--c-sage); width: var(--bar-width, 0%); }
+.dp-seg-ins { background: var(--c-green); width: var(--bar-width, 0%); }
+.dp-seg-pmi { background: var(--c-glow); width: var(--bar-width, 0%); }
+.hh-bar-row { display: flex; flex-direction: column; gap: 6px; }
+.hh-overlay-canvas { position: relative; padding-top: 22px; }
+.hh-marker-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed var(--c-line-hi); pointer-events: none; z-index: 2; }
+.hh-marker-tag { position: absolute; top: 0; left: 4px; font-size: 0.62rem; font-weight: 600; white-space: nowrap; color: var(--c-ink-3); }
+.tag-bottom { top: auto; bottom: -14px; }
+.hh-bar-track { width: 100%; height: 11px; }
+.hh-bar-gradient { height: 100%; background: linear-gradient(90deg, var(--c-sky), var(--c-sage)); border-radius: var(--r-pill); }
+
+.affordability-table-wrap { width: 100%; overflow-x: auto; }
+.affordability-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; text-align: left; }
+.affordability-table th { padding: 8px 8px 8px 0; font-weight: 700; letter-spacing: 0.05em; white-space: nowrap; border-bottom: 1px solid var(--c-line-hi); color: var(--c-ink-3); }
+.affordability-table td { padding: 9px 8px 9px 0; white-space: nowrap; border-bottom: 1px solid var(--c-line); color: var(--c-ink-2); }
+.affordability-table tr:last-child td { border-bottom: 0; }
+.table-cell-lead { font-weight: 600; color: var(--c-ink); }
+.table-cell-num, .cell-align-right { text-align: right; font-variant-numeric: tabular-nums; }
+.table-cell-center, .cell-align-center { text-align: center; font-variant-numeric: tabular-nums; }
+.cell-color-blue { color: var(--c-sky); font-weight: 600; }
+.cell-color-amber { color: var(--c-glow); font-weight: 600; }
+.cell-color-emerald { color: var(--c-green); font-weight: 600; }
+.cell-color-crimson { color: var(--c-red); font-weight: 600; }
+.cell-color-muted { color: var(--c-ink-3); }

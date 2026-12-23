@@ -8,34 +8,16 @@ meta_description: "Latest Puget Sound news wire covering local news, business, r
 {% set city_slug = "region" %}
 {% set active_neighborhood = "Puget Sound Region" %}
 
-<main class="layout-container layout-stack-main">
+<main class="page">
 
-  {# ==========================================================================
-     SECTION 1: CANONICAL REGIONAL HERO HEADER & EXPLORE DOCK
-     ========================================================================== #}
-  <div id="neighborhood-hero" class="portal-section-header">
-    {% set city = { "City": "Puget Sound Region" } %}
-    {% set hero_welcome_label = "King & Snohomish Counties" %}
-    {% set subpage_title = "Regional News" %}
-    {% include "components/widget/neighborhood-subpage-header.njk" %}
-  </div>
-
-  <section id="explore-neighborhood" class="portal-section-nav" aria-label="Explore {{ active_neighborhood }}">
-    <span class="text-overline text-accent-alpine section-overline-lead">
-      EXPLORE {{ active_neighborhood | upper }}
-    </span>
-    <div class="neighborhood-nav-container">
-      <nav class="neighborhood-nav-track" tabindex="0" aria-label="{{ active_neighborhood }} Subpages">
-        <a href="/region/" class="neighborhood-nav-pill is-inactive">Regional Home</a>
-        <a href="/region/events/" class="neighborhood-nav-pill is-inactive">Regional Events</a>
-        <a href="/region/emergency-safety/" class="neighborhood-nav-pill is-inactive">Emergency &amp; Safety</a>
-        <a href="/region/transit-commute/" class="neighborhood-nav-pill is-inactive">Regional Transit</a>
-        <a href="/sports/pro/" class="neighborhood-nav-pill is-inactive">Pro Sports</a>
-      </nav>
-    </div>
-  </section>
-
-  <hr class="section-divider">
+  {% set hero_title = "Puget Sound" %}
+  {% set hero_context = "King & Snohomish Counties" %}
+  {% set hero_back_href = "/" %}
+  {% set hero_back_label = "All neighborhoods" %}
+  {% set page_topic = "Regional News" %}
+  {% include "components/section/page-hero.njk" %}
+  {% set region_nav_active = "news" %}
+  {% include "components/widget/region-subnav.njk" %}
 
   {# ==========================================================================
      SECTION 2: LATEST NEWS ACROSS PUGET SOUND (Category-Filtered News Wire)
@@ -129,8 +111,8 @@ meta_description: "Latest Puget Sound news wire covering local news, business, r
   {% endfor %}
 
   {% if (matched_news | length) > 0 %}
-    <section id="regional-news" class="portal-section-news-events">
-      <h2 class="text-section-title section-title-clean">Latest News Across Puget Sound</h2>
+    <section id="regional-news" class="section">
+      <div class="section-head"><h2>Latest News Across Puget Sound</h2></div>
       {% set city_name = active_neighborhood %}
       {% set overline_text = "REGIONAL NEWS WIRE" %}
       {% set all_news_heading = "Puget Sound News" %}
