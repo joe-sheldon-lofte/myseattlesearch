@@ -1,0 +1,218 @@
+/* ==========================================================================
+   REAL ESTATE: hub, calculators, shared form + result styling (Alpine Night).
+   Scoped under .calc-page / .re-page so legacy realestate.css rules lose.
+   Structure rule: a section holds one panel or card grid; panels hold rows.
+   ========================================================================== */
+
+/* ---- Hub ------------------------------------------------------------------ */
+.re-profile { display: grid; gap: 18px; justify-items: center; text-align: center; }
+.re-avatar { width: 112px; height: 112px; border-radius: 28px; object-fit: cover; border: 2px solid var(--c-line-hi); }
+.re-profile-name { margin: 4px 0 2px; font-size: 1.9rem; font-weight: 700; letter-spacing: -0.03em; color: var(--c-ink); }
+.re-profile-sub { margin: 0; color: var(--c-ink-2); font-size: 0.92rem; }
+.re-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 460px; margin: 0; padding: 14px 0; border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); }
+.re-metrics dt { font-size: 0.64rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--c-ink-2); }
+.re-metrics dd { margin: 4px 0 0; font-size: 1.5rem; font-weight: 700; color: var(--c-ink); }
+.re-contact { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; }
+.re-contact a { color: var(--c-ink); font-weight: 600; text-decoration: none; font-size: 0.95rem; }
+.re-contact a:hover { text-decoration: underline; }
+.re-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
+
+.re-tiles { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.re-tile { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.re-tile h2, .re-tile h3 { margin: 0; font-size: 1.12rem; font-weight: 700; letter-spacing: -0.015em; color: var(--c-ink); }
+.re-tile p { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--c-ink-2); }
+.re-tile-go { margin-top: auto; padding-top: 6px; font-size: 0.85rem; font-weight: 600; color: var(--c-sky); }
+.re-tile.is-soon { opacity: 0.8; border-style: dashed; }
+.re-tile.is-soon .pill { align-self: flex-start; margin-top: auto; }
+
+.re-class { display: grid; gap: 16px; align-items: center; }
+.re-class h2 { margin: 4px 0 6px; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; color: var(--c-ink); }
+.re-class p { margin: 0; color: var(--c-ink-2); line-height: 1.55; }
+.re-class .btn { justify-self: start; }
+
+@media (min-width: 720px) {
+  .re-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .re-class { grid-template-columns: 1fr auto; gap: 24px; }
+}
+@media (min-width: 1040px) {
+  .re-profile { grid-template-columns: auto 1fr; justify-items: start; text-align: left; align-items: center; column-gap: 24px; }
+  .re-metrics { grid-column: 1 / -1; max-width: none; }
+  .re-contact, .re-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+
+/* ---- Calculator shell ----------------------------------------------------- */
+.calc-lead { width: 100%; max-width: var(--layout-max-width); margin: 0 auto; padding: 22px var(--gutter) 0; box-sizing: border-box; font-size: 1rem; line-height: 1.55; color: var(--c-ink-2); }
+.calc-page .calc-panel { display: grid; gap: 18px; }
+.calc-page .card-header-split { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.calc-page .text-widget-title, .calc-page .calc-panel h2, .calc-page .calc-tile h3 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; color: var(--c-ink); }
+.calc-page .text-body, .calc-page .text-body-secondary { color: var(--c-ink-2); font-size: 0.92rem; line-height: 1.55; margin: 0; }
+.calc-page .text-overline { font-size: 0.66rem; font-weight: 650; letter-spacing: 0.13em; text-transform: uppercase; color: var(--c-ink-2); }
+.calc-page .text-accent-alpine { color: var(--c-sky); }
+
+/* ---- Form grids ----------------------------------------------------------- */
+.calc-page .control-form-grid,
+.calc-page .calc-form-grid-3col,
+.calc-page .calc-grid { display: grid; grid-template-columns: 1fr; gap: 14px; min-width: 0; }
+.calc-page .calc-expenses-row { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.calc-page .calc-grid-spacer { display: none; }
+@media (min-width: 640px) {
+  .calc-page .control-form-grid,
+  .calc-page .calc-grid-2,
+  .calc-page .calc-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .calc-page .calc-form-grid-3col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .calc-page .calc-expenses-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) {
+  .calc-page .control-form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .calc-page .calc-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .calc-page .calc-form-grid-3col { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .calc-page .calc-grid-spacer { display: block; }
+}
+.calc-page .calc-span-full,
+.calc-page .grid-span-full,
+.calc-page .input-grid-span-full { grid-column: 1 / -1; }
+
+/* ---- Fields --------------------------------------------------------------- */
+.calc-page .calc-field-group,
+.calc-page .input-element-box { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.calc-page .calc-field-group > label,
+.calc-page .input-element-box > label,
+.calc-page .slider-header-row label {
+  font-size: 0.74rem; font-weight: 650; letter-spacing: 0.04em; color: var(--c-ink-2);
+}
+.calc-page input[type="text"], .calc-page input[type="number"], .calc-page input[type="date"], .calc-page select {
+  width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px;
+  font: inherit; font-size: 1rem; color: var(--c-ink);
+  background: var(--c-night); border: 1px solid var(--c-line-hi); border-radius: var(--r-sm);
+  color-scheme: dark; appearance: auto;
+}
+.calc-page input::placeholder { color: var(--c-ink-3); opacity: 1; }
+.calc-page input:focus-visible, .calc-page select:focus-visible { outline: 2px solid var(--c-glow); outline-offset: 1px; }
+.calc-page .calc-input-combo,
+.calc-page .down-payment-combo-group { display: flex; align-items: stretch; background: var(--c-night); border: 1px solid var(--c-line-hi); border-radius: var(--r-sm); overflow: hidden; }
+.calc-page .calc-input-combo input, .calc-page .down-payment-combo-group input { flex: 1 1 auto; min-width: 0; border: 0 !important; border-radius: 0; background: transparent !important; }
+.calc-page .calc-input-combo select, .calc-page .down-payment-combo-group select { flex: 0 0 76px; width: 76px !important; border: 0 !important; border-left: 1px solid var(--c-line-hi) !important; border-radius: 0; background: var(--c-raised) !important; }
+.calc-page .calc-split-input-row { display: grid; gap: 8px; }
+.calc-page .calc-split-input-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.calc-page .calc-tax-checkboxes, .calc-page .calc-settlement-row-wide { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; min-height: 44px; }
+.calc-page .calc-settlement-item { display: grid; grid-template-columns: 1fr 110px; gap: 10px; align-items: center; min-width: 0; flex: 1 1 240px; }
+.calc-page .calc-checkbox-label { display: inline-flex; align-items: center; gap: 8px; font-size: 0.92rem; color: var(--c-ink); cursor: pointer; }
+.calc-page input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--c-glow); }
+.calc-page .slider-header-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.calc-page .slider-value-pill { padding: 4px 10px; border-radius: var(--r-pill); background: var(--c-raised); border: 1px solid var(--c-line); font-size: 0.8rem; font-weight: 600; color: var(--c-ink); }
+.calc-page .rvb-range-slider { width: 100%; min-height: 0; padding: 0; border: 0; background: none; accent-color: var(--c-glow); }
+.calc-page .baselines-summary-strip, .calc-page .calc-baselines-strip {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 12px 0; border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line);
+  font-size: 0.84rem; color: var(--c-ink-2);
+}
+.calc-page .baselines-summary-strip strong, .calc-page .calc-baselines-strip strong { color: var(--c-ink); }
+.calc-page .calc-action-row, .calc-page .action-tray-constrained { display: flex; flex-wrap: wrap; gap: 10px; }
+.calc-page .calc-inline-error { padding: 10px 12px; border-radius: var(--r-sm); background: rgba(239, 83, 80, 0.14); border: 1px solid var(--c-red); color: var(--c-ink); font-size: 0.9rem; }
+.calc-page .calc-inline-error[hidden] { display: none; }
+
+.calc-page .calc-autocomplete-wrap { position: relative; }
+.calc-page .calc-autocomplete-list { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; margin-top: 4px; max-height: 240px; overflow-y: auto; background: var(--c-raised); border: 1px solid var(--c-line-hi); border-radius: var(--r-sm); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4); }
+.calc-page .calc-autocomplete-list[hidden] { display: none; }
+.calc-page .calc-autocomplete-item { padding: 10px 12px; font-size: 0.9rem; color: var(--c-ink); border-bottom: 1px solid var(--c-line); cursor: pointer; }
+.calc-page .calc-autocomplete-item:last-child { border-bottom: 0; }
+.calc-page .calc-autocomplete-item:hover { background: var(--c-alpine); }
+
+/* ---- Strategy deck (loan comparison) -------------------------------------- */
+.calc-page .strategy-deck { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 14px; }
+.calc-page .calc-strategy-card { padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.calc-page .calc-strategy-card > div { display: grid; gap: 14px; min-width: 0; }
+.calc-page .calc-card-title-input { min-height: 40px; font-weight: 700; font-size: 1.05rem; background: transparent; border-color: transparent; padding-left: 0; }
+.calc-page .calc-card-title-input:hover, .calc-page .calc-card-title-input:focus { background: var(--c-night); border-color: var(--c-line-hi); padding-left: 12px; }
+.calc-page .calc-strategy-card h3 { margin: 0; flex: 1; min-width: 0; }
+.calc-page .btn-delete-card { background: none; border: 0; padding: 8px; font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--c-red); cursor: pointer; }
+.calc-page .btn-delete-card:hover { text-decoration: underline; }
+.calc-page .btn-estimate-trigger { background: none; border: 0; padding: 0; font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--c-sky); cursor: pointer; text-align: left; }
+.calc-page .deck-control-tray { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (min-width: 900px) { .calc-page .strategy-deck { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---- Results -------------------------------------------------------------- */
+.calc-page .calc-results-stage { display: none; }
+.calc-page .calc-results-stage.is-visible { display: block; }
+.calc-page .calc-results-stage > .feature,
+.calc-page .calc-results-stage > .calc-grid,
+.calc-page .calc-results-stage > .calc-share-card,
+.calc-page .calc-results-stage > .calc-tile,
+.calc-page .calc-results-stage > .table-scroll-container,
+.calc-page .calc-results-stage > .compliance-disclaimer-text { margin-top: 14px; }
+.calc-page .calc-results-stage > :first-child { margin-top: 0; }
+.calc-page .calc-summary-card { text-align: left; display: grid; gap: 8px; margin-bottom: 0; padding: 20px; }
+.calc-page .calc-summary-card .text-widget-title, .calc-page .calc-summary-card h2 { color: var(--c-ink); }
+.calc-page .calc-stat-hero { font-size: clamp(2.2rem, 9vw, 3.4rem); font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; color: var(--c-ink); font-variant-numeric: tabular-nums; }
+.calc-page .calc-stat-hero.advantage-waiting { color: var(--c-green); }
+.calc-page .calc-prose-lead { font-size: 0.95rem; line-height: 1.55; color: var(--c-ink); }
+.calc-page .calc-tile { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.calc-page .calc-stat-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px 0; border-top: 1px solid var(--c-line); border-bottom: 1px solid var(--c-line); }
+.calc-page .calc-stat-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.calc-page .calc-stat-label { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-ink-2); }
+.calc-page .calc-stat-val { font-size: 1.25rem; font-weight: 700; color: var(--c-ink); font-variant-numeric: tabular-nums; }
+
+/* ---- Tables --------------------------------------------------------------- */
+.calc-page .table-scroll-container { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0; border: 1px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-night); }
+.calc-page .timeline-data-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.88rem; }
+.calc-page .timeline-data-table th { position: sticky; top: 0; background: var(--c-raised); color: var(--c-ink-2); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 12px 14px; border-bottom: 1px solid var(--c-line-hi); white-space: nowrap; }
+.calc-page .timeline-data-table td { padding: 12px 14px; color: var(--c-ink); font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--c-line); white-space: nowrap; }
+.calc-page .timeline-data-table tr:last-child td { border-bottom: 0; }
+.calc-page .cell-year-header { font-weight: 700; color: var(--c-ink); }
+.calc-page .cell-year-sub { display: block; font-size: 0.74rem; font-weight: 500; color: var(--c-ink-2); }
+.calc-page .cell-wealth-positive, .calc-page .table-cell-credit { color: var(--c-green); font-weight: 600; }
+.calc-page .cell-cost-negative, .calc-page .table-cell-cost { color: var(--c-red) !important; font-weight: 600; }
+.calc-page .table-cell-align-right { text-align: right; }
+.calc-page .cell-cash-highlight, .calc-page .cell-payment-large { font-weight: 700; color: var(--c-glow); }
+.calc-page .table-row-heading td { background: var(--c-raised); font-weight: 700; color: var(--c-ink); }
+.calc-page .table-row-total td { font-weight: 700; border-top: 1px solid var(--c-line-hi); color: var(--c-ink); }
+.calc-page .calc-table-subnote { display: block; font-size: 0.76rem; font-weight: 500; color: var(--c-ink-2); white-space: normal; }
+.calc-page .phase-header-row td { background: var(--c-alpine); color: var(--c-ink); font-weight: 700; letter-spacing: 0.04em; }
+.calc-page .narrative-row td { white-space: normal; background: rgba(255, 255, 255, 0.03); }
+.calc-page .timeline-narrative-text { display: block; position: sticky; left: 14px; width: min(70ch, calc(100vw - 96px)); white-space: normal; font-size: 0.84rem; line-height: 1.5; color: var(--c-ink-2); }
+.calc-page .milestone-tag-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: var(--r-pill); font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; background: var(--c-raised); border: 1px solid var(--c-line-hi); color: var(--c-ink); }
+.calc-page .badge-cycle { border-color: var(--c-sky); color: var(--c-sky); }
+.calc-page .badge-flat { border-color: var(--c-sage); color: var(--c-sage); }
+
+/* ---- Share card (QR) ------------------------------------------------------ */
+.calc-page .calc-share-card { display: grid; gap: 16px; align-items: center; }
+.calc-page .calc-qr-frame { justify-self: start; padding: 10px; background: #fff; border-radius: var(--r-sm); line-height: 0; }
+.calc-page .calc-qr-code { display: block; width: 100px; height: 100px; }
+.calc-page .calc-share-info { display: grid; gap: 8px; min-width: 0; }
+.calc-page .calc-share-info h3 { margin: 0; font-size: 1.1rem; color: var(--c-ink); }
+@media (min-width: 640px) { .calc-page .calc-share-card { grid-template-columns: auto 1fr; gap: 22px; } }
+
+/* ---- Partner row + notice (flat, inside a panel or results stage) --------- */
+.calc-partner { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; padding-top: 18px; border-top: 1px solid var(--c-line); }
+.calc-partner-avatar { width: 64px; height: 64px; border-radius: 18px; object-fit: cover; border: 1px solid var(--c-line-hi); }
+.calc-partner-body { display: grid; gap: 4px; min-width: 0; }
+.calc-partner-name { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--c-ink); }
+.calc-partner-links { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.calc-partner-links a { font-size: 0.86rem; color: var(--c-sky); text-decoration: none; overflow-wrap: anywhere; }
+.calc-partner-links a:hover { text-decoration: underline; }
+.calc-partner-cta { grid-column: 1 / -1; justify-self: start; }
+@media (min-width: 720px) { .calc-partner { grid-template-columns: auto 1fr auto; } .calc-partner-cta { grid-column: auto; } }
+.calc-page .compliance-disclaimer-text { font-size: 0.76rem; line-height: 1.55; color: var(--c-ink-3); }
+
+/* ---- Print (rent vs. buy report) ------------------------------------------ */
+.calc-page .print-only-header { display: none; }
+@media print {
+  .calc-page .print-only-header { display: block; }
+  .calc-page .calc-lead, .calc-page #explore-realestate, .calc-page #neighborhood-hero { display: none; }
+  .calc-page, .calc-page * { color: #111 !important; background: transparent !important; box-shadow: none !important; }
+}
+
+/* Buttons: keep the glow primary against legacy blue rules */
+.calc-page .btn-primary, .re-page .btn-primary { background: var(--c-glow); color: var(--c-glow-ink) !important; border: 0; }
+.calc-page .btn-secondary, .re-page .btn-secondary { color: var(--c-ink) !important; }
+
+/* Legacy-rule overrides: left-aligned text, dark inputs inside any field group */
+.calc-page { text-align: left; }
+.calc-page .calc-field-group input:not([type="checkbox"]):not([type="range"]),
+.calc-page .calc-field-group select,
+.calc-page .input-element-box input:not([type="range"]),
+.calc-page .input-element-box select {
+  background: var(--c-night); color: var(--c-ink); border: 1px solid var(--c-line-hi); border-radius: var(--r-sm);
+}
+.calc-page .calc-card-title-input:not(:hover):not(:focus) { background: transparent; border-color: transparent; }
+.calc-page .calc-split-input-row input { background: var(--c-night); border: 1px solid var(--c-line-hi); border-radius: var(--r-sm); color: var(--c-ink); }
+.calc-page .deck-control-tray .btn, .calc-page .calc-action-row .btn, .calc-page .action-tray-constrained .btn { width: auto; flex: 0 0 auto; }

@@ -5,60 +5,91 @@ meta_description: "Greater Seattle real estate insights, hyper-local market stat
 permalink: /realestate/index.html
 ---
 
-<main class="layout-container layout-stack-main">
+<main class="page re-page">
 
-  {# Section 1.0: Profile #}
-  <section id="agent-profile" class="section-profile">
-    <div class="profile-avatar-wrapper">
-      <img src="https://assets.myseattlesearch.com/repomove/joe.webp" alt="Joe Sheldon" width="150" height="150" class="avatar-squircle">
-    </div>
+  {% set hero_title = stats.short_name %}
+  {% set hero_context = "Redfin Senior Agent" %}
+  {% set hero_back_href = "/" %}
+  {% set hero_back_label = "All neighborhoods" %}
+  {% set page_topic = "Real estate" %}
+  {% include "components/section/page-hero.njk" %}
+  {% set re_nav_active = "overview" %}
+  {% include "components/widget/realestate-subnav.njk" %}
 
-    <div class="text-overline">Redfin Senior Agent</div>
-    <h1 class="text-display display-tight">{{ stats.short_name }}</h1>
-    <p class="text-body-secondary">Serving North King &amp; South Snohomish Counties, WA</p>
-
-    <div class="profile-metrics-grid">
-      <div class="metric-block">
-        <div class="text-metric-cozy text-primary-charcoal tabular-nums">{{ stats['Closed Sales'] }}</div>
-        <div class="text-overline">TRANSACTIONS</div>
+  {# Profile #}
+  <section id="agent-profile" class="section" aria-label="About Joe">
+    <div class="feature pad-lg re-profile">
+      <img src="https://assets.myseattlesearch.com/repomove/joe.webp" alt="Joe Sheldon" width="112" height="112" class="re-avatar">
+      <div class="re-profile-body">
+        <span class="overline">Redfin Senior Agent</span>
+        <h2 class="re-profile-name">{{ stats.short_name }}</h2>
+        <p class="re-profile-sub">Serving North King &amp; South Snohomish Counties, WA</p>
       </div>
-      <div class="metric-block">
-        <div class="text-metric-cozy text-primary-charcoal tabular-nums">${{ (stats['Total Sales Volume'] / 1000000) | round(0, "floor") }}M</div>
-        <div class="text-overline">VOLUME</div>
-      </div>
-      <div class="metric-block">
-        <div class="text-metric-cozy text-primary-charcoal tabular-nums">{{ stats['Average Rating'] }}</div>
-        <div class="text-overline">AVG RATING</div>
-      </div>
-    </div>
 
-    <div class="profile-contact-links">
-      <a href="tel:{{ stats.universal_contact_phone }}" class="profile-contact-link">(206) 657-7493</a>
-      <a href="mailto:joe.sheldon@redfin.com" class="profile-contact-link">joe.sheldon@redfin.com</a>
-    </div>
+      <dl class="re-metrics">
+        <div><dt>Transactions</dt><dd class="tabular-nums">{{ stats['Closed Sales'] }}</dd></div>
+        <div><dt>Volume</dt><dd class="tabular-nums">${{ (stats['Total Sales Volume'] / 1000000) | round(0, "floor") }}M</dd></div>
+        <div><dt>Avg rating</dt><dd class="tabular-nums">{{ stats['Average Rating'] }}</dd></div>
+      </dl>
 
-    <div class="drawer-actions-stack action-tray-constrained">
-      <a href="/contact.vcf" class="btn btn-secondary">Save My Contact Info</a>
-      <a href="https://www.redfin.com/real-estate-agents/joe-sheldon?loyalty=true" class="btn btn-primary" target="_blank" rel="noopener noreferrer">View My Redfin Profile</a>
-      <a href="/sales/" class="btn btn-secondary">Listings &amp; Sales</a>
+      <div class="re-contact">
+        <a href="tel:{{ stats.universal_contact_phone }}">(206) 657-7493</a>
+        <a href="mailto:joe.sheldon@redfin.com">joe.sheldon@redfin.com</a>
+      </div>
+
+      <div class="re-actions">
+        <a href="https://www.redfin.com/real-estate-agents/joe-sheldon?loyalty=true" class="btn btn-primary" target="_blank" rel="noopener noreferrer">View my Redfin profile</a>
+        <a href="/contact.vcf" class="btn btn-secondary">Save my contact info</a>
+        <a href="/sales/" class="btn btn-secondary">Listings &amp; sales</a>
+      </div>
     </div>
   </section>
 
-  <hr class="section-divider">
-
-  {# Section 2.0: Educational Resource #}
-  <section id="educational-resources" class="section-widget">
-    {% set resource_title = "Free Home Buying Classes" %}
-    {% set resource_content = "Join us to learn everything you need to know about navigating the current real estate market." %}
-    {% set resource_button_text = "View Upcoming Classes & Register" %}
-    {% set resource_button_url = "/events/" %}
-    {% include "components/widget/resource-card.njk" %}
+  {# Tools #}
+  <section id="re-tools" class="section" aria-label="Real estate tools">
+    <div class="section-head"><h2>Tools &amp; guides</h2></div>
+    <div class="re-tiles">
+      <a href="/realestate/calculators/" class="surface pad re-tile">
+        <span class="overline">Decide with numbers</span>
+        <h3>Calculators</h3>
+        <p>Net proceeds, rent vs. buy, loan comparison and the cost of waiting.</p>
+        <span class="re-tile-go">Open calculators &rarr;</span>
+      </a>
+      <div class="surface pad re-tile is-soon" aria-disabled="true">
+        <span class="overline">Coming soon</span>
+        <h3>Property Viewer</h3>
+        <p>Look up any parcel: valuation, tax history and lot details on one map.</p>
+        <span class="pill">In the works</span>
+      </div>
+      <a href="/realestate/resources/" class="surface pad re-tile">
+        <span class="overline">Buyers &amp; sellers</span>
+        <h3>Resources</h3>
+        <p>Checklists, hazard guides and local know-how in one place.</p>
+        <span class="re-tile-go">Browse resources &rarr;</span>
+      </a>
+      <a href="/quizzes/" class="surface pad re-tile">
+        <span class="overline">Find your fit</span>
+        <h3>Quizzes</h3>
+        <p>A few quick questions to point you toward the right next step.</p>
+        <span class="re-tile-go">Take a quiz &rarr;</span>
+      </a>
+    </div>
   </section>
 
-  <hr class="section-divider">
+  {# Classes #}
+  <section id="educational-resources" class="section" aria-label="Free home buying classes">
+    <div class="surface pad-lg re-class">
+      <div>
+        <span class="overline">Free</span>
+        <h2>Free Home Buying Classes</h2>
+        <p>Join us to learn everything you need to know about navigating the current real estate market.</p>
+      </div>
+      <a href="/events/" class="btn btn-primary">View upcoming classes &amp; register</a>
+    </div>
+  </section>
 
-  {# Section 3.0: Video Player #}
-  <section id="featured-video" class="section-widget">
+  {# Video #}
+  <section id="featured-video" class="section" aria-label="Featured video">
     {% set video_title = "Won't you be my neighbor?" %}
     {% set video_id = "e3o5FIXoK84" %}
     {% set video_poster = "https://assets.myseattlesearch.com/repomove/youtubeneighborthumbnail.webp" %}
@@ -66,15 +97,12 @@ permalink: /realestate/index.html
     {% include "components/widget/video-player.njk" %}
   </section>
 
-  <hr class="section-divider">
-
-  {# Section 4.0: Client Reviews #}
-  <section id="client-reviews" class="section-widget">
+  {# Reviews #}
+  <section id="client-reviews" class="section" aria-label="Client reviews">
     {% include "components/widget/reviews.njk" %}
   </section>
 
 </main>
 
-{# Modular script execution #}
 <script type="module" src="/assets/js/youtube-lite.js"></script>
 <script type="module" src="/assets/js/local-reviews.js"></script>

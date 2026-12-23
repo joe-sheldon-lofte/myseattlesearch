@@ -10,19 +10,21 @@ permalink: /realestate/calculators/loancomparison/index.html
 {% set schema_app_id = "https://myseattlesearch.com/realestate/calculators/loancomparison/#calculator" %}
 {% include "components/schema/webapplication.njk" ignore missing %}
 
-<main class="layout-container layout-stack-main">
+<main class="page calc-page">
 
-  <header class="surface-bento page-hero-bento">
-    <h1 class="text-page-title">Financing Strategy Matrix</h1>
-    <p class="text-body page-hero-lead">
-      Configure and evaluate multiple customized mortgage scenarios side-by-side.
-    </p>
-  </header>
+  {% set hero_title = "Loan Comparison" %}
+  {% set hero_context = "Financing matrix" %}
+  {% set hero_back_href = "/realestate/calculators/" %}
+  {% set hero_back_label = "Calculators" %}
+  {% set page_topic = "Calculator" %}
+  {% include "components/section/page-hero.njk" %}
+  {% set re_nav_active = "calculators" %}
+  {% include "components/widget/realestate-subnav.njk" %}
 
-  <hr class="section-divider">
+  <p class="calc-lead">Configure and evaluate multiple customized mortgage scenarios side-by-side.</p>
 
   {# Section 1.0: Strategy Deck Workspace #}
-  <section id="strategy-deck-section" data-nav-title="Strategy Profiles" class="content-section-centered">
+  <section id="strategy-deck-section" data-nav-title="Strategy Profiles" class="section calc-deck">
     <div id="strategyDeckError" class="calc-inline-error" role="alert" hidden></div>
     <div class="strategy-deck" id="strategyDeckContainer"></div>
 
@@ -33,7 +35,8 @@ permalink: /realestate/calculators/loancomparison/index.html
   </section>
 
   {# Section 2.0: Comparison Matrix Output #}
-  <section id="resultsCardWrapper" class="surface-bento calc-results-stage" data-nav-title="Comparison Matrix">
+  <section id="resultsCardWrapper" class="section calc-results-stage" data-nav-title="Comparison Matrix">
+    <div class="surface pad calc-panel">
     <div class="card-header-split">
       <h2 class="text-widget-title">Side-by-Side Comparison Matrix</h2>
     </div>
@@ -56,37 +59,11 @@ permalink: /realestate/calculators/loancomparison/index.html
       </table>
     </div>
 
-    <hr class="section-divider">
-
-    {# Modular Single-Card Loan Officer Referral Block #}
-    <article class="surface-bento profile-single-card">
-      <div class="profile-avatar-wrapper">
-        <img src="https://assets.myseattlesearch.com/repomove/carly.webp" alt="Carly Ozuna" width="150" height="150" class="avatar-squircle" loading="lazy">
-      </div>
-
-      <div class="text-overline people-role-tag">Preferred Lending Partner &bull; Rocket Mortgage</div>
-      <h3 class="profile-name-heading">Carly Ozuna</h3>
-
-      <div class="people-contact-meta">
-        <a href="tel:4252184630" class="people-contact-link" aria-label="Call Carly Ozuna">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-          <span class="tabular-nums">(425) 218-4630</span>
-        </a>
-        <a href="mailto:carlyozuna@rocketmortgage.com" class="people-contact-link" aria-label="Email Carly Ozuna">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-          <span>carlyozuna@rocketmortgage.com</span>
-        </a>
-      </div>
-
-      <div class="action-tray-constrained profile-cta-wrapper">
-        <a href="https://rkt.me/carlyozuna#rf_aid=4621" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
-          <span>Apply Securely with Carly &rarr;</span>
-        </a>
-      </div>
-    </article>
+    {% include "components/widget/calc-partner.njk" %}
 
     <div class="compliance-disclaimer-text">
       Information Notice: All calculations, interest rates, down payments, and estimated closing costs shown on this table are for example purposes only. Loan rules and escrow fees can change over time. This comparison does not count as a formal commitment to lend or an official loan estimate. Final loan pricing and locked structures can only be provided by a licensed mortgage professional.
+    </div>
     </div>
   </section>
 
@@ -160,7 +137,7 @@ permalink: /realestate/calculators/loancomparison/index.html
     const id = uniqueCardIndex;
     const deckContainer = document.getElementById('strategyDeckContainer');
     const cardEl = document.createElement('article');
-    cardEl.className = 'surface-bento calc-strategy-card';
+    cardEl.className = 'surface calc-strategy-card';
     cardEl.id = `strategy_card_${id}`;
     const cardLabel = label || `Strategy Profile ${id}`;
     const matchedRate = rate || coreProgramRateRegistry[type] || 6.50;
@@ -171,7 +148,7 @@ permalink: /realestate/calculators/loancomparison/index.html
           <h3><input type="text" class="input-profile-name calc-card-title-input" value="${cardLabel}" aria-label="Strategy Profile Name"></h3>
           <button type="button" class="btn-delete-card" onclick="deleteStrategyCardNode(${id})">Delete</button>
         </div>
-        <div class="section-grid-static grid-cols-2">
+        <div class="calc-grid calc-grid-2">
           <div class="calc-field-group">
             <label for="type_${id}">Loan Program</label>
             <select class="input-loan-type" id="type_${id}" onchange="handleProgramTypeRateShift(${id}, this.value)">
