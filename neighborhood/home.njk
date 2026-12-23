@@ -40,7 +40,9 @@ eleventyComputed:
       </g>
     </svg>
     <div class="hero-inner">
-      <div class="hero-eyebrow">{{ city.County }} County &middot; Welcome to</div>
+      {% set _lc = (city.County or '') | lower %}
+      {% set county_label = 'King & Snohomish' if ('king' in _lc and 'snohomish' in _lc) else (city.County | replace(' County', '')) %}
+      <div class="hero-eyebrow">{{ county_label }} County &middot; Welcome to</div>
       <h1 class="hero-title hero-title-xl">{{ active_neighborhood }}</h1>
     </div>
     {% include "components/graphic/hero-landscape.njk" %}
@@ -284,7 +286,7 @@ eleventyComputed:
     {% endfor %}
   {% endif %}
 
-  {% set county_tag = "county-" ~ (city.County | lower | replace(' ', '-')) %}
+  {% set county_lc = (city.County or '') | lower %}
   {% set city_tag = "city-" ~ city_slug %}
   {% set events_source = public_events_feed if public_events_feed else public_events %}
   {% set filtered_events = [] %}
@@ -292,7 +294,7 @@ eleventyComputed:
     {% for ev in events_source %}
       {% set ev_tags = (ev.tags | join(' ') | lower) if ev.tags else '' %}
       {% set ev_city = (ev.city | lower) if ev.city else '' %}
-      {% if (ev_city == city_slug) or (ev_city == (city.City | lower)) or (city_tag in ev_tags) or (county_tag in ev_tags) %}
+      {% if (ev_city == city_slug) or (ev_city == (city.City | lower)) or (city_tag in ev_tags) or (('county-king' in ev_tags) and ('king' in county_lc)) or (('county-snohomish' in ev_tags) and ('snohomish' in county_lc)) %}
         {% set filtered_events = (filtered_events.push(ev), filtered_events) %}
       {% endif %}
     {% endfor %}
@@ -381,7 +383,7 @@ eleventyComputed:
         <a class="link-row" href="{{ city['Crisis URL'] }}" target="_blank" rel="noopener noreferrer"><h3 class="row-title">Crisis &amp; behavioral health resources</h3><span class="row-chev" aria-hidden="true">&#8599;</span></a>
       {% endif %}
       {% if city['County Website'] %}
-        <a class="link-row" href="{{ city['County Website'] }}" target="_blank" rel="noopener noreferrer"><h3 class="row-title">{{ city.County }} County</h3><span class="row-chev" aria-hidden="true">&#8599;</span></a>
+        <a class="link-row" href="{{ city['County Website'] }}" target="_blank" rel="noopener noreferrer"><h3 class="row-title">{{ county_label }} County</h3><span class="row-chev" aria-hidden="true">&#8599;</span></a>
       {% endif %}
     </div>
   </section>

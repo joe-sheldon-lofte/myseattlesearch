@@ -6,7 +6,9 @@
          hero_title, hero_context, hero_back_href, hero_back_label (all optional overrides)
 #}
 {% set _title = hero_title or city.City %}
-{% set _context = hero_context or ((city.County ~ ' County') if city.County else '') %}
+{% set _lc = ((city.County or '') | lower) if city else '' %}
+{% set _county = 'King & Snohomish' if ('king' in _lc and 'snohomish' in _lc) else ((city.County | replace(' County', '')) if (city and city.County) else '') %}
+{% set _context = hero_context or ((_county ~ ' County') if _county else '') %}
 {% set _back_href = hero_back_href or ('/neighborhood/' ~ (city.City | slugify) ~ '/') %}
 {% set _back_label = hero_back_label or city.City %}
 <header id="neighborhood-hero" class="hero hero-compact" aria-label="{{ _title }} {{ page_topic }}">

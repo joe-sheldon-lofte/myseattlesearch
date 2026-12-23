@@ -6,14 +6,21 @@ permalink: "index.html"
 ---
 {% set king_neighborhoods = [] %}
 {% set snohomish_neighborhoods = [] %}
+{% set search_index = [] %}
 {% if city_data %}
   {% for n in city_data %}
     {% set n_county = (n.County or '') | lower | trim %}
-    {% if n_county == 'king' %}
+    {# Cities in both counties (Bothell) list under each #}
+    {% if 'king' in n_county %}
       {% set king_neighborhoods = (king_neighborhoods.push(n), king_neighborhoods) %}
-    {% elif n_county == 'snohomish' %}
+    {% endif %}
+    {% if 'snohomish' in n_county %}
       {% set snohomish_neighborhoods = (snohomish_neighborhoods.push(n), snohomish_neighborhoods) %}
     {% endif %}
+    {% set n_slug = n.City | slugify %}
+    {% set n_temp = city_weather[n_slug].current.temp_f if (city_weather and city_weather[n_slug] and city_weather[n_slug].current) else null %}
+    {% set n_label = 'King & Snohomish' if ('king' in n_county and 'snohomish' in n_county) else ((n.County | replace(' County', '')) if n.County else 'Puget Sound') %}
+    {% set search_index = (search_index.push({ n: n.City, s: n_slug, c: n_label, t: (n_temp | round if n_temp is not none else null) }), search_index) %}
   {% endfor %}
 {% endif %}
 
@@ -39,10 +46,15 @@ permalink: "index.html"
       <div class="hero-eyebrow">Puget Sound &middot; {{ city_data | length }} neighborhoods</div>
       <h1 class="hero-title">Your neighborhood, live.</h1>
       <p class="hero-lede">Weather, transit, alerts, schools and local news for every city from Seattle to Snohomish.</p>
-      <button type="button" class="find" onclick="openSearchModal()">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <span>Find your neighborhood</span>
-      </button>
+      <div class="city-search" id="city-search" role="search">
+        <label class="city-search-label" for="city-search-input">Find your neighborhood</label>
+        <div class="city-search-field">
+          <span class="city-search-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+          <input id="city-search-input" class="city-search-input" type="text" role="combobox" aria-expanded="false" aria-controls="city-search-list" aria-autocomplete="list" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Find your neighborhood">
+          <button type="button" class="city-search-clear" aria-label="Clear" hidden>&times;</button>
+        </div>
+        <ul id="city-search-list" class="city-search-list" role="listbox" aria-label="Neighborhoods" hidden></ul>
+      </div>
       <div class="county-links">
         <a class="chip" href="#king-county">King County</a>
         <a class="chip" href="#snohomish-county">Snohomish County</a>
@@ -121,6 +133,15 @@ permalink: "index.html"
     </div>
   </section>
 
+  <section id="labs" class="section" aria-label="Labs">
+    <a class="surface feature keystone" href="https://lab.myseattlesearch.com" target="_blank" rel="noopener">
+      <div class="overline">Labs &middot; Experimental</div>
+      <h2 class="keystone-title">Try what&rsquo;s next.</h2>
+      <p class="keystone-copy">Experimental calculators and resources, built fast and open to try before they graduate to the main site.</p>
+      <div class="keystone-actions"><span class="btn-glow">Open Labs &#8599;</span></div>
+    </a>
+  </section>
+
   <section id="around-the-sound" class="section" aria-label="Around the Sound">
     <div class="section-head">
       <h2>Around the Sound</h2>
@@ -143,13 +164,16 @@ permalink: "index.html"
     <p class="section-link-row"><a class="section-link" href="/region/events/">Regional events &rarr;</a></p>
   </section>
 
-  <section id="coming-soon" class="section" aria-label="Coming soon">
-    <div class="section-head"><h2>Coming soon</h2></div>
+  <section id="more" class="section" aria-label="More from The Neighborhood">
+    <div class="section-head"><h2>More to explore</h2></div>
     <div class="rail rail-grid">
-      <div class="surface tool"><div class="tool-ic" aria-hidden="true">&#9917;</div><h3 class="tool-title">Sports</h3><p class="tool-copy">Scores and schedules for Washington teams.</p></div>
-      <div class="surface tool"><div class="tool-ic" aria-hidden="true">&#127916;</div><h3 class="tool-title">Entertainment</h3><p class="tool-copy">Streaming, movies and TV guide.</p></div>
-      <div class="surface tool"><div class="tool-ic" aria-hidden="true">&#9992;</div><h3 class="tool-title">Travel</h3><p class="tool-copy">Curated trips from the San Juans to Sydney.</p></div>
+      <a class="surface tool" href="/sports/"><div class="tool-ic" aria-hidden="true">&#9917;</div><h3 class="tool-title">Sports</h3><p class="tool-copy">Live scores and schedules for Washington teams.</p></a>
+      <div class="surface tool"><div class="tool-ic" aria-hidden="true">&#127916;</div><h3 class="tool-title">Entertainment</h3><p class="tool-copy">Streaming, movies and TV guide. Coming soon.</p></div>
+      <div class="surface tool"><div class="tool-ic" aria-hidden="true">&#9992;</div><h3 class="tool-title">Travel</h3><p class="tool-copy">Curated trips from the San Juans to Sydney. Coming soon.</p></div>
     </div>
   </section>
 
 </main>
+
+<script type="application/json" id="city-search-data">{{ search_index | dump | safe }}</script>
+<script src="/assets/js/city-search.js" defer></script>
