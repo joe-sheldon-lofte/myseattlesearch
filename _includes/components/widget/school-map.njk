@@ -1,0 +1,24 @@
+{#
+  COMPONENT: School map (widget.school.map)
+  PURPOSE: Campus pins and district boundaries from /data/ospi_school_data.json and
+           /data/school_boundaries.json, fetched in the browser by assets/js/school-map.js.
+  INPUT: school_map_title (String), school_map_overline (String),
+         school_map_district_code (String, optional: show one district; omit for all)
+#}
+<section class="surface pad school-map-card" aria-label="{{ school_map_title }}">
+  <header class="school-map-head">
+    <span class="overline">{{ school_map_overline }}</span>
+    <h3 class="school-map-title">{{ school_map_title }}</h3>
+  </header>
+  <div class="school-map" id="school-map-canvas" data-district-code="{{ school_map_district_code or '' }}">
+    <p class="school-map-note">Loading map&hellip;</p>
+  </div>
+  <p class="school-map-legend">
+    <span><i class="sch-dot is-excellent"></i>75+</span>
+    <span><i class="sch-dot is-proficient"></i>55&ndash;75</span>
+    <span><i class="sch-dot is-moderate"></i>40&ndash;55</span>
+    <span><i class="sch-dot is-attention"></i>Under 40</span>
+    <span class="school-map-legend-note">Academic index (PSAI)</span>
+  </p>
+</section>
+<script src="/assets/js/school-map.js" defer></script>

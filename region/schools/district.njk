@@ -17,26 +17,11 @@ eleventyComputed:
 {% set district_slug = district.district_name | slugify %}
 {% set all_schools = ospi_school_data.schools if (ospi_school_data and ospi_school_data.schools) else [] %}
 
-{# This district's campuses, plus the map payload built from the same loop #}
+{# This district's campuses #}
 {% set d_schools = [] %}
-{% set map_features = [] %}
-{% set lat_sum = 0 %}
-{% set lon_sum = 0 %}
-{% set geo_count = 0 %}
 {% for s in all_schools %}
   {% if s.district_code == district.district_code %}
     {% set _ = d_schools.push(s) %}
-    {% if s.latitude is not none and s.longitude is not none %}
-      {% set lat_sum = lat_sum + (s.latitude | float) %}
-      {% set lon_sum = lon_sum + (s.longitude | float) %}
-      {% set geo_count = geo_count + 1 %}
-      {% set _ = map_features.push({
-        "name": s.school_name, "code": s.school_code, "district": s.district_name,
-        "lat": s.latitude, "lon": s.longitude, "address": s.address, "city": s.city, "zip": s.zip,
-        "type": s.school_type, "psai": s.psai_score,
-        "url": "/region/schools/" ~ district_slug ~ "/#school-" ~ (s.school_name | slugify)
-      }) %}
-    {% endif %}
   {% endif %}
 {% endfor %}
 
@@ -149,19 +134,12 @@ eleventyComputed:
     <p class="feed-empty" id="sch-empty" hidden>No campuses match that search.</p>
   </section>
 
-  {# ---- Map --------------------------------------------------------------- #}
-  {% set single_boundary = school_boundaries.district_boundaries[district.district_code] if (school_boundaries and school_boundaries.district_boundaries) else null %}
-  {% set map_boundaries = [single_boundary] if single_boundary else [] %}
+  {# ---- Map: pins and boundary load in the browser from /data ---------------- #}
   <section id="district-map" class="section" aria-label="{{ district.district_name }} map">
-    {% set map_lat = ((lat_sum / geo_count) | round(4)) if geo_count > 0 else 47.6062 %}
-    {% set map_lon = ((lon_sum / geo_count) | round(4)) if geo_count > 0 else -122.3321 %}
-    {% set map_zoom = 12 %}
-    {% set map_layer = "schools" %}
-    {% set map_title = district.district_name ~ " Campuses & Service Boundary" %}
-    {% set map_overline = "DISTRICT MAP" %}
-    {% set map_aspect_class = "map-aspect-widescreen" %}
-    {% set map_accent_color = "var(--c-sky)" %}
-    {% include "components/widget/map-custom.njk" %}
+    {% set school_map_title = district.district_name ~ " campuses and service boundary" %}
+    {% set school_map_overline = "DISTRICT MAP" %}
+    {% set school_map_district_code = district.district_code %}
+    {% include "components/widget/school-map.njk" %}
   </section>
 
   <script>
