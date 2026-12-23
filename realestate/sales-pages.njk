@@ -36,8 +36,18 @@ eleventyComputed:
   {% endfor %}
 {% endif %}
 
-<main class="layout-container layout-stack-main">
-  <div class="section-widget">
+<main class="page res-page calc-page">
+
+  {% set hero_title = addr %}
+  {% set hero_context = "" %}
+  {% set hero_back_href = "/realestate/sales/" %}
+  {% set hero_back_label = "Sales" %}
+  {% set page_topic = Listing %}
+  {% include "components/section/page-hero.njk" %}
+  {% set re_nav_active = "sales" %}
+  {% include "components/widget/realestate-subnav.njk" %}
+
+  <div class="section">
 
     {% if viewport_images.length > 0 %}
       {% set viewport_box_id = "listing-gallery-" + (mls | slugify) %}
@@ -45,25 +55,22 @@ eleventyComputed:
       {% include "components/widget/image-viewport-box.njk" %}
     {% endif %}
 
-    <header class="portal-section-header">
-      <h1 class="text-page-title">{{ addr }}</h1>
-      <p class="text-body-secondary">{{ listing.City or listing.city }}, {{ listing.State or "WA" }} {{ listing['Zip Code'] }}</p>
-    </header>
+    <p class="calc-lead">{{ listing.City or listing.city }}, {{ listing.State or "WA" }} {{ listing['Zip Code'] }}</p>
 
-    <div class="section-grid-static grid-cols-4">
-      <div class="stat-card">
+    <div class="res-grid sales-stats">
+      <div class="surface pad stat">
         <span class="stat-value">{{ listing.Bedrooms if listing.Bedrooms else (listing.beds if listing.beds else "0") }}</span>
         <span class="stat-label">Beds</span>
       </div>
-      <div class="stat-card">
+      <div class="surface pad stat">
         <span class="stat-value">{{ listing.Bathrooms if listing.Bathrooms else (listing.baths if listing.baths else "0") }}</span>
         <span class="stat-label">Baths</span>
       </div>
-      <div class="stat-card">
+      <div class="surface pad stat">
         <span class="stat-value">{{ (listing['Square Footage'] * 1).toLocaleString('en-US') if listing['Square Footage'] else (listing.sqft.toLocaleString() if listing.sqft else "0") }}</span>
         <span class="stat-label">Sq. Ft.</span>
       </div>
-      <div class="stat-card">
+      <div class="surface pad stat">
         <span class="stat-value">{{ listing['Year Built'] if listing['Year Built'] else "N/A" }}</span>
         <span class="stat-label">Built</span>
       </div>
@@ -73,9 +80,9 @@ eleventyComputed:
       <a href="{{ listing['Redfin Link'] if listing['Redfin Link'] else 'https://www.redfin.com' }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">View Property on Redfin &rarr;</a>
     </div>
 
-    <section class="section-widget">
+    <section class="section">
       <h2 class="text-section-title">Timeline</h2>
-      <div class="surface-bento">
+      <div class="surface pad sales-list">
         <div class="calc-breakdown-row row-gross">
           <span class="calc-stat-label">Original List Price</span>
           <strong class="calc-line-value value-gross">${{ (listing['Original Price'] * 1).toLocaleString('en-US') if listing['Original Price'] else ((listing['Listing Price'] * 1).toLocaleString('en-US') if listing['Listing Price'] else (listing.price if listing.price else "Pending")) }}</strong>
@@ -111,10 +118,10 @@ eleventyComputed:
     </section>
 
     {% if ((listing.Downloads or listing.downloads or "") | trim | lower == "yes") and available_docs.length > 0 %}
-      <section class="section-widget">
-        <div class="surface-bento calc-strategy-card">
-          <div class="affordability-panels-stack">
-            <div class="portal-identity-stack">
+      <section class="section">
+        <div class="surface pad calc-panel">
+          <div class="res-card">
+            <div class="sales-identity">
               <span class="text-overline text-accent-alpine">Property Disclosures &amp; Reports</span>
               <h2 class="text-widget-title">Secure Listing Documents</h2>
               <p class="text-body-secondary">Access available documents for this home.</p>
@@ -124,7 +131,7 @@ eleventyComputed:
               <button type="button" id="triggerDocsBtn" class="btn btn-primary">Unlock Files &rarr;</button>
             </div>
 
-            <form id="docsForm" class="affordability-panels-stack" hidden>
+            <form id="docsForm" class="res-card" hidden>
               <div class="calc-form-grid-3col">
                 <div class="calc-field-group">
                   <label for="dlName">Full Name *</label>
@@ -158,7 +165,7 @@ eleventyComputed:
               </div>
             </form>
 
-            <div id="docsSuccess" class="affordability-panels-stack" hidden>
+            <div id="docsSuccess" class="res-card" hidden>
               <p class="text-body text-accent-alpine">Files unlocked. Direct download links have also been sent to your email.</p>
               {% for doc in available_docs %}
                 <a href="{{ doc.url }}" target="_blank" rel="noopener noreferrer" download class="btn btn-secondary">Download {{ doc.title }} &rarr;</a>

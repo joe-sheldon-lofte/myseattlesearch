@@ -35,32 +35,32 @@ permalink: /realestate/preferredprofessionals/index.html
 }
 </script>
 
-<main class="layout-container layout-stack-main">
+<main class="page res-page calc-page">
 
-  {# Section 1.0 & 2.0: Canonical Hero Header #}
-  <header class="surface-bento page-hero-bento">
-    <h1 class="text-page-title">Joe's Preferred Professionals</h1>
-    <p class="text-body page-hero-lead">
-      A curated list of trusted local experts I rely on to get the job done right.
-    </p>
-  </header>
+  {% set hero_title = "Real estate" %}
+  {% set hero_context = "" %}
+  {% set hero_back_href = "/realestate/" %}
+  {% set hero_back_label = "Real estate" %}
+  {% set page_topic = "Preferred professionals" %}
+  {% include "components/section/page-hero.njk" %}
+  {% set re_nav_active = "pros" %}
+  {% include "components/widget/realestate-subnav.njk" %}
 
-  <hr class="section-divider">
+  <p class="calc-lead">A curated list of trusted local experts I rely on to get the job done right.</p>
+
 
   {# Section 3.0: Clean Centered Consumer Advisory #}
-  <section id="consumer-notice" data-nav-title="Consumer Notice" class="content-section-centered">
-    <div class="surface-bento callout-feature-card">
-      <h2 class="text-overline">Consumer Advisory</h2>
+  <section id="consumer-notice" data-nav-title="Consumer Notice" class="section">
+    <div class="surface pad callout-feature-card">
+      <h2 class="text-overline">Consumer advisory</h2>
       <p class="text-body-secondary callout-feature-desc">
         While I have had positive experiences working with the professionals listed below, it is your responsibility to verify that they hold the proper, active credentials, licenses, and insurance policies required for your specific job before hiring.
       </p>
     </div>
   </section>
 
-  <hr class="section-divider">
-
   {# Section 4.0 & 5.0: Filter Cloud & Directory Grid #}
-  <section id="professionals-directory" data-nav-title="Professional Directory" class="content-section-centered">
+  <section id="professionals-directory" data-nav-title="Professional Directory" class="section">
     <h2 class="text-section-title">Directory</h2>
 
     {# Dynamic Multi-Row Filter Cloud #}
@@ -78,7 +78,7 @@ permalink: /realestate/preferredprofessionals/index.html
     </div>
 
     {# 2-Column Responsive Directory Grid #}
-    <div class="section-grid-static grid-cols-2" id="proGrid">
+    <div class="res-grid res-grid-2" id="proGrid">
       {% for vendor in vendor_list %}
         {% set v_category = vendor['Category'] or vendor.Category or vendor.category %}
         {% set v_name = vendor['Business/Vendor Name'] or vendor.name %}
@@ -89,7 +89,7 @@ permalink: /realestate/preferredprofessionals/index.html
         {% set v_cat_slug = v_category | slugify %}
         {% set v_pro_slug = (vendor.ProID or v_name) | lower | slugify %}
 
-        <article class="surface-bento people-card-secondary pro-card" data-category="{{ v_cat_slug }}" aria-label="{{ v_name }} - {{ v_category }}">
+        <article class="surface pad people-card-secondary pro-card" data-category="{{ v_cat_slug }}" aria-label="{{ v_name }} - {{ v_category }}">
 
           <div class="people-sec-stage">
             {% if v_category %}

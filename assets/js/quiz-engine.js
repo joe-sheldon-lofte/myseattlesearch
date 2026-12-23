@@ -11,7 +11,7 @@ class QuizEngine extends HTMLElement {
     async connectedCallback() {
         const quizIdAttr = this.getAttribute('quiz-id');
         if (!quizIdAttr) {
-            this.innerHTML = `<div class="surface-bento text-center"><p class="text-body">Engine Error: Attribute 'quiz-id' is required.</p></div>`;
+            this.innerHTML = `<div class="surface pad qz-card"><p class="qz-note">Engine Error: Attribute 'quiz-id' is required.</p></div>`;
             return;
         }
         
@@ -21,42 +21,42 @@ class QuizEngine extends HTMLElement {
             this.quizData = data[quizIdAttr];
             
             if (!this.quizData) {
-                this.innerHTML = `<div class="surface-bento text-center"><p class="text-body">Engine Error: Quiz ID ${quizIdAttr} not found.</p></div>`;
+                this.innerHTML = `<div class="surface pad qz-card"><p class="qz-note">Engine Error: Quiz ID ${quizIdAttr} not found.</p></div>`;
                 return;
             }
             this.renderOnboarding();
         } catch (err) {
             console.error("Quiz Initialization Interrupted:", err);
-            this.innerHTML = `<div class="surface-bento text-center"><p class="text-body">Failed to connect to local template cache.</p></div>`;
+            this.innerHTML = `<div class="surface pad qz-card"><p class="qz-note">Failed to connect to local template cache.</p></div>`;
         }
     }
 
     renderOnboarding() {
         this.innerHTML = `
-            <div class="surface-bento calc-strategy-card" style="max-width: 600px; margin: 0 auto;">
-                <h2 class="text-widget-title text-center" style="font-size: 1.5rem;">${this.quizData.webTitle}</h2>
-                <p class="text-body text-center" style="margin-bottom: 2rem;">${this.quizData.introText}</p>
-                
-                <form id="quiz-lead-form" style="display: flex; flex-direction: column; gap: 1.25rem;">
-                    <div class="section-grid-static grid-cols-2">
+            <div class="surface pad qz-card">
+                <h2 class="qz-title">${this.quizData.webTitle}</h2>
+                <p class="qz-intro">${this.quizData.introText}</p>
+
+                <form id="quiz-lead-form" class="qz-form">
+                    <div class="qz-form-row">
                         <div class="calc-field-group">
-                            <label class="calc-field-label">First Name *</label>
-                            <input type="text" id="quiz-firstName" required style="width: 100%; padding: 0.75rem; border: 1px solid var(--color-surface-gray); border-radius: 8px;">
+                            <label class="calc-field-label" for="quiz-firstName">First name *</label>
+                            <input type="text" id="quiz-firstName" required autocomplete="given-name">
                         </div>
                         <div class="calc-field-group">
-                            <label class="calc-field-label">Last Name *</label>
-                            <input type="text" id="quiz-lastName" required style="width: 100%; padding: 0.75rem; border: 1px solid var(--color-surface-gray); border-radius: 8px;">
+                            <label class="calc-field-label" for="quiz-lastName">Last name *</label>
+                            <input type="text" id="quiz-lastName" required autocomplete="family-name">
                         </div>
                     </div>
                     <div class="calc-field-group">
-                        <label class="calc-field-label">Email Address *</label>
-                        <input type="email" id="quiz-email" required style="width: 100%; padding: 0.75rem; border: 1px solid var(--color-surface-gray); border-radius: 8px;">
+                        <label class="calc-field-label" for="quiz-email">Email address *</label>
+                        <input type="email" id="quiz-email" required autocomplete="email">
                     </div>
                     <div class="calc-field-group">
-                        <label class="calc-field-label">Phone Number (Optional)</label>
-                        <input type="tel" id="quiz-phone" style="width: 100%; padding: 0.75rem; border: 1px solid var(--color-surface-gray); border-radius: 8px;">
+                        <label class="calc-field-label" for="quiz-phone">Phone number (optional)</label>
+                        <input type="tel" id="quiz-phone" autocomplete="tel">
                     </div>
-                    <button type="submit" class="btn btn-primary" style="margin-top: 1rem; width: 100%;">Start Assessment &rarr;</button>
+                    <button type="submit" class="btn btn-primary qz-start">Start assessment &rarr;</button>
                 </form>
             </div>
         `;
@@ -93,27 +93,22 @@ class QuizEngine extends HTMLElement {
         this.currentSelection = this.answers[this.currentStep] || null;
 
         const btnsHtml = Array.from({length: 10}, (_, i) => i + 1).map(num => `
-            <button type="button" class="btn ${this.currentSelection === num ? 'btn-primary' : 'btn-secondary'} q-btn" data-val="${num}" style="flex: 1; min-width: 35px; padding: 0.75rem 0;">${num}</button>
+            <button type="button" class="btn ${this.currentSelection === num ? 'btn-primary' : 'btn-secondary'} q-btn" data-val="${num}">${num}</button>
         `).join('');
 
         this.innerHTML = `
-            <div class="surface-bento calc-strategy-card" style="max-width: 700px; margin: 0 auto;">
-                <div style="width: 100%; background: var(--color-surface-gray); height: 6px; border-radius: 3px; margin-bottom: 2rem; overflow: hidden;">
-                    <div style="width: ${pct}%; background: var(--color-text-primary, #111); height: 100%;"></div>
+            <div class="surface pad qz-card">
+                <div class="qz-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="qz-progress-fill"></div></div>
+                <div class="text-overline qz-step">Statement ${this.currentStep + 1} of ${this.quizData.questions.length}</div>
+                <h3 class="qz-prompt">&ldquo;${qObj.text}&rdquo;</h3>
+
+                <div class="qz-scale">${btnsHtml}</div>
+                <div class="qz-anchors">
+                    <span class="text-overline">Completely disagree</span>
+                    <span class="text-overline">Completely agree</span>
                 </div>
-                <div class="text-overline text-accent-alpine text-center">Statement ${this.currentStep + 1} of ${this.quizData.questions.length}</div>
-                <h3 class="text-widget-title text-center" style="font-size: 1.35rem; margin-bottom: 2rem; line-height: 1.5;">"${qObj.text}"</h3>
-                
-                <div style="display: flex; gap: 0.5rem; justify-content: space-between; flex-wrap: wrap; margin-bottom: 0.5rem;">
-                    ${btnsHtml}
-                </div>
-                <div style="display: flex; justify-content: space-between; width: 100%; margin-bottom: 2rem;">
-                    <span class="text-overline text-accent-alpine">Completely Disagree</span>
-                    <span class="text-overline text-accent-alpine">Completely Agree</span>
-                </div>
-                
-                <div class="section-divider" style="margin: 1.5rem 0;"></div>
-                <div style="display: flex; justify-content: space-between;">
+
+                <div class="qz-nav">
                     <button type="button" id="q-back" class="btn btn-secondary" ${this.currentStep === 0 ? 'disabled' : ''}>&larr; Back</button>
                     <button type="button" id="q-next" class="btn btn-primary" ${this.currentSelection === null ? 'disabled' : ''}>Next &rarr;</button>
                 </div>
@@ -134,23 +129,18 @@ class QuizEngine extends HTMLElement {
             const clearText = choice.replace(/\[\d+\]/, '').trim();
             const isActive = this.currentSelection && this.currentSelection.index === index;
             
-            return `<button type="button" class="btn ${isActive ? 'btn-primary' : 'btn-secondary'} q-btn" data-index="${index}" data-points="${points}" data-text="${clearText}" style="text-align: left; padding: 1.25rem; width: 100%; white-space: normal; height: auto;">${clearText}</button>`;
+            return `<button type="button" class="btn ${isActive ? 'btn-primary' : 'btn-secondary'} q-btn qz-choice" data-index="${index}" data-points="${points}" data-text="${clearText}">${clearText}</button>`;
         }).join('');
 
         this.innerHTML = `
-            <div class="surface-bento calc-strategy-card" style="max-width: 650px; margin: 0 auto;">
-                <div style="width: 100%; background: var(--color-surface-gray); height: 6px; border-radius: 3px; margin-bottom: 2rem; overflow: hidden;">
-                    <div style="width: ${pct}%; background: var(--color-text-primary, #111); height: 100%;"></div>
-                </div>
-                <div class="text-overline text-accent-alpine text-center">Question ${this.currentStep + 1} of ${this.quizData.questions.length}</div>
-                <h3 class="text-widget-title text-center" style="font-size: 1.35rem; margin-bottom: 2rem;">${qObj.text}</h3>
-                
-                <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 2rem;">
-                    ${btnsHtml}
-                </div>
-                
-                <div class="section-divider" style="margin: 1.5rem 0;"></div>
-                <div style="display: flex; justify-content: space-between;">
+            <div class="surface pad qz-card">
+                <div class="qz-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div class="qz-progress-fill"></div></div>
+                <div class="text-overline qz-step">Question ${this.currentStep + 1} of ${this.quizData.questions.length}</div>
+                <h3 class="qz-prompt">${qObj.text}</h3>
+
+                <div class="qz-choices">${btnsHtml}</div>
+
+                <div class="qz-nav">
                     <button type="button" id="q-back" class="btn btn-secondary" ${this.currentStep === 0 ? 'disabled' : ''}>&larr; Back</button>
                     <button type="button" id="q-next" class="btn btn-primary" ${this.currentSelection === null ? 'disabled' : ''}>Next &rarr;</button>
                 </div>
@@ -166,6 +156,8 @@ class QuizEngine extends HTMLElement {
     }
 
     bindNavEvents(selectionCallback) {
+        const fill = this.querySelector('.qz-progress-fill');
+        if (fill) fill.style.setProperty('--pct', Math.round((this.currentStep / this.quizData.questions.length) * 100) + '%');
         this.querySelectorAll('.q-btn').forEach(b => b.addEventListener('click', () => {
             this.querySelectorAll('.q-btn').forEach(x => {
                 x.classList.remove('btn-primary');
@@ -190,7 +182,7 @@ class QuizEngine extends HTMLElement {
     }
 
     async processCalculationsAndSubmit() {
-        this.innerHTML = `<div class="surface-bento text-center calc-strategy-card" style="max-width: 600px; margin: 0 auto;"><h3 class="text-widget-title">Securing Blueprint Configurations...</h3></div>`;
+        this.innerHTML = `<div class="surface pad qz-card"><h3 class="qz-title">Securing your blueprint&hellip;</h3></div>`;
         
         let match;
         let matchedKey;

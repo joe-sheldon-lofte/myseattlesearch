@@ -5,19 +5,23 @@ meta_description: "A look at Joe Sheldon's track record helping home buyers and 
 permalink: /realestate/sales/index.html
 ---
 
+
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
-<main class="layout-container layout-stack-main">
+<main class="page res-page calc-page">
 
-  <header class="surface-bento page-hero-bento">
-    <h1 class="text-page-title">Proven Local Success</h1>
-    <p class="text-body page-hero-lead">
-      A look at my track record helping home buyers and sellers achieve their goals across Western Washington. View my current active properties, homes under contract, and complete sales history.
-    </p>
-  </header>
+  {% set hero_title = "Real estate" %}
+  {% set hero_context = "" %}
+  {% set hero_back_href = "/realestate/" %}
+  {% set hero_back_label = "Real estate" %}
+  {% set page_topic = "Sales" %}
+  {% include "components/section/page-hero.njk" %}
+  {% set re_nav_active = "sales" %}
+  {% include "components/widget/realestate-subnav.njk" %}
 
-  <hr class="section-divider">
+  <p class="calc-lead">A look at my track record helping home buyers and sellers achieve their goals across Western Washington. View my current active properties, homes under contract, and complete sales history.</p>
+
 
   {% set active_count = 0 %}
   {% set pending_count = 0 %}
@@ -30,23 +34,23 @@ permalink: /realestate/sales/index.html
     {% endif %}
   {% endfor %}
 
-  <section class="content-section-centered">
+  <section class="section">
     <h2 class="text-section-title">Featured Active Listings</h2>
     {% if active_count > 0 %}
-      <div class="section-grid-static grid-cols-2">
+      <div class="res-grid res-grid-2">
         {% for listing in sales %}
           {% set status_val = (listing.Status or listing.status or "") | trim %}
           {% if status_val == "Active" %}
             {% set addr = listing.Address or listing.address %}
             {% set mls = listing['MLS Number'] or listing.mlsNumber %}
-            <article class="surface-bento calc-strategy-card">
-              <div class="affordability-panels-stack">
+            <article class="surface pad res-card">
+              <div class="res-card">
                 <div class="media-frame media-frame-4-3">
                   {% if listing['Image URL 1'] %}
-                    <img src="{{ listing['Image URL 1'] }}" alt="{{ addr }}" class="media-cover media-zoom" loading="lazy">
+                    <img src="{{ listing['Image URL 1'] }}" alt="{{ addr }}" class="media-cover" loading="lazy">
                   {% endif %}
                 </div>
-                <div class="portal-identity-stack">
+                <div class="sales-identity">
                   <span class="text-overline text-accent-alpine">Represented {{ listing.Representation }}</span>
                   <h3 class="text-widget-title">{{ addr }}</h3>
                   <p class="text-body-secondary">{{ listing.City or listing.city }}, {{ listing.State or "WA" }}</p>
@@ -65,31 +69,29 @@ permalink: /realestate/sales/index.html
         {% endfor %}
       </div>
     {% else %}
-      <div class="surface-bento">
+      <div class="surface pad res-card">
         <p class="text-body-secondary">No active showcase listings currently registered.</p>
       </div>
     {% endif %}
   </section>
 
-  <hr class="section-divider">
-
-  <section class="content-section-centered">
+  <section class="section">
     <h2 class="text-section-title">Under Contract &amp; Pending</h2>
     {% if pending_count > 0 %}
-      <div class="section-grid-static grid-cols-2">
+      <div class="res-grid res-grid-2">
         {% for listing in sales %}
           {% set status_val = (listing.Status or listing.status or "") | trim %}
           {% if status_val == "Pending" %}
             {% set addr = listing.Address or listing.address %}
             {% set mls = listing['MLS Number'] or listing.mlsNumber %}
-            <article class="surface-bento calc-strategy-card">
-              <div class="affordability-panels-stack">
+            <article class="surface pad res-card">
+              <div class="res-card">
                 <div class="media-frame media-frame-4-3">
                   {% if listing['Image URL 1'] %}
-                    <img src="{{ listing['Image URL 1'] }}" alt="{{ addr }}" class="media-cover media-zoom" loading="lazy">
+                    <img src="{{ listing['Image URL 1'] }}" alt="{{ addr }}" class="media-cover" loading="lazy">
                   {% endif %}
                 </div>
-                <div class="portal-identity-stack">
+                <div class="sales-identity">
                   <span class="text-overline text-accent-alpine">Represented {{ listing.Representation }}</span>
                   <h3 class="text-widget-title">{{ addr }}</h3>
                   <p class="text-body-secondary">{{ listing.City or listing.city }}, {{ listing.State or "WA" }}</p>
@@ -108,17 +110,15 @@ permalink: /realestate/sales/index.html
         {% endfor %}
       </div>
     {% else %}
-      <div class="surface-bento">
+      <div class="surface pad res-card">
         <p class="text-body-secondary">No pending transactions currently in escrow.</p>
       </div>
     {% endif %}
   </section>
 
-  <hr class="section-divider">
-
-  <section class="content-section-centered">
+  <section class="section">
     <h2 class="text-section-title">All Sales</h2>
-    <div class="surface-bento sales-map-card">
+    <div class="surface pad sales-map-card">
       <div id="sales-spatial-map" class="map-viewport-frame map-aspect-widescreen"></div>
       <div class="sales-map-legend">
         <div class="legend-chip">
@@ -137,11 +137,9 @@ permalink: /realestate/sales/index.html
     </div>
   </section>
 
-  <hr class="section-divider">
-
-  <section class="content-section-centered">
+  <section class="section">
     <h2 class="text-section-title">Past Sales</h2>
-    <div class="surface-bento">
+    <div class="surface pad sales-list">
       {% for listing in sales %}
         {% set status_val = (listing.Status or listing.status or "") | trim %}
         {% if status_val == "Sold" %}
@@ -183,10 +181,11 @@ document.addEventListener("DOMContentLoaded", async function() {
     scrollWheelZoom: false
   });
 
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
     attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
     maxZoom: 16
   }).addTo(mapInstance);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16 }).addTo(mapInstance);
 
   let salesData = [];
   {% if sales and sales.length %}
@@ -222,21 +221,21 @@ document.addEventListener("DOMContentLoaded", async function() {
 
     const statusStr = String(property.Status || property.status || "").trim().toLowerCase();
 
-    let markerColor = "#D9232A";
+    let markerColor = "#E26D6D";
     let statusLabel = "Sold / Closed";
 
     if (statusStr.includes("active")) {
-      markerColor = "#10B981";
+      markerColor = "#4FB58A";
       statusLabel = "Active";
     } else if (statusStr.includes("pending")) {
-      markerColor = "#D97706";
+      markerColor = "#F4A261";
       statusLabel = "Pending";
     }
 
     const circleMarker = L.circleMarker([lat, lng], {
       radius: 6,
       fillColor: markerColor,
-      color: "#FFFFFF",
+      color: "#0A1F30",
       weight: 1.5,
       opacity: 1,
       fillOpacity: 0.9
