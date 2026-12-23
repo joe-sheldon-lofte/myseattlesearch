@@ -15,55 +15,22 @@ eleventyComputed:
 {% set active_neighborhood = city.City %}
 {% set primary_district = city['School District'].split(',')[0] | trim if city['School District'] else '' %}
 
-<main class="layout-container layout-stack-main">
+<main class="page">
 
-  {# ==========================================================================
-     SECTION 1: CANONICAL NEIGHBORHOOD SUBPAGE HERO HEADER
-     ========================================================================== #}
-  <div id="neighborhood-hero" class="portal-section-header">
-    {% set hero_img_main = city.HeroImageMain %}
-    {% set hero_img_left = city.HeroImageLeft %}
-    {% set hero_img_right = city.HeroImageRight %}
-    {% set hero_welcome_label = "Welcome to the neighborhood" %}
-    {% set subpage_title = "Transit & Commute" %}
-    {% include "components/widget/neighborhood-subpage-header.njk" %}
-  </div>
-
-  {# ==========================================================================
-     SECTION 2: EXPLORE NAVIGATION PILLS
-     ========================================================================== #}
-  <section id="explore-neighborhood" class="portal-section-nav" aria-label="Explore {{ active_neighborhood }}">
-    <span class="text-overline text-accent-alpine section-overline-lead">
-      EXPLORE {{ active_neighborhood | upper }}
-    </span>
-    <div class="neighborhood-nav-container">
-      <nav class="neighborhood-nav-track" tabindex="0" aria-label="{{ active_neighborhood }} Subpages">
-        <a href="/neighborhood/{{ city_slug }}/" class="neighborhood-nav-pill is-inactive">City Home</a>
-        <a href="/neighborhood/{{ city_slug }}/news-events/" class="neighborhood-nav-pill is-inactive">News &amp; Events</a>
-        <a href="/neighborhood/{{ city_slug }}/weather/" class="neighborhood-nav-pill is-inactive">Weather</a>
-        <a href="/neighborhood/{{ city_slug }}/emergency-safety/" class="neighborhood-nav-pill is-inactive">Emergency &amp; Safety</a>
-        <a href="/neighborhood/{{ city_slug }}/municipal/" class="neighborhood-nav-pill is-inactive">Municipal</a>
-        <a href="/neighborhood/{{ city_slug }}/real-estate/" class="neighborhood-nav-pill is-inactive">Real Estate</a>
-        {% if primary_district %}
-          <a href="/region/school/{{ primary_district | slugify }}/" class="neighborhood-nav-pill is-inactive">School District</a>
-        {% endif %}
-        <a href="/sports/pro/" class="neighborhood-nav-pill is-inactive">Pro Sports</a>
-        <a href="/region/transit-commute/" class="neighborhood-nav-pill is-inactive">Regional Transit</a>
-      </nav>
-    </div>
-  </section>
-
-  <hr class="section-divider">
+  {% set page_topic = "Transit & Commute" %}
+  {% include "components/section/page-hero.njk" %}
+  {% set subnav_active = "transit" %}
+  {% include "components/widget/neighborhood-subnav.njk" %}
 
   {# ==========================================================================
      SECTION 3: CURRENT ACTIVE TRANSIT STATUSES (SSG Minimalist Scores + Tiles)
      ========================================================================== #}
   {% set live_transit = transit_radar_live[city_slug] if transit_radar_live else null %}
 
-  <section id="current-transit-scores" class="portal-section-glance">
-    <h2 class="text-section-title section-title-clean">Current Active Transit Statuses</h2>
+  <section id="current-transit-scores" class="section">
+    <div class="section-head"><h2>Current Active Transit Statuses</h2></div>
 
-    <div class="section-grid-static grid-cols-2 weather-primary-row">
+    <div class="tile-grid cols-2">
       {% if live_transit and live_transit.active_commute_score is not none %}
         {% set c_val = live_transit.active_commute_score | round %}
         {% set c_badge = "score-tier-emerald" if c_val >= 80 else ("score-tier-alpine" if c_val >= 50 else "score-tier-crimson") %}
@@ -104,7 +71,7 @@ eleventyComputed:
     {% set cr_cnt = (live_transit.vehicle_counts.commuter_rail | default(0)) if (live_transit and live_transit.vehicle_counts) else 0 %}
     {% set seat_cnt = (live_transit.total_active_seats | default(0)) | localeString %}
 
-    <div class="section-grid-static grid-cols-4">
+    <div class="tile-grid cols-4 is-compact">
       <article class="transit-stat-card" aria-label="Active Buses in {{ active_neighborhood }}: {{ bus_cnt }}">
         <div class="transit-stat-icon-wrap" aria-hidden="true">
           <svg class="transit-stat-svg" viewBox="0 0 24 24" fill="none">
@@ -164,7 +131,6 @@ eleventyComputed:
     </div>
   </section>
 
-  <hr class="section-divider">
 
   {# ==========================================================================
      SECTION 4: CURRENT ACTIVE COMMUTE TIMES (6 Hubs: SSG Baselines + Edge Matrix)
@@ -187,8 +153,8 @@ eleventyComputed:
     { id: "kent", name: "Kent Valley Logistics Hub" }
   ] %}
 
-  <section id="employment-hubs" class="portal-section-widget">
-    <h2 class="text-section-title section-title-clean">Current Active Commute Times</h2>
+  <section id="employment-hubs" class="section">
+    <div class="section-head"><h2>Current Active Commute Times</h2></div>
 
     <div class="commute-hub-container weather-primary-row">
       <div class="card-header-split">
@@ -268,13 +234,12 @@ eleventyComputed:
     </div>
   </section>
 
-  <hr class="section-divider">
 
   {# ==========================================================================
      SECTION 5: MULTI-LAYER TRANSIT MAP
      ========================================================================== #}
-  <section id="transit-map" class="portal-section-widget">
-    <h2 class="text-section-title section-title-clean">Live Vehicle Tracker &amp; Traffic Flow</h2>
+  <section id="transit-map" class="section">
+    <div class="section-head"><h2>Live Vehicle Tracker &amp; Traffic Flow</h2></div>
 
     <div class="weather-map-card">
       <header class="weather-map-header">
@@ -307,13 +272,12 @@ eleventyComputed:
     </div>
   </section>
 
-  <hr class="section-divider">
 
   {# ==========================================================================
      SECTION 6: WASHINGTON STATE FERRIES (All Collapsed by Default + Live Telemetry Status)
      ========================================================================== #}
-  <section id="wsdot-ferries" class="portal-section-widget">
-    <h2 class="text-section-title section-title-clean">Washington State Ferries</h2>
+  <section id="wsdot-ferries" class="section">
+    <div class="section-head"><h2>Washington State Ferries</h2></div>
 
     <div class="weather-passes-card ferry-accordion-card">
       <header class="forecast-header-row">
@@ -324,13 +288,12 @@ eleventyComputed:
     </div>
   </section>
 
-  <hr class="section-divider">
 
   {# ==========================================================================
      SECTION 7: REGIONAL AIRPORT STATUS & LIVE FLIGHT BOARDS (Full-Width Stacked)
      ========================================================================== #}
-  <section id="airport-status" class="portal-section-widget">
-    <h2 class="text-section-title section-title-clean">Regional Airport Status &amp; Flight Boards</h2>
+  <section id="airport-status" class="section">
+    <div class="section-head"><h2>Regional Airport Status &amp; Flight Boards</h2></div>
 
     <div class="airport-status-stack">
 
@@ -493,12 +456,11 @@ eleventyComputed:
      SECTION 8: CASCADE MOUNTAIN PASSES (5 Passes — Collapsed Accordion + 5-Day Forecast)
      ========================================================================== #}
   {% if weather_mountain_passes and (weather_mountain_passes | length) > 0 %}
-    <hr class="section-divider">
 
     {% set pass_month_abbrs = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] %}
 
-    <section id="mountain-passes" class="portal-section-widget">
-      <h2 class="text-section-title section-title-clean">Cascade Mountain Passes</h2>
+    <section id="mountain-passes" class="section">
+      <div class="section-head"><h2>Cascade Mountain Passes</h2></div>
 
       <div class="weather-passes-card ferry-accordion-card">
         <header class="forecast-header-row">
@@ -629,7 +591,6 @@ eleventyComputed:
     </section>
   {% endif %}
 
-  <hr class="section-divider">
 
   {# ==========================================================================
      SECTION 9: WSDOT CONSTRUCTION ADVISORIES
@@ -638,8 +599,8 @@ eleventyComputed:
   {% set alert_list = construction_data.alerts if (construction_data and construction_data.alerts) else [] %}
   {% set total_alerts = construction_data.alert_count if (construction_data and construction_data.alert_count is defined) else (alert_list | length) %}
 
-  <section id="construction-alerts" class="portal-section-widget">
-    <h2 class="text-section-title section-title-clean">WSDOT Construction Advisories</h2>
+  <section id="construction-alerts" class="section">
+    <div class="section-head"><h2>WSDOT Construction Advisories</h2></div>
 
     <div class="widget-card construction-alerts-card" aria-label="{{ active_neighborhood }} Construction">
       <header class="construction-alerts-header">
@@ -697,10 +658,9 @@ eleventyComputed:
      ========================================================================== #}
   {% set transit_hist_raw = transit_radar_history[city_slug] if transit_radar_history else [] %}
   {% if (transit_hist_raw | length) > 0 %}
-    <hr class="section-divider">
 
-    <section id="historical-reliability" class="portal-section-widget">
-      <h2 class="text-section-title section-title-clean">Transit Reliability</h2>
+    <section id="historical-reliability" class="section">
+      <div class="section-head"><h2>Transit Reliability</h2></div>
 
       {% set month_abbrs = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] %}
       {% set days_order = [] %}
@@ -824,12 +784,11 @@ eleventyComputed:
      ========================================================================== #}
   {% set walkscore = walk_transit_bike_scores[active_neighborhood] if walk_transit_bike_scores else null %}
   {% if walkscore %}
-    <hr class="section-divider">
 
-    <section id="walkscore-metrics" class="portal-section-glance">
-      <h2 class="text-section-title section-title-clean">Neighborhood Connectivity</h2>
+    <section id="walkscore-metrics" class="section">
+      <div class="section-head"><h2>Neighborhood Connectivity</h2></div>
 
-      <div class="section-grid-static grid-cols-3">
+      <div class="tile-grid cols-3">
         {% if walkscore.walkscore is not none %}
           {% set w_val = walkscore.walkscore | round %}
           {% set w_badge = "score-tier-emerald" if w_val >= 90 else ("score-tier-alpine" if w_val >= 70 else ("score-tier-amber" if w_val >= 50 else "score-tier-crimson")) %}

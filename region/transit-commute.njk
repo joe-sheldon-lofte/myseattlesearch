@@ -8,43 +8,22 @@ meta_description: "Live Puget Sound transit tracker, bus and rail telemetry, WSF
 {% set city_slug = "region" %}
 {% set active_neighborhood = "Puget Sound Region" %}
 
-<main class="layout-container layout-stack-main">
+<main class="page">
 
-  {# ==========================================================================
-     SECTION 1: CANONICAL REGIONAL HERO HEADER
-     ========================================================================== #}
-  <div id="neighborhood-hero" class="portal-section-header">
-    {% set city = { "City": "Puget Sound Region" } %}
-    {% set hero_welcome_label = "King & Snohomish Counties" %}
-    {% set subpage_title = "Regional Transit & Commute" %}
-    {% include "components/widget/neighborhood-subpage-header.njk" %}
-  </div>
-
-  {# ==========================================================================
-     SECTION 2: EXPLORE NAVIGATION PILLS
-     ========================================================================== #}
-  <section id="explore-neighborhood" class="portal-section-nav" aria-label="Explore {{ active_neighborhood }}">
-    <span class="text-overline text-accent-alpine section-overline-lead">
-      EXPLORE {{ active_neighborhood | upper }}
-    </span>
-    <div class="neighborhood-nav-container">
-      <nav class="neighborhood-nav-track" tabindex="0" aria-label="{{ active_neighborhood }} Subpages">
-        <a href="/region/" class="neighborhood-nav-pill is-inactive">Regional Home</a>
-        <a href="/region/news/" class="neighborhood-nav-pill is-inactive">Regional News</a>
-        <a href="/region/events/" class="neighborhood-nav-pill is-inactive">Regional Events</a>
-        <a href="/region/emergency-safety/" class="neighborhood-nav-pill is-inactive">Emergency &amp; Safety</a>
-        <a href="/sports/pro/" class="neighborhood-nav-pill is-inactive">Pro Sports</a>
-      </nav>
-    </div>
-  </section>
-
-  <hr class="section-divider">
+  {% set hero_title = "Puget Sound" %}
+  {% set hero_context = "King & Snohomish Counties" %}
+  {% set hero_back_href = "/" %}
+  {% set hero_back_label = "All neighborhoods" %}
+  {% set page_topic = "Transit & Commute" %}
+  {% include "components/section/page-hero.njk" %}
+  {% set region_nav_active = "transit" %}
+  {% include "components/widget/region-subnav.njk" %}
 
   {# ==========================================================================
      SECTION 3: MULTI-LAYER REGIONAL TRANSIT MAP (No City Boundary Outline)
      ========================================================================== #}
-  <section id="transit-map" class="portal-section-widget">
-    <h2 class="text-section-title section-title-clean">Live Vehicle Tracker &amp; Traffic Flow</h2>
+  <section id="transit-map" class="section">
+    <div class="section-head"><h2>Live Vehicle Tracker &amp; Traffic Flow</h2></div>
 
     <div class="weather-map-card">
       <header class="weather-map-header">
@@ -77,13 +56,12 @@ meta_description: "Live Puget Sound transit tracker, bus and rail telemetry, WSF
     </div>
   </section>
 
-  <hr class="section-divider">
 
   {# ==========================================================================
      SECTION 4: WASHINGTON STATE FERRIES (All Collapsed by Default + Live Telemetry)
      ========================================================================== #}
-  <section id="wsdot-ferries" class="portal-section-widget">
-    <h2 class="text-section-title section-title-clean">Washington State Ferries</h2>
+  <section id="wsdot-ferries" class="section">
+    <div class="section-head"><h2>Washington State Ferries</h2></div>
 
     <div class="weather-passes-card ferry-accordion-card">
       <header class="forecast-header-row">
@@ -94,13 +72,12 @@ meta_description: "Live Puget Sound transit tracker, bus and rail telemetry, WSF
     </div>
   </section>
 
-  <hr class="section-divider">
 
   {# ==========================================================================
      SECTION 5: REGIONAL AIRPORT STATUS, FLIGHT BOARDS & LIVE FLIGHT TRACKER
      ========================================================================== #}
-  <section id="airport-status" class="portal-section-widget">
-    <h2 class="text-section-title section-title-clean">Regional Airport Status &amp; Flight Tracker</h2>
+  <section id="airport-status" class="section">
+    <div class="section-head"><h2>Regional Airport Status &amp; Flight Tracker</h2></div>
 
     <div class="airport-status-stack">
 
@@ -241,12 +218,11 @@ meta_description: "Live Puget Sound transit tracker, bus and rail telemetry, WSF
      SECTION 6: CASCADE MOUNTAIN PASSES (5 Passes — Collapsed Accordion + 5-Day Forecast)
      ========================================================================== #}
   {% if weather_mountain_passes and (weather_mountain_passes | length) > 0 %}
-    <hr class="section-divider">
 
     {% set pass_month_abbrs = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] %}
 
-    <section id="mountain-passes" class="portal-section-widget">
-      <h2 class="text-section-title section-title-clean">Cascade Mountain Passes</h2>
+    <section id="mountain-passes" class="section">
+      <div class="section-head"><h2>Cascade Mountain Passes</h2></div>
 
       <div class="weather-passes-card ferry-accordion-card">
         <header class="forecast-header-row">
@@ -377,7 +353,6 @@ meta_description: "Live Puget Sound transit tracker, bus and rail telemetry, WSF
     </section>
   {% endif %}
 
-  <hr class="section-divider">
 
   {# ==========================================================================
      SECTION 7: WSDOT CONSTRUCTION ADVISORIES (King & Snohomish Counties)
@@ -404,8 +379,8 @@ meta_description: "Live Puget Sound transit tracker, bus and rail telemetry, WSF
   {% endif %}
   {% set total_alerts = regional_alerts | length %}
 
-  <section id="construction-alerts" class="portal-section-widget">
-    <h2 class="text-section-title section-title-clean">WSDOT Construction Advisories</h2>
+  <section id="construction-alerts" class="section">
+    <div class="section-head"><h2>WSDOT Construction Advisories</h2></div>
 
     <div class="widget-card construction-alerts-card" aria-label="King &amp; Snohomish County Construction">
       <header class="construction-alerts-header">
