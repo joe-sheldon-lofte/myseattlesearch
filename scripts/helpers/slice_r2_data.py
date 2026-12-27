@@ -570,11 +570,19 @@ def do_redfin_migration(ctx):
     data = ctx.load("redfin_migration.json")
     if not isinstance(data, dict):
         return
-    key = next((k for k in data if isinstance(data[k], dict) and "seattle" in k.lower()), None)
-    if key is None:
+    # File shape: {"last_updated_utc": ..., "data": {"latest_period": ..., "metros": {"Seattle, WA metro area": {...}}}}
+    metros = data
+    for step in ("data", "metros"):
+        if isinstance(metros.get(step), dict):
+            metros = metros[step]
+    keys = [k for k, v in metros.items() if isinstance(v, dict) and "seattle" in k.lower()]
+    if not keys:
         ctx.warn("realestate/redfin_migration: no Seattle metro key found; outbound and inbound not built")
         return
-    metro = data[key]
+    key = max(keys, key=lambda k: len(metros[k].get("top_outflow", [])) + len(metros[k].get("top_inflow", [])))
+    if len(keys) > 1:
+        ctx.warn(f"realestate/redfin_migration: several Seattle keys {keys}; used {key!r}")
+    metro = metros[key]
     ctx.emit("realestate/redfin_migration/outbound", "realestate/redfin_migration/outbound.json", metro.get("top_outflow", []))
     ctx.emit("realestate/redfin_migration/inbound", "realestate/redfin_migration/inbound.json", metro.get("top_inflow", []))
 
