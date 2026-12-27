@@ -112,10 +112,19 @@ def push_all_r2_data():
 
     print(f"⬆️ R2 Data Push ({data_bucket}): {uploaded} uploaded, {unchanged} unchanged.")
 
+    # Slices are derived copies of the full files. Failure here must never fail the harvest.
+    slices_uploaded = 0
+    try:
+        from slice_r2_data import run_slicing
+        slices_uploaded = run_slicing(r2, data_bucket, DATA_DIR).get("uploaded", 0)
+    except Exception as exc:
+        print(f"   ⚠️ Slicing step failed: {exc}. Full files were already uploaded.")
+
     github_output = os.environ.get("GITHUB_OUTPUT")
     if github_output:
         with open(github_output, "a", encoding="utf-8") as gh_out:
             gh_out.write(f"r2_uploaded_count={uploaded}\n")
+            gh_out.write(f"r2_slices_uploaded_count={slices_uploaded}\n")
 
     return uploaded
 
