@@ -19,7 +19,9 @@ import hashlib
 import json
 import os
 import re
+import time
 import unicodedata
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -95,21 +97,39 @@ def fetch_enabled_types():
         return None
     url = f"https://api.cloudflare.com/client/v4/accounts/{account}/d1/database/{db_id}/query"
     body = json.dumps({"sql": "SELECT slice_type FROM slice_catalog WHERE build_enabled = 1"}).encode("utf-8")
-    req = urllib.request.Request(
-        url, data=body, method="POST",
-        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            payload = json.loads(resp.read().decode("utf-8"))
-        if not payload.get("success"):
-            print(f"   ⚠️ Slicing skipped: D1 query failed: {payload.get('errors')}")
-            return None
-        rows = payload["result"][0].get("results", [])
-        return {r["slice_type"] for r in rows}
-    except Exception as exc:  # network, auth, bad JSON
-        print(f"   ⚠️ Slicing skipped: could not read slice_catalog ({exc}).")
-        return None
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+        "User-Agent": "mss-slicer/1.0 (github-actions)",
+    }
+    waits = [0, 10, 30, 60, 90]  # seconds before each attempt; 429 and 5xx are retried
+    last = None
+    for attempt, wait in enumerate(waits, start=1):
+        if wait:
+            time.sleep(wait)
+        req = urllib.request.Request(url, data=body, method="POST", headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+            if not payload.get("success"):
+                print(f"   ⚠️ Slicing skipped: D1 query failed: {payload.get('errors')}")
+                return None
+            rows = payload["result"][0].get("results", [])
+            return {r["slice_type"] for r in rows}
+        except urllib.error.HTTPError as exc:
+            last = f"HTTP {exc.code}"
+            retry_after = exc.headers.get("Retry-After") if exc.headers else None
+            print(f"   ⚠️ slice_catalog read attempt {attempt}/{len(waits)} failed: {last}"
+                  + (f" (Retry-After {retry_after}s)" if retry_after else ""))
+            if exc.code not in (429, 500, 502, 503, 504):
+                break
+            if retry_after and retry_after.isdigit() and attempt < len(waits):
+                waits[attempt] = max(waits[attempt], min(int(retry_after), 120))
+        except Exception as exc:  # network, bad JSON
+            last = str(exc)
+            print(f"   ⚠️ slice_catalog read attempt {attempt}/{len(waits)} failed: {last}")
+    print(f"   ⚠️ Slicing skipped: could not read slice_catalog ({last}).")
+    return None
 
 
 # ---------------------------------------------------------------- context
