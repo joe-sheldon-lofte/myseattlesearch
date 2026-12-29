@@ -6,11 +6,16 @@ permalink: "index.html"
 ---
 {% set king_neighborhoods = [] %}
 {% set snohomish_neighborhoods = [] %}
+{% set north_sound_names = ['Shoreline', 'Lake Forest Park', 'Kenmore', 'Kirkland', 'Mountlake Terrace', 'Edmonds', 'Brier', 'Mukilteo'] %}
+{% set north_sound_neighborhoods = [] %}
 {% set search_index = [] %}
 {% if city_data %}
   {% for n in city_data %}
     {% set n_county = (n.County or '') | lower | trim %}
     {# Cities in both counties (Bothell) list under each #}
+    {% if n.City in north_sound_names %}
+      {% set north_sound_neighborhoods = (north_sound_neighborhoods.push(n), north_sound_neighborhoods) %}
+    {% endif %}
     {% if 'king' in n_county %}
       {% set king_neighborhoods = (king_neighborhoods.push(n), king_neighborhoods) %}
     {% endif %}
@@ -56,6 +61,7 @@ permalink: "index.html"
         <ul id="city-search-list" class="city-search-list" role="listbox" aria-label="Neighborhoods" hidden></ul>
       </div>
       <div class="county-links">
+        <a class="chip" href="#north-sound">North Sound</a>
         <a class="chip" href="#king-county">King County</a>
         <a class="chip" href="#snohomish-county">Snohomish County</a>
       </div>
@@ -89,6 +95,14 @@ permalink: "index.html"
   <section id="neighborhoods" class="section" aria-label="All neighborhoods">
     <div class="section-head"><h2>Neighborhoods</h2></div>
     <div class="surface pad-lg">
+      <div class="county-block" id="north-sound">
+        <h3 class="county-block-title">North Sound</h3>
+        <div class="city-chips">
+          {% for item in north_sound_neighborhoods | sort_by("City") %}
+            <a class="chip" href="/neighborhood/{{ item.City | slugify }}/">{{ item.City }}</a>
+          {% endfor %}
+        </div>
+      </div>
       <div class="county-block" id="king-county">
         <h3 class="county-block-title">King County</h3>
         <div class="city-chips">
