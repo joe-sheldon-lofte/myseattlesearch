@@ -355,21 +355,13 @@ def main():
             config=Config(signature_version="s3v4")
         )
 
-    # 3. Pull the 6 Hourly Tabs
-    all_tabs = ["Historical_Log", "News", "Uploads", "Sports", "Publishers", "BookingRules"]
+    # 3. Pull the non-market hourly tabs
+    all_tabs = ["News", "Uploads", "Sports", "Publishers", "BookingRules"]
     ranges = [f"{tab}!A:BK" for tab in all_tabs]
 
     res = sheets_service.spreadsheets().values().batchGet(spreadsheetId=master_sheet_id, ranges=ranges).execute()
     data = dict(zip(all_tabs, res.get("valueRanges", [])))
     sheet_writebacks = []
-
-    hist_log_rows = data.get("Historical_Log", {}).get("values")
-    if hist_log_rows:
-        with open(os.path.join(DATA_DIR, "hourly_market_historical.json"), "w", encoding="utf-8") as f:
-            json.dump(parse_sheet_values(hist_log_rows), f, indent=2, ensure_ascii=False)
-        print(f"   💾 Saved: data/hourly_market_historical.json ({len(hist_log_rows) - 1} records)")
-    else:
-        print("   ⚠️ Warning: Tab 'Historical_Log' returned 0 rows from sheet.")
 
     # R2 Image Asset Conversion Engine (myseattlesearch-assets)
     upload_rows = data.get("Uploads", {}).get("values", [])
