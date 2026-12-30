@@ -189,27 +189,40 @@
   }
   function hubMap() {
     var el = document.getElementById('sp-map');
-    if (!el || !window.L || !index.length) return;
-    var map = L.map(el, { scrollWheelZoom: false });
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Tiles &copy; Esri' }).addTo(map);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }).addTo(map);
+    if (!el || !window.MSSMap || !index.length) return;
     var colors = { Professional: '#F4A261', 'Minor League': '#7CC0EC', Collegiate: '#B39BFF' };
+    var rank = { Professional: 0, 'Minor League': 1, Collegiate: 2 };
     var venues = {};
     index.forEach(function (t) {
       if (t.lat == null || t.lng == null) return;
       var k = t.lat.toFixed(3) + ',' + t.lng.toFixed(3);
       (venues[k] = venues[k] || { lat: t.lat, lng: t.lng, name: t.facility, teams: [] }).teams.push(t);
     });
-    var pts = [];
+    var features = [], b = [Infinity, Infinity, -Infinity, -Infinity];
     Object.keys(venues).forEach(function (k) {
-      var v = venues[k], rank = { Professional: 0, 'Minor League': 1, Collegiate: 2 };
-      v.teams.sort(function (a, b) { return rank[a.level] - rank[b.level]; });
-      var c = colors[v.teams[0].level];
-      var m = L.circleMarker([v.lat, v.lng], { radius: 8, color: '#0A1F30', weight: 2, fillColor: c, fillOpacity: 1 }).addTo(map);
-      m.bindPopup('<strong>' + esc(v.name) + '</strong><br>' + v.teams.map(function (t) { return '<a href="/sports/' + esc(t.slug) + '/">' + esc(t.name) + '</a>'; }).join('<br>'));
-      pts.push([v.lat, v.lng]);
+      var v = venues[k];
+      v.teams.sort(function (a, c) { return rank[a.level] - rank[c.level]; });
+      var html = '<strong>' + esc(v.name) + '</strong><br>' + v.teams.map(function (t) { return '<a href="/sports/' + esc(t.slug) + '/">' + esc(t.name) + '</a>'; }).join('<br>');
+      features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [v.lng, v.lat] }, properties: { color: colors[v.teams[0].level], html: html } });
+      b[0] = Math.min(b[0], v.lng); b[1] = Math.min(b[1], v.lat); b[2] = Math.max(b[2], v.lng); b[3] = Math.max(b[3], v.lat);
     });
-    if (pts.length) map.fitBounds(pts, { padding: [24, 24], maxZoom: 9 });
+    if (!features.length) return;
+    window.MSSMap.create(el, { center: [-121.5, 47.4], zoom: 6, flavor: 'dark' }).then(function (map) {
+      map.on('load', function () {
+        map.addSource('venues', { type: 'geojson', data: { type: 'FeatureCollection', features: features } });
+        map.addLayer({ id: 'venue-dots', type: 'circle', source: 'venues', paint: {
+          'circle-radius': 8, 'circle-color': ['get', 'color'], 'circle-opacity': 1, 'circle-stroke-color': '#0A1F30', 'circle-stroke-width': 2
+        } });
+        map.on('mouseenter', 'venue-dots', function () { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', 'venue-dots', function () { map.getCanvas().style.cursor = ''; });
+        map.on('click', 'venue-dots', function (e) {
+          var f = e.features[0];
+          new window.maplibregl.Popup({ offset: 10, maxWidth: '260px' }).setLngLat(f.geometry.coordinates).setHTML(f.properties.html).addTo(map);
+        });
+        map.resize();
+        map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 32, maxZoom: 8, duration: 0 });
+      });
+    });
   }
 
   /* ---------- team page ---------- */

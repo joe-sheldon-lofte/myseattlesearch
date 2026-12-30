@@ -5,8 +5,6 @@ meta_description: "Tech-powered marketing, premium placement, and expert negotia
 permalink: /realestate/sellers/index.html
 ---
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
 <main class="page res-page calc-page">
 
@@ -339,102 +337,8 @@ permalink: /realestate/sellers/index.html
 
 </main>
 
-{# Leaflet Library & ESRI Base Layer Execution #}
 <script type="module" src="/assets/js/local-reviews.js"></script>
 
-<script>
-  document.addEventListener("DOMContentLoaded", async function() {
-    const mapContainer = document.getElementById('sales-spatial-map');
-    if (!mapContainer || typeof L === 'undefined') return;
-
-    function escapeHtml(val) {
-      return String(val || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    const mapInstance = L.map('sales-spatial-map', {
-      center: [47.75, -122.28],
-      zoom: 10,
-      scrollWheelZoom: false
-    });
-
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-      attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
-      maxZoom: 16
-    }).addTo(mapInstance);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }).addTo(mapInstance);
-
-    let salesData = [];
-    {% if sales and sales.length %}
-      salesData = {{ sales | dump | safe }};
-    {% else %}
-      try {
-        const res = await fetch('/data/sales.json');
-        if (res.ok) {
-          salesData = await res.json();
-        }
-      } catch (err) {
-        console.warn('Local sales telemetry fallback engaged:', err);
-      }
-    {% endif %}
-
-    if (!Array.isArray(salesData) || !salesData.length) return;
-
-    salesData.forEach(function(property) {
-      const rawLat = property.Latitude || property.latitude;
-      const rawLng = property.Longitude || property.longitude;
-      if (!rawLat || !rawLng) return;
-
-      const lat = parseFloat(rawLat);
-      const lng = parseFloat(rawLng);
-      if (isNaN(lat) || isNaN(lng)) return;
-
-      const statusStr = (property.Status || property.status || '').toLowerCase();
-
-      let markerColor = "#E26D6D";
-      let statusLabel = 'Sold / Closed';
-
-      if (statusStr.includes('active')) {
-        markerColor = "#4FB58A";
-        statusLabel = 'Active';
-      } else if (statusStr.includes('pending')) {
-        markerColor = "#F4A261";
-        statusLabel = 'Pending';
-      }
-
-      const circleMarker = L.circleMarker([lat, lng], {
-        radius: 6,
-        fillColor: markerColor,
-        color: '#FFFFFF',
-        weight: 1.5,
-        opacity: 1,
-        fillOpacity: 0.9
-      });
-
-      const priceNum = property['Selling Price'] || property.sellingPrice || property['Listing Price'] || property.listingPrice || 0;
-      const priceFormatted = Number(priceNum) > 0 ? '$' + Number(priceNum).toLocaleString('en-US') : 'Price Undisclosed';
-      const propAddress = property.Address || property.address || 'Puget Sound Residence';
-      const propCity = property.City || property.city || 'Washington';
-      const propMls = String(property['MLS Number'] || property.mlsNumber || '').trim();
-      const propSlug = propAddress.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-      const safeMlsSlug = propMls.replace(/[^a-zA-Z0-9_-]/g, '');
-      const detailUrl = safeMlsSlug ? `/sales/${propSlug}-${safeMlsSlug}/` : '#';
-
-      const popupHtml = `
-        <div class="sell-map-popup">
-          <strong class="sell-popup-address">${escapeHtml(propAddress)}</strong>
-          <span class="sell-popup-meta">${escapeHtml(propCity)}, WA &bull; ${escapeHtml(statusLabel)}</span>
-          <div class="sell-popup-footer">
-            <span class="sell-popup-price">${escapeHtml(priceFormatted)}</span>
-            ${safeMlsSlug ? `<a href="${escapeHtml(detailUrl)}" class="sell-popup-link">Details &rarr;</a>` : ''}
-          </div>
-        </div>
-      `;
-
-      circleMarker.bindPopup(popupHtml).addTo(mapInstance);
-    });
-  });
-</script>
+{% if sales and sales.length %}<script type="application/json" id="sales-map-data">{{ sales | dump | safe }}</script>{% endif %}
+<script src="/assets/js/mss-map.js" defer></script>
+<script src="/assets/js/sales-map.js" defer></script>
