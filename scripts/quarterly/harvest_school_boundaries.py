@@ -24,6 +24,12 @@ STATE_DISTRICT_ENDPOINTS = [
     "https://gis.ospi.k12.wa.gov/arcgis/rest/services/Public/OSPISchoolDistricts/FeatureServer/0/query"
 ]
 
+# GIS records whose state code does not match the OSPI school list. Verified by location:
+# "292" is the Seattle School District No. 1 polygon, so it is stored under 17001.
+GIS_CODE_OVERRIDES = {
+    "292": {"district_code": "17001", "district_name": "Seattle School District No. 1"},
+}
+
 DISTRICT_LOOKUP_URLS = {
     "17001": {"name": "Seattle School District No. 1", "url": "https://www.seattleschools.org/enrollment/about-our-schools/school-boundaries/"},
     "17405": {"name": "Bellevue School District", "url": "https://bsd405.org/about/boundaries/"},
@@ -227,6 +233,11 @@ def harvest_district_polygons(districts_by_name, districts_by_code):
 
         dcode = (matched_district.get("district_code") if matched_district else "") or raw_code or str(props.get("OBJECTID", ""))
         dname = (matched_district.get("district_name") if matched_district else "") or raw_name
+
+        override = GIS_CODE_OVERRIDES.get(dcode)
+        if override:
+            dcode = override["district_code"]
+            dname = override["district_name"]
 
         if dcode:
             clean_geom = {
