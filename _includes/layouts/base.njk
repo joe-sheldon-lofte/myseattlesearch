@@ -11,6 +11,73 @@
   <title>{{ title | default(stats.site_name | default("MySeattleSearch | Puget Sound Real Estate & Hyperlocal Data")) }}</title>
     <meta name="description" content="{{ meta_description | default(description) | default('Explore Puget Sound real estate, municipal data, and neighborhood telemetry with ' ~ (stats.full_name | default('Joe Sheldon')) ~ '.') }}">
   
+  {# Social sharing: reusable category images, one per neighborhood. Keep private utility routes generic. #}
+  {% set _social_path = page.url | default('/') %}
+  {% set _social_parts = _social_path.split('/') %}
+  {% set _social_key = 'home.jpg' %}
+  {% set _social_alt = 'The Neighborhood by Joe Sheldon. Your neighborhood, live.' %}
+  {% if _social_parts[1] == 'neighborhood' %}
+    {% set _social_cities = ["algona","arlington","auburn","beaux-arts-village","bellevue","black-diamond","bothell","brier","burien","carnation","clyde-hill","covington","darrington","des-moines","duvall","edmonds","enumclaw","everett","federal-way","gold-bar","granite-falls","hunts-point","index","issaquah","kenmore","kent","kirkland","lake-forest-park","lake-stevens","lynnwood","maple-valley","marysville","medina","mercer-island","mill-creek","milton","monroe","mountlake-terrace","mukilteo","newcastle","normandy-park","north-bend","pacific","redmond","renton","sammamish","seatac","seattle","shoreline","skykomish","snohomish","snoqualmie","stanwood","sultan","tukwila","woodinville","woodway","yarrow-point"] %}
+    {% if _social_parts[2] in _social_cities %}
+      {% set _social_key = 'neighborhood/' ~ _social_parts[2] ~ '.jpg' %}
+      {% set _social_alt = (_social_parts[2] | replace('-', ' ') | title) ~ ', Washington. The Neighborhood by Joe Sheldon.' %}
+    {% else %}
+      {% set _social_key = 'region.jpg' %}
+      {% set _social_alt = 'Around the Sound. The Neighborhood by Joe Sheldon.' %}
+    {% endif %}
+  {% elif _social_parts[1] == 'region' and _social_parts[2] == 'schools' %}
+    {% set _social_key = 'schools.jpg' %}
+    {% set _social_alt = 'Schools. The Neighborhood by Joe Sheldon.' %}
+  {% elif _social_parts[1] == 'region' %}
+    {% set _social_key = 'region.jpg' %}
+    {% set _social_alt = 'Around the Sound. The Neighborhood by Joe Sheldon.' %}
+  {% elif _social_parts[1] == 'sports' %}
+    {% set _social_key = 'sports.jpg' %}
+    {% set _social_alt = 'Washington Sports. The Neighborhood by Joe Sheldon.' %}
+  {% elif _social_parts[1] == 'realestate' %}
+    {% if _social_parts[2] == 'calculators' %}
+      {% set _social_key = 'calculators.jpg' %}
+      {% set _social_alt = 'Real Estate Calculators. The Neighborhood by Joe Sheldon.' %}
+    {% elif _social_parts[2] == 'resources' %}
+      {% set _social_key = 'resources.jpg' %}
+      {% set _social_alt = 'Homeowner Resources. The Neighborhood by Joe Sheldon.' %}
+    {% elif _social_parts[2] == 'quizzes' %}
+      {% set _social_key = 'quizzes.jpg' %}
+      {% set _social_alt = 'Real Estate Quizzes. The Neighborhood by Joe Sheldon.' %}
+    {% elif _social_parts[2] == 'sales' %}
+      {% set _social_key = 'sales.jpg' %}
+      {% set _social_alt = 'Past Home Sales. The Neighborhood by Joe Sheldon.' %}
+    {% elif _social_parts[2] == 'realcare' %}
+      {% set _social_key = 'realcare.jpg' %}
+      {% set _social_alt = 'REAL CARE. Finding a home is only the beginning.' %}
+    {% else %}
+      {% set _social_key = 'realestate.jpg' %}
+      {% set _social_alt = 'Real Estate. The Neighborhood by Joe Sheldon.' %}
+    {% endif %}
+  {% endif %}
+  {% if _social_parts[1] != 'livechat' and not (_social_parts[1] == 'cms' and _social_parts[2] == 'notebook') and not (_social_parts[1] == 'realestate' and _social_parts[2] == 'quizzes' and _social_parts[3] == 'results') and _social_parts[1] != '404.html' %}
+    {% set _social_title = og_title | default(title, true) | default(stats.site_name | default("MySeattleSearch | Puget Sound Real Estate & Hyperlocal Data"), true) %}
+    {% set _social_description = og_description | default(meta_description, true) | default(description, true) | default('Explore Puget Sound real estate, municipal data, and neighborhood telemetry with ' ~ (stats.full_name | default('Joe Sheldon')) ~ '.', true) %}
+    {% set _social_image = og_image | default('https://assets.myseattlesearch.com/social/' ~ _social_key, true) %}
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="The Neighborhood by Joe Sheldon">
+    <meta property="og:title" content="{{ _social_title | escape }}">
+    <meta property="og:description" content="{{ _social_description | escape }}">
+    <meta property="og:url" content="https://myseattlesearch.com{{ _social_path | escape }}">
+    <meta property="og:image" content="{{ _social_image | escape }}">
+    {% if not og_image %}
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:type" content="image/jpeg">
+    {% endif %}
+    <meta property="og:image:alt" content="{{ og_image_alt | default(_social_alt, true) | escape }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ _social_title | escape }}">
+    <meta name="twitter:description" content="{{ _social_description | escape }}">
+    <meta name="twitter:image" content="{{ _social_image | escape }}">
+    <meta name="twitter:image:alt" content="{{ og_image_alt | default(_social_alt, true) | escape }}">
+  {% endif %}
+
   {# Canonical & AI Plain-Text Discovery #}
   <link rel="canonical" href="https://myseattlesearch.com{{ page.url }}">
   {% if city and city.City %}
