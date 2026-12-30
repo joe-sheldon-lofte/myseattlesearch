@@ -51,7 +51,7 @@ meta_description: "Live Puget Sound transit tracker, bus and rail telemetry, WSF
           </span>
         </div>
 
-        <div class="map-attribution-pill">OneBusAway / TomTom / WSDOT / ESRI</div>
+        <div class="map-attribution-pill">OneBusAway / TomTom / WSDOT</div>
       </div>
     </div>
   </section>
@@ -745,18 +745,15 @@ meta_description: "Live Puget Sound transit tracker, bus and rail telemetry, WSF
         renderAccordion(liveVessels, true);
 
         if (ferriesLayer && liveVessels.length > 0) {
-          ferriesLayer.clearLayers();
+          const esc = window.MSSMarkerLayer.esc;
+          ferriesLayer.clear();
           liveVessels.forEach(v => {
             if (!v.lat || !v.lon) return;
-            const icon = L.divIcon({
-              className: "transit-vehicle-divicon",
-              html: `<div class="transit-svg-badge badge-ferry">${buildFerrySvg()}<span>${v.name || "WSF"}</span></div>`,
-              iconSize: [0, 0],
-              iconAnchor: [0, 0]
-            });
-            L.marker([v.lat, v.lon], { icon })
-              .bindPopup(`<strong>M/V ${v.name || "Ferry"}</strong><br>${v.route || "Puget Sound Route"}<br>Speed: ${Math.round(v.speed || 0)} kts`)
-              .addTo(ferriesLayer);
+            ferriesLayer.add(
+              v.lat, v.lon,
+              `<div class="transit-svg-badge badge-ferry">${buildFerrySvg()}<span>${esc(v.name || "WSF")}</span></div>`,
+              `<strong>M/V ${esc(v.name || "Ferry")}</strong><br>${esc(v.route || "Puget Sound Route")}<br>Speed: ${Math.round(v.speed || 0)} kts`
+            );
           });
         }
       })
@@ -807,55 +804,50 @@ meta_description: "Live Puget Sound transit tracker, bus and rail telemetry, WSF
     } catch (e) {}
   }
 
-  /* 3. Multi-Layer Regional Transit Map (No City Perimeter Outline) */
+  /* Multi-Layer Regional Transit Map (No City Perimeter Outline) (MapLibre + PMTiles, dark) */
   function initTransitMap() {
     const mapEl = document.getElementById("transitMapNode");
-    if (!mapEl || typeof L === "undefined") {
+    if (!mapEl || !window.MSSMap || !window.MSSMarkerLayer) {
       initFerries(null);
       return;
     }
-
-    const map = L.map("transitMapNode", {
-      center: [mapLat, mapLon],
-      zoom: 10,
-      scrollWheelZoom: false
+    window.MSSMap.create(mapEl, { center: [mapLon, mapLat], zoom: 9, flavor: "dark" }).then(function(map) {
+      map.on("load", function() { buildTransitMap(map); });
     });
+  }
 
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-      attribution: "Esri, HERE, Garmin",
-      maxZoom: 16
-    }).addTo(map);
+  function buildTransitMap(map) {
+    const gl = window.maplibregl;
+    const esc = window.MSSMarkerLayer.esc;
 
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
-      maxZoom: 16,
-      pane: "overlayPane"
-    }).addTo(map);
+    /* Keep place names above the traffic overlay */
+    let firstSymbol = null;
+    map.getStyle().layers.some(l => { if (l.type === "symbol") { firstSymbol = l.id; return true; } return false; });
 
     function isInPugetSoundRegion(lat, lon) {
       return lat >= 47.10 && lat <= 48.35 && lon >= -122.70 && lon <= -121.25;
     }
 
-    const trafficLayer = L.tileLayer(`${apiBase}/tiles/traffic/{z}/{x}/{y}.png`, { opacity: 0.82, maxZoom: 16 }).addTo(map);
-    const busesLayer = L.layerGroup().addTo(map);
-    const trainsLayer = L.layerGroup().addTo(map);
-    const ferriesLayer = L.layerGroup();
-    const constructionLayer = L.layerGroup();
+    map.addSource("traffic", { type: "raster", tiles: [`${apiBase}/tiles/traffic/{z}/{x}/{y}.png`], tileSize: 256, maxzoom: 16 });
+    map.addLayer({ id: "traffic", type: "raster", source: "traffic", paint: { "raster-opacity": 0.82 } }, firstSymbol);
+
+    const busesLayer = window.MSSMarkerLayer.create(map, true);
+    const trainsLayer = window.MSSMarkerLayer.create(map, true);
+    const ferriesLayer = window.MSSMarkerLayer.create(map, false);
+    const constructionLayer = window.MSSMarkerLayer.create(map, false);
 
     const cPayload = document.getElementById("constructionPayload");
     if (cPayload) {
       try {
         const alerts = JSON.parse(cPayload.textContent);
-        alerts.forEach(a => {
+        alerts.forEach((a, idx) => {
           if (!a.latitude || !a.longitude) return;
-          const cIcon = L.divIcon({
-            className: "transit-vehicle-divicon",
-            html: `<div class="transit-svg-badge badge-construction">${buildConeSvg()}<span>Work Zone</span></div>`,
-            iconSize: [0, 0],
-            iconAnchor: [0, 0]
-          });
-          L.marker([a.latitude, a.longitude], { icon: cIcon })
-            .bindPopup(`<strong>${a.event_category || "Construction"}</strong><br>${a.headline || ""}`)
-            .addTo(constructionLayer);
+          const aLat = a.latitude, aLon = a.longitude;
+          constructionLayer.add(
+            aLat, aLon,
+            `<div class="transit-svg-badge badge-construction">${buildConeSvg()}<span>Work Zone</span></div>`,
+            `<strong>${esc(a.event_category || "Construction")}</strong><br>${esc(a.headline || "")}`
+          );
         });
       } catch (e) {}
     }
@@ -866,16 +858,16 @@ meta_description: "Live Puget Sound transit tracker, bus and rail telemetry, WSF
 
     async function syncVehicles() {
       if (!layerState.buses && !layerState.trains) {
-        busesLayer.clearLayers();
-        trainsLayer.clearLayers();
+        busesLayer.clear();
+        trainsLayer.clear();
         return;
       }
       try {
         const res = await fetch(`${apiBase}/transit/vehicles`);
         if (!res.ok) return;
         const data = await res.json();
-        busesLayer.clearLayers();
-        trainsLayer.clearLayers();
+        busesLayer.clear();
+        trainsLayer.clear();
 
         data.forEach(v => {
           if (!v.lat || !v.lon || !isInPugetSoundRegion(v.lat, v.lon)) return;
@@ -885,18 +877,11 @@ meta_description: "Live Puget Sound transit tracker, bus and rail telemetry, WSF
 
           const label = v.route || (isRail ? "Link" : "Bus");
           const svgMarkup = isRail ? buildTrainSvg(v.mode) : buildBusSvg(v.agency);
-          const icon = L.divIcon({
-            className: "transit-vehicle-divicon",
-            html: `<div class="transit-svg-badge">${svgMarkup}<span>${label}</span></div>`,
-            iconSize: [0, 0],
-            iconAnchor: [0, 0]
-          });
-
-          const marker = L.marker([v.lat, v.lon], { icon })
-            .bindPopup(`<strong>${v.agencyName || "Transit"} &bull; ${label}</strong><br>${v.headsign || "In Service"}`);
-
-          if (isRail) trainsLayer.addLayer(marker);
-          else busesLayer.addLayer(marker);
+          (isRail ? trainsLayer : busesLayer).add(
+            v.lat, v.lon,
+            `<div class="transit-svg-badge">${svgMarkup}<span>${esc(label)}</span></div>`,
+            `<strong>${esc(v.agencyName || "Transit")} &bull; ${esc(label)}</strong><br>${esc(v.headsign || "In Service")}`
+          );
         });
 
         const d = new Date();
@@ -919,23 +904,22 @@ meta_description: "Live Puget Sound transit tracker, bus and rail telemetry, WSF
     document.querySelectorAll("[data-layer-toggle]").forEach(btn => {
       btn.addEventListener("click", function() {
         const key = btn.getAttribute("data-layer-toggle");
+        if (!(key in layerState)) return;
         layerState[key] = !layerState[key];
         btn.classList.toggle("is-active", layerState[key]);
         btn.setAttribute("aria-pressed", layerState[key] ? "true" : "false");
 
-        if (key === "traffic") layerState.traffic ? trafficLayer.addTo(map) : map.removeLayer(trafficLayer);
+        if (key === "traffic") map.setLayoutProperty("traffic", "visibility", layerState.traffic ? "visible" : "none");
         if (key === "buses") {
-          layerState.buses ? busesLayer.addTo(map) : map.removeLayer(busesLayer);
+          layerState.buses ? busesLayer.show() : busesLayer.hide();
           if (layerState.buses) syncVehicles();
         }
         if (key === "trains") {
-          layerState.trains ? trainsLayer.addTo(map) : map.removeLayer(trainsLayer);
+          layerState.trains ? trainsLayer.show() : trainsLayer.hide();
           if (layerState.trains) syncVehicles();
         }
-        if (key === "ferries") {
-          layerState.ferries ? ferriesLayer.addTo(map) : map.removeLayer(ferriesLayer);
-        }
-        if (key === "construction") layerState.construction ? constructionLayer.addTo(map) : map.removeLayer(constructionLayer);
+        if (key === "ferries") layerState.ferries ? ferriesLayer.show() : ferriesLayer.hide();
+        if (key === "construction") layerState.construction ? constructionLayer.show() : constructionLayer.hide();
       });
     });
 
@@ -945,17 +929,8 @@ meta_description: "Live Puget Sound transit tracker, bus and rail telemetry, WSF
 
   hydrateAirports();
 
-  if (typeof L !== "undefined") {
-    initTransitMap();
-  } else {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-    document.head.appendChild(link);
-    const script = document.createElement("script");
-    script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-    script.onload = initTransitMap;
-    document.body.appendChild(script);
-  }
+  document.addEventListener("DOMContentLoaded", initTransitMap);
 })();
 </script>
+<script src="/assets/js/mss-map.js" defer></script>
+<script src="/assets/js/marker-layer.js" defer></script>

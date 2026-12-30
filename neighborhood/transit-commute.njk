@@ -267,7 +267,7 @@ eleventyComputed:
           </span>
         </div>
 
-        <div class="map-attribution-pill">OneBusAway / TomTom / WSDOT / ESRI</div>
+        <div class="map-attribution-pill">OneBusAway / TomTom / WSDOT</div>
       </div>
     </div>
   </section>
@@ -1182,18 +1182,15 @@ eleventyComputed:
         renderAccordion(liveVessels, true);
 
         if (ferriesLayer && liveVessels.length > 0) {
-          ferriesLayer.clearLayers();
+          const esc = window.MSSMarkerLayer.esc;
+          ferriesLayer.clear();
           liveVessels.forEach(v => {
             if (!v.lat || !v.lon) return;
-            const icon = L.divIcon({
-              className: "transit-vehicle-divicon",
-              html: `<div class="transit-svg-badge badge-ferry">${buildFerrySvg()}<span>${v.name || "WSF"}</span></div>`,
-              iconSize: [0, 0],
-              iconAnchor: [0, 0]
-            });
-            L.marker([v.lat, v.lon], { icon })
-              .bindPopup(`<strong>M/V ${v.name || "Ferry"}</strong><br>${v.route || "Puget Sound Route"}<br>Speed: ${Math.round(v.speed || 0)} kts`)
-              .addTo(ferriesLayer);
+            ferriesLayer.add(
+              v.lat, v.lon,
+              `<div class="transit-svg-badge badge-ferry">${buildFerrySvg()}<span>${esc(v.name || "WSF")}</span></div>`,
+              `<strong>M/V ${esc(v.name || "Ferry")}</strong><br>${esc(v.route || "Puget Sound Route")}<br>Speed: ${Math.round(v.speed || 0)} kts`
+            );
           });
         }
       })
@@ -1423,72 +1420,58 @@ eleventyComputed:
     } catch (e) {}
   }
 
-  /* 4. Multi-Layer Transit Map */
+  /* Multi-Layer Transit Map (MapLibre + PMTiles, dark) */
   function initTransitMap() {
     const mapEl = document.getElementById("transitMapNode");
-    if (!mapEl || typeof L === "undefined") {
+    if (!mapEl || !window.MSSMap || !window.MSSMarkerLayer) {
       initFerries(null);
       return;
     }
-
-    const map = L.map("transitMapNode", {
-      center: [mapLat, mapLon],
-      zoom: 12,
-      scrollWheelZoom: false
+    window.MSSMap.create(mapEl, { center: [mapLon, mapLat], zoom: 11, flavor: "dark" }).then(function(map) {
+      map.on("load", function() { buildTransitMap(map); });
     });
+  }
 
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-      attribution: "Esri, HERE, Garmin",
-      maxZoom: 16
-    }).addTo(map);
+  function buildTransitMap(map) {
+    const gl = window.maplibregl;
+    const esc = window.MSSMarkerLayer.esc;
 
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {
-      maxZoom: 16,
-      pane: "overlayPane"
-    }).addTo(map);
+    /* Keep place names above the traffic overlay */
+    let firstSymbol = null;
+    map.getStyle().layers.some(l => { if (l.type === "symbol") { firstSymbol = l.id; return true; } return false; });
 
-    let boundaryRings = [];
-    let paddedBounds = null;
+    /* City outline: frames the map and limits vehicles to the city area */
+    let cityBox = null;
     const bPayload = document.getElementById("boundaryPayload");
     if (bPayload) {
       try {
         const geom = JSON.parse(bPayload.textContent);
-        if (geom) {
-          const cityPolygon = L.geoJSON(geom, {
-            style: { color: "#1E4D6B", weight: 2.5, fillColor: "#1E4D6B", fillOpacity: 0.05 }
-          }).addTo(map);
-          const b = cityPolygon.getBounds();
-          map.fitBounds(b, { padding: [20, 20] });
-          paddedBounds = b.pad(0.08);
-
-          if (geom.type === "Polygon") boundaryRings.push(geom.coordinates[0]);
-          if (geom.type === "MultiPolygon") geom.coordinates.forEach(poly => boundaryRings.push(poly[0]));
+        if (geom && geom.coordinates) {
+          map.addSource("city-boundary", { type: "geojson", data: { type: "Feature", properties: {}, geometry: geom } });
+          map.addLayer({ id: "city-boundary-fill", type: "fill", source: "city-boundary", paint: { "fill-color": "#7CC0EC", "fill-opacity": 0.06 } }, firstSymbol);
+          map.addLayer({ id: "city-boundary-line", type: "line", source: "city-boundary", paint: { "line-color": "#7CC0EC", "line-width": 2.5 } }, firstSymbol);
+          const bb = new gl.LngLatBounds();
+          (function walk(c) { if (typeof c[0] === "number") bb.extend([c[0], c[1]]); else c.forEach(walk); })(geom.coordinates);
+          map.fitBounds(bb, { padding: 20, duration: 0 });
+          const padLng = (bb.getEast() - bb.getWest()) * 0.08;
+          const padLat = (bb.getNorth() - bb.getSouth()) * 0.08;
+          cityBox = [bb.getWest() - padLng, bb.getSouth() - padLat, bb.getEast() + padLng, bb.getNorth() + padLat];
         }
       } catch (e) {}
     }
 
     function isInsideCityArea(lat, lon) {
-      if (!paddedBounds) return haversineMiles(mapLat, mapLon, lat, lon) <= 4.5;
-      if (!paddedBounds.contains([lat, lon])) return false;
-      for (let r = 0; r < boundaryRings.length; r++) {
-        const ring = boundaryRings[r];
-        let inside = false;
-        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-          const xi = ring[i][0], yi = ring[i][1];
-          const xj = ring[j][0], yj = ring[j][1];
-          const intersect = ((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-9) + xi);
-          if (intersect) inside = !inside;
-        }
-        if (inside) return true;
-      }
-      return paddedBounds.contains([lat, lon]);
+      if (!cityBox) return haversineMiles(mapLat, mapLon, lat, lon) <= 4.5;
+      return lon >= cityBox[0] && lon <= cityBox[2] && lat >= cityBox[1] && lat <= cityBox[3];
     }
 
-    const trafficLayer = L.tileLayer(`${apiBase}/tiles/traffic/{z}/{x}/{y}.png`, { opacity: 0.82, maxZoom: 16 }).addTo(map);
-    const busesLayer = L.layerGroup().addTo(map);
-    const trainsLayer = L.layerGroup().addTo(map);
-    const ferriesLayer = L.layerGroup();
-    const constructionLayer = L.layerGroup();
+    map.addSource("traffic", { type: "raster", tiles: [`${apiBase}/tiles/traffic/{z}/{x}/{y}.png`], tileSize: 256, maxzoom: 16 });
+    map.addLayer({ id: "traffic", type: "raster", source: "traffic", paint: { "raster-opacity": 0.82 } }, firstSymbol);
+
+    const busesLayer = window.MSSMarkerLayer.create(map, true);
+    const trainsLayer = window.MSSMarkerLayer.create(map, true);
+    const ferriesLayer = window.MSSMarkerLayer.create(map, false);
+    const constructionLayer = window.MSSMarkerLayer.create(map, false);
 
     const cPayload = document.getElementById("constructionPayload");
     if (cPayload) {
@@ -1497,15 +1480,11 @@ eleventyComputed:
         alerts.forEach((a, idx) => {
           const aLat = a.latitude || (mapLat + ((idx % 5) - 2) * 0.004);
           const aLon = a.longitude || (mapLon + (((idx * 2) % 5) - 2) * 0.005);
-          const cIcon = L.divIcon({
-            className: "transit-vehicle-divicon",
-            html: `<div class="transit-svg-badge badge-construction">${buildConeSvg()}<span>Work Zone</span></div>`,
-            iconSize: [0, 0],
-            iconAnchor: [0, 0]
-          });
-          L.marker([aLat, aLon], { icon: cIcon })
-            .bindPopup(`<strong>${a.event_category || "Construction"}</strong><br>${a.headline || ""}`)
-            .addTo(constructionLayer);
+          constructionLayer.add(
+            aLat, aLon,
+            `<div class="transit-svg-badge badge-construction">${buildConeSvg()}<span>Work Zone</span></div>`,
+            `<strong>${esc(a.event_category || "Construction")}</strong><br>${esc(a.headline || "")}`
+          );
         });
       } catch (e) {}
     }
@@ -1516,16 +1495,16 @@ eleventyComputed:
 
     async function syncVehicles() {
       if (!layerState.buses && !layerState.trains) {
-        busesLayer.clearLayers();
-        trainsLayer.clearLayers();
+        busesLayer.clear();
+        trainsLayer.clear();
         return;
       }
       try {
         const res = await fetch(`${apiBase}/transit/vehicles`);
         if (!res.ok) return;
         const data = await res.json();
-        busesLayer.clearLayers();
-        trainsLayer.clearLayers();
+        busesLayer.clear();
+        trainsLayer.clear();
 
         data.forEach(v => {
           if (!v.lat || !v.lon || !isInsideCityArea(v.lat, v.lon)) return;
@@ -1535,18 +1514,11 @@ eleventyComputed:
 
           const label = v.route || (isRail ? "Link" : "Bus");
           const svgMarkup = isRail ? buildTrainSvg(v.mode) : buildBusSvg(v.agency);
-          const icon = L.divIcon({
-            className: "transit-vehicle-divicon",
-            html: `<div class="transit-svg-badge">${svgMarkup}<span>${label}</span></div>`,
-            iconSize: [0, 0],
-            iconAnchor: [0, 0]
-          });
-
-          const marker = L.marker([v.lat, v.lon], { icon })
-            .bindPopup(`<strong>${v.agencyName || "Transit"} &bull; ${label}</strong><br>${v.headsign || "In Service"}`);
-
-          if (isRail) trainsLayer.addLayer(marker);
-          else busesLayer.addLayer(marker);
+          (isRail ? trainsLayer : busesLayer).add(
+            v.lat, v.lon,
+            `<div class="transit-svg-badge">${svgMarkup}<span>${esc(label)}</span></div>`,
+            `<strong>${esc(v.agencyName || "Transit")} &bull; ${esc(label)}</strong><br>${esc(v.headsign || "In Service")}`
+          );
         });
 
         const d = new Date();
@@ -1569,23 +1541,22 @@ eleventyComputed:
     document.querySelectorAll("[data-layer-toggle]").forEach(btn => {
       btn.addEventListener("click", function() {
         const key = btn.getAttribute("data-layer-toggle");
+        if (!(key in layerState)) return;
         layerState[key] = !layerState[key];
         btn.classList.toggle("is-active", layerState[key]);
         btn.setAttribute("aria-pressed", layerState[key] ? "true" : "false");
 
-        if (key === "traffic") layerState.traffic ? trafficLayer.addTo(map) : map.removeLayer(trafficLayer);
+        if (key === "traffic") map.setLayoutProperty("traffic", "visibility", layerState.traffic ? "visible" : "none");
         if (key === "buses") {
-          layerState.buses ? busesLayer.addTo(map) : map.removeLayer(busesLayer);
+          layerState.buses ? busesLayer.show() : busesLayer.hide();
           if (layerState.buses) syncVehicles();
         }
         if (key === "trains") {
-          layerState.trains ? trainsLayer.addTo(map) : map.removeLayer(trainsLayer);
+          layerState.trains ? trainsLayer.show() : trainsLayer.hide();
           if (layerState.trains) syncVehicles();
         }
-        if (key === "ferries") {
-          layerState.ferries ? ferriesLayer.addTo(map) : map.removeLayer(ferriesLayer);
-        }
-        if (key === "construction") layerState.construction ? constructionLayer.addTo(map) : map.removeLayer(constructionLayer);
+        if (key === "ferries") layerState.ferries ? ferriesLayer.show() : ferriesLayer.hide();
+        if (key === "construction") layerState.construction ? constructionLayer.show() : constructionLayer.hide();
       });
     });
 
@@ -1596,17 +1567,8 @@ eleventyComputed:
   hydrateHubsAndAirportsTravel();
   hydrateAirports();
 
-  if (typeof L !== "undefined") {
-    initTransitMap();
-  } else {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
-    document.head.appendChild(link);
-    const script = document.createElement("script");
-    script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-    script.onload = initTransitMap;
-    document.body.appendChild(script);
-  }
+  document.addEventListener("DOMContentLoaded", initTransitMap);
 })();
 </script>
+<script src="/assets/js/mss-map.js" defer></script>
+<script src="/assets/js/marker-layer.js" defer></script>
