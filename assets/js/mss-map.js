@@ -10,8 +10,8 @@
     pmtiles: 'https://unpkg.com/pmtiles@4.5.0/dist/pmtiles.js',
     basemaps: 'https://unpkg.com/@protomaps/basemaps@5.7.2/dist/basemaps.js'
   };
-  var GLYPHS = 'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf';
-  var SPRITE = 'https://protomaps.github.io/basemaps-assets/sprites/v4/';
+  var GLYPHS = 'https://assets.myseattlesearch.com/map-assets/fonts/{fontstack}/{range}.pbf';
+  var SPRITE = 'https://assets.myseattlesearch.com/map-assets/sprites/v4/';
   var HANDOFF_ZOOM = 7; /* world overview below this zoom, Washington tiles at and above it */
   var libsPromise = null;
 
