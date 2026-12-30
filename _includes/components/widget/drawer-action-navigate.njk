@@ -1,13 +1,9 @@
-{#
-  COMPONENT: Navigate sheet (widget.drawer.action.navigate)
-  Replaces the old hamburger menu. Site map + "On this page" jump list.
-  JS contract preserved: openNavigateDrawer / closeNavigateDrawer / handleSectionJump.
-#}
+{# Site menu shared by all pages with the floating dock. #}
 <div id="drawer-action-navigate"
      class="action-drawer-bottom navigate-drawer"
      role="dialog"
      aria-modal="true"
-     aria-label="Navigate The Neighborhood">
+     aria-label="Site menu">
 
   <div class="drawer-scrim" onclick="closeNavigateDrawer()"></div>
 
@@ -15,7 +11,7 @@
     <div class="drawer-grab-handle" aria-hidden="true"></div>
 
     <div class="card-header-split">
-      <h3 class="text-section-title">Navigate</h3>
+      <h3 class="text-section-title">Site menu</h3>
       <button type="button" class="btn-drawer-close" aria-label="Close navigation" onclick="closeNavigateDrawer()">&#10005;</button>
     </div>
 
@@ -23,16 +19,6 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
       Search the site
     </button>
-
-    {# On this page: filled by script. Hidden until it has entries. #}
-    <div class="nav-group is-hidden" id="navigatePageGroup">
-      <span class="overline">On this page</span>
-      <nav class="nav-list navigate-section-list" id="navigateSectionList">
-        <a href="#main-content" onclick="handleSectionJump(event, 'main-content')" class="navigate-list-item">
-          <span>Return to top</span><span aria-hidden="true">&uarr;</span>
-        </a>
-      </nav>
-    </div>
 
     <div class="nav-group">
       <span class="overline">Neighborhoods</span>
@@ -94,52 +80,19 @@
       const drawer = document.getElementById('drawer-action-navigate');
       if (!drawer) return;
 
-      const list = document.getElementById('navigateSectionList');
-      const group = document.getElementById('navigatePageGroup');
-      const sections = document.querySelectorAll('#main-content section[id]');
-
-      if (list && sections.length > 0 && list.children.length === 1) {
-        sections.forEach(sec => {
-          const formalTitle = sec.getAttribute('data-nav-title')
-            || sec.querySelector('.text-section-title')?.textContent.trim()
-            || sec.querySelector('h1, h2')?.textContent.trim()
-            || sec.id.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-          const link = document.createElement('a');
-          link.href = '#' + sec.id;
-          link.className = 'navigate-list-item';
-          const label = document.createElement('span');
-          label.textContent = formalTitle;
-          const arrow = document.createElement('span');
-          arrow.setAttribute('aria-hidden', 'true');
-          arrow.innerHTML = '&rarr;';
-          link.append(label, arrow);
-          link.onclick = (e) => handleSectionJump(e, sec.id);
-          list.appendChild(link);
-        });
-      }
-      if (group && list && list.children.length > 1) group.classList.remove('is-hidden');
-
       drawer.classList.add('is-open');
       document.body.style.overflow = 'hidden';
+      drawer.querySelector('.drawer-panel').scrollTop = 0;
+      drawer.querySelector('.btn-drawer-close').focus({ preventScroll: true });
     }
 
     function closeNavigateDrawer() {
       const drawer = document.getElementById('drawer-action-navigate');
-      if (drawer) {
+      if (drawer?.classList.contains('is-open')) {
         drawer.classList.remove('is-open');
         document.body.style.overflow = '';
+        document.querySelector('.actionbar-nav-trigger')?.focus({ preventScroll: true });
       }
-    }
-
-    function handleSectionJump(e, id) {
-      e.preventDefault();
-      closeNavigateDrawer();
-      if (id === 'main-content' || id === 'top') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
-      const el = document.getElementById(id);
-      if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 120);
     }
 
     document.addEventListener('keydown', (e) => {
