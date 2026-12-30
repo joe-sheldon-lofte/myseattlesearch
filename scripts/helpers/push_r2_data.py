@@ -89,6 +89,9 @@ def push_all_r2_data():
 
             full_path = os.path.join(root, fname)
             rel_path = os.path.relpath(full_path, DATA_DIR).replace("\\", "/")
+            # Never push a stale copy downloaded before the Radar publisher ran.
+            if rel_path in ("hourly_market.json", "hourly_market_historical.json"):
+                continue
             r2_key = f"{R2_PREFIX}{rel_path}"
             file_hash = local_md5(full_path)
 

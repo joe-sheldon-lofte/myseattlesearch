@@ -311,8 +311,6 @@ def do_city_dict(ctx, slice_type):
 CITY_ROWS = {
     "neighborhoods/city_data": ("city_data.json", "single"),
     "neighborhoods/commute_hub_baselines": ("commute_hub_baselines.json", "single"),
-    "neighborhoods/hourly_market_historical": ("hourly_market_historical.json", "list"),
-    "neighborhoods/hourly_market": ("hourly_market.json", "list"),
     "neighborhoods/redfin_stats": ("redfin_stats.json", "list"),
     "neighborhoods/events": ("events.json", "list"),
 }

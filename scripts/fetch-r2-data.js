@@ -61,6 +61,10 @@ async function main() {
   fs.mkdirSync(LOCAL_DATA_DIR, { recursive: true });
   const r2Keys = await listR2JsonKeys();
 
+  for (const key of ["data/hourly_market.json", "data/hourly_market_historical.json"]) {
+    if (!r2Keys.has(key)) throw new Error("Missing Radar publication " + key);
+  }
+
   // One-time seed: upload any local data/*.json files not yet in R2 data/
   const localFiles = fs.readdirSync(LOCAL_DATA_DIR).filter(f => f.endsWith(".json"));
   for (const file of localFiles) {
