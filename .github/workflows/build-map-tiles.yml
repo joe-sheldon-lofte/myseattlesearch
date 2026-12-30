@@ -1,0 +1,95 @@
+name: Build map tiles and upload to R2
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload to R2 (turn off to only build and measure)"
+        required: true
+        default: true
+        type: boolean
+      washington_maxzoom:
+        description: "Washington State max zoom"
+        required: true
+        default: "15"
+      world_maxzoom:
+        description: "World overview max zoom"
+        required: true
+        default: "6"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      BUCKET: myseattlesearch-assets
+      PREFIX: pmtiles
+      WA_BBOX: "-124.9,45.5,-116.9,49.1"
+    steps:
+      - name: Get the pmtiles tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo protomaps/go-pmtiles --pattern '*Linux_x86_64.tar.gz' --output pmtiles.tar.gz
+          tar -xzf pmtiles.tar.gz pmtiles
+
+      - name: Find a recent Protomaps planet build
+        id: planet
+        run: |
+          for back in 1 2 3 4 5 6 7; do
+            d=$(date -u -d "$back days ago" +%Y%m%d)
+            url="https://build.protomaps.com/${d}.pmtiles"
+            if curl -sfI "$url" > /dev/null; then
+              echo "url=$url" >> "$GITHUB_OUTPUT"
+              echo "date=$d" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "No planet build found in the last 7 days" >&2
+          exit 1
+
+      - name: Build Washington State tiles
+        run: |
+          ./pmtiles extract "${{ steps.planet.outputs.url }}" washington.pmtiles \
+            --bbox="$WA_BBOX" --maxzoom="${{ github.event.inputs.washington_maxzoom }}"
+
+      - name: Build world overview tiles
+        run: |
+          ./pmtiles extract "${{ steps.planet.outputs.url }}" world-overview.pmtiles \
+            --maxzoom="${{ github.event.inputs.world_maxzoom }}"
+
+      - name: Check the files
+        run: |
+          ./pmtiles show washington.pmtiles | head -n 20
+          ./pmtiles show world-overview.pmtiles | head -n 20
+          {
+            echo "## Map tiles built"
+            echo "Source build: ${{ steps.planet.outputs.date }}"
+            echo ""
+            echo '```'
+            ls -lh washington.pmtiles world-overview.pmtiles
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload to R2
+        if: ${{ github.event.inputs.upload == 'true' }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.CF_MASTER_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CF_MASTER_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: ${{ secrets.CF_MASTER_S3_API_ENDPOINT }}
+        run: |
+          for f in washington.pmtiles world-overview.pmtiles; do
+            aws s3 cp "$f" "s3://${BUCKET}/${PREFIX}/${f}" --endpoint-url "$R2_ENDPOINT" --no-progress
+          done
+          aws s3 ls "s3://${BUCKET}/${PREFIX}/" --endpoint-url "$R2_ENDPOINT" | tee uploaded.txt
+          {
+            echo ""
+            echo "### Uploaded to R2 (${BUCKET}/${PREFIX}/)"
+            echo '```'
+            cat uploaded.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
