@@ -110,7 +110,11 @@
         {% if city and city.City and seg == (city.City | slugify) %}
           {% set _crumb_label = city.City %}
         {% endif %}
-        {% set _ = schema_breadcrumbs.push({ "name": _crumb_label, "url": "https://myseattlesearch.com" ~ _crumb_acc ~ "/" }) %}
+        {# A path segment is not necessarily a published landing page. #}
+        {% set _crumb_path = _crumb_acc ~ "/" %}
+        {% if _crumb_path == page.url or (_crumb_path | hasPage(collections.all)) %}
+          {% set _ = schema_breadcrumbs.push({ "name": _crumb_label, "url": "https://myseattlesearch.com" ~ _crumb_path }) %}
+        {% endif %}
       {% endif %}
     {% endfor %}
     {% include "components/schema/breadcrumblist.njk" ignore missing %}
