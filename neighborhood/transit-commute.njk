@@ -865,41 +865,7 @@ eleventyComputed:
 {{ alert_list | dump | safe }}
 </script>
 
-<script id="ferrySchedulesPayload" type="application/json">
-[
-  {% if ferry_schedules and ferry_schedules.routes %}
-    {% for r_key, r_obj in ferry_schedules.routes %}
-      {
-        "slug": {{ r_obj.route_slug | dump | safe }},
-        "routeId": {{ r_obj.route_id }},
-        "description": {{ r_obj.description | dump | safe }},
-        "vessels": {{ r_obj.assigned_vessels | dump | safe }},
-        "disruptions": {{ (r_obj.service_disruptions or []) | dump | safe }},
-        "terminals": [
-          {% for t in r_obj.terminals %}
-            { "id": {{ t.terminal_id }}, "name": {{ t.name | dump | safe }}, "lat": {{ t.latitude }}, "lon": {{ t.longitude }} }{% if not loop.last %},{% endif %}
-          {% endfor %}
-        ],
-        "sailings": [
-          {% for d_key, d_obj in r_obj.schedules %}
-            {% for s in d_obj.sailings %}
-              {
-                "fromId": {{ s.departing_terminal_id }},
-                "from": {{ s.departing_terminal_name | dump | safe }},
-                "toId": {{ s.arriving_terminal_id }},
-                "to": {{ s.arriving_terminal_name | dump | safe }},
-                "dep": {{ s.departing_time | dump | safe }},
-                "vessel": {{ (s.vessel_name or "") | dump | safe }}
-              },
-            {% endfor %}
-          {% endfor %}
-          null
-        ]
-      }{% if not loop.last %},{% endif %}
-    {% endfor %}
-  {% endif %}
-]
-</script>
+<script id="ferrySchedulesPayload" type="application/json">{{ ferry_schedules | ferryRows | schemaJson | safe }}</script>
 
 <script>
 (function() {
@@ -998,8 +964,9 @@ eleventyComputed:
 
     routes.forEach(r => {
       r.sailings = (r.sailings || [])
-        .filter(s => s && s.dep)
-        .map(s => ({ ...s, depMs: Date.parse(s.dep), spaces: null }))
+        .map(([fromId, from, toId, to, dep, vessel]) => ({
+          fromId, from, toId, to, dep, vessel, depMs: Date.parse(dep), spaces: null
+        }))
         .filter(s => !isNaN(s.depMs) && s.depMs >= (nowMs - 5 * 60000) && s.depMs <= horizonMs)
         .sort((a, b) => a.depMs - b.depMs);
 
@@ -1570,7 +1537,19 @@ eleventyComputed:
   hydrateHubsAndAirportsTravel();
   hydrateAirports();
 
-  document.addEventListener("DOMContentLoaded", initTransitMap);
+  // Start the below-fold map shortly before it or the ferry panel is needed.
+  document.addEventListener("DOMContentLoaded", function() {
+    const map = document.getElementById("transit-map");
+    if (!map || !window.IntersectionObserver) return initTransitMap();
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      initTransitMap();
+    }, { rootMargin: "600px 0px" });
+    observer.observe(map);
+    const ferries = document.getElementById("wsdot-ferries");
+    if (ferries) observer.observe(ferries);
+  });
 })();
 </script>
 <script src="/assets/js/mss-map.js" defer></script>

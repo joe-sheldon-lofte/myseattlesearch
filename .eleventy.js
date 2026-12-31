@@ -118,7 +118,32 @@ module.exports = function(eleventyConfig) {
   });
 
   // Passthrough Asset Copies (strictly lowercase directory paths)
-  eleventyConfig.addPassthroughCopy("style.css");
+  // Preserve the source cascade while avoiding a second network waterfall.
+  eleventyConfig.addWatchTarget("style.css");
+  eleventyConfig.addWatchTarget("css/");
+  eleventyConfig.addFilter("siteStyles", () =>
+    fs.readFileSync("style.css", "utf8").replace(
+      /@import\s+url\(['"](css\/[\w./-]+\.css)['"]\);/g,
+      (_, file) => fs.readFileSync(file, "utf8")
+    )
+  );
+
+  // Compact sailing rows share a fixed order with the transit page decoder.
+  eleventyConfig.addFilter("ferryRows", data =>
+    Object.values(data?.routes || {}).map(r => ({
+      slug: r.route_slug, routeId: Number(r.route_id), description: r.description,
+      vessels: r.assigned_vessels, disruptions: r.service_disruptions || [],
+      terminals: Object.values(r.terminals || {}).map(t => ({
+        id: Number(t.terminal_id), name: t.name, lat: Number(t.latitude), lon: Number(t.longitude)
+      })),
+      sailings: Object.values(r.schedules || {}).flatMap(day =>
+        (day.sailings || []).map(s => [
+          Number(s.departing_terminal_id), s.departing_terminal_name,
+          Number(s.arriving_terminal_id), s.arriving_terminal_name,
+          s.departing_time, s.vessel_name || ""
+        ]))
+    }))
+  );
   eleventyConfig.addPassthroughCopy("css");
   eleventyConfig.addPassthroughCopy("assets"); // Automatically passes through assets/js/*
   eleventyConfig.addPassthroughCopy("contact.vcf");

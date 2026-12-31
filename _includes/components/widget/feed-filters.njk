@@ -85,12 +85,26 @@ document.addEventListener('DOMContentLoaded', function () {
     return cs.length === 1 && cs[0] === state.city;
   }
 
+  // News already renders the complete searchable text. Index it on first use.
+  var index = new WeakMap();
+  function searchText(item) {
+    if (item.hasAttribute('data-text')) return item.getAttribute('data-text');
+    if (!index.has(item)) {
+      var fields = ['.feed-title', '.feed-excerpt', '.feed-source'];
+      index.set(item, fields.map(function (selector) {
+        var el = item.querySelector(selector);
+        return el ? el.textContent : '';
+      }).join(' ').toLowerCase().replace(/"/g, ''));
+    }
+    return index.get(item);
+  }
+
   function apply() {
     var q = state.q.trim().toLowerCase(), shown = 0, lead = null;
     items.forEach(function (it) {
       var ok = cityOk(it);
       if (ok && state.topic) ok = words(it.getAttribute('data-cats')).indexOf(state.topic) > -1;
-      if (ok && q) ok = (it.getAttribute('data-text') || '').indexOf(q) > -1;
+      if (ok && q) ok = searchText(it).indexOf(q) > -1;
       it.hidden = !ok;
       it.classList.remove('is-lead');
       if (ok) { shown++; if (!lead) lead = it; }

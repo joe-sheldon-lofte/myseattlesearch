@@ -33,64 +33,64 @@ meta_description: "One news feed for King and Snohomish Counties. Filter by neig
     {% include "components/widget/feed-filters.njk" %}
 
     <div class="feed-grid" data-feed>
-      {% if market_news %}
-        {% for article in market_news %}
-          {% if article.title and (article.url or article.link) %}
+      {% if market_news -%}
+        {% for article in market_news -%}
+          {% if article.title and (article.url or article.link) -%}
 
-            {# Cities this story is attached to (ignores regions like "eastside") #}
-            {% set a_cities = [] %}
-            {% if article.cities %}
-              {% for c in article.cities %}
-                {% set c_slug = c | slugify %}
-                {% if (c_slug in city_slugs) and (c_slug not in a_cities) %}{% set _ = a_cities.push(c_slug) %}{% endif %}
-              {% endfor %}
-            {% endif %}
-            {% if article.tags %}
-              {% for t in article.tags %}
-                {% set t_slug = t | slugify %}
-                {% if (t_slug in city_slugs) and (t_slug not in a_cities) %}{% set _ = a_cities.push(t_slug) %}{% endif %}
-              {% endfor %}
-            {% endif %}
+            {# Cities this story is attached to (ignores regions like "eastside") -#}
+            {% set a_cities = [] -%}
+            {% if article.cities -%}
+              {% for c in article.cities -%}
+                {% set c_slug = c | slugify -%}
+                {% if (c_slug in city_slugs) and (c_slug not in a_cities) -%}{% set _ = a_cities.push(c_slug) -%}{% endif -%}
+              {% endfor -%}
+            {% endif -%}
+            {% if article.tags -%}
+              {% for t in article.tags -%}
+                {% set t_slug = t | slugify -%}
+                {% if (t_slug in city_slugs) and (t_slug not in a_cities) -%}{% set _ = a_cities.push(t_slug) -%}{% endif -%}
+              {% endfor -%}
+            {% endif -%}
 
-            {# Topics #}
-            {% set a_cats = [] %}
-            {% if article.tags %}
-              {% for t in article.tags %}
-                {% set t_clean = t | trim | lower %}
-                {% if t_clean == "good-news" %}{% set t_clean = "goodnews" %}{% endif %}
-                {% if t_clean == "realestate" %}{% set t_clean = "real-estate" %}{% endif %}
-                {% if t_clean == "local" %}{% set t_clean = "local-news" %}{% endif %}
-                {% if (t_clean in known_topics) and (t_clean not in a_cats) %}{% set _ = a_cats.push(t_clean) %}{% endif %}
-              {% endfor %}
-            {% endif %}
-            {% if (a_cats | length) == 0 %}{% set _ = a_cats.push("local-news") %}{% endif %}
+            {# Topics -#}
+            {% set a_cats = [] -%}
+            {% if article.tags -%}
+              {% for t in article.tags -%}
+                {% set t_clean = t | trim | lower -%}
+                {% if t_clean == "good-news" -%}{% set t_clean = "goodnews" -%}{% endif -%}
+                {% if t_clean == "realestate" -%}{% set t_clean = "real-estate" -%}{% endif -%}
+                {% if t_clean == "local" -%}{% set t_clean = "local-news" -%}{% endif -%}
+                {% if (t_clean in known_topics) and (t_clean not in a_cats) -%}{% set _ = a_cats.push(t_clean) -%}{% endif -%}
+              {% endfor -%}
+            {% endif -%}
+            {% if (a_cats | length) == 0 -%}{% set _ = a_cats.push("local-news") -%}{% endif -%}
 
-            {# Display name for a single-city story #}
-            {% set a_city_name = "" %}
-            {% if (a_cities | length) == 1 %}
-              {% for c_row in city_data %}
-                {% if (c_row.City | slugify) == a_cities[0] %}{% set a_city_name = c_row.City %}{% endif %}
-              {% endfor %}
-            {% endif %}
+            {# Display name for a single-city story -#}
+            {% set a_city_name = "" -%}
+            {% if (a_cities | length) == 1 -%}
+              {% for c_row in city_data -%}
+                {% if (c_row.City | slugify) == a_cities[0] -%}{% set a_city_name = c_row.City -%}{% endif -%}
+              {% endfor -%}
+            {% endif -%}
 
-            {% set a_url = article.url or article.link %}
-            <article class="feed-item feed-card surface" data-cities="{{ a_cities | join(' ') }}" data-cats="{{ a_cats | join(' ') }}" data-text="{{ (article.title ~ ' ' ~ (article.excerpt or '') ~ ' ' ~ (article.source or '')) | lower | striptags | replace('"', '') }}">
-              <div class="feed-meta">
-                <span class="feed-source">{{ article.source | default("Regional") }}</span>
-                <span class="feed-dot" aria-hidden="true">&middot;</span>
-                <time class="feed-time">{{ article.date_formatted or article.published or '' }}</time>
-              </div>
-              <h3 class="feed-title"><a href="{{ a_url }}" target="_blank" rel="noopener noreferrer">{{ article.title | safe }}</a></h3>
-              {% if article.excerpt %}<p class="feed-excerpt">{{ article.excerpt | safe }}</p>{% endif %}
-              <div class="feed-foot">
-                <span class="feed-tag">
-                  {%- if (a_cities | length) == 0 %}Region-wide
-                  {%- elif (a_cities | length) == 1 %}{{ a_city_name }}
-                  {%- else %}{{ a_cities | length }} neighborhoods{% endif -%}
-                </span>
-                <a class="feed-go" href="{{ a_url }}" target="_blank" rel="noopener noreferrer">Read story <span aria-hidden="true">&rarr;</span></a>
-              </div>
-            </article>
+            {% set a_url = article.url or article.link -%}
+            <article class="feed-item feed-card surface" data-cities="{{ a_cities | join(' ') }}" data-cats="{{ a_cats | join(' ') }}">
+  <div class="feed-meta">
+  <span class="feed-source">{{ article.source | default("Regional") }}</span>
+  <span class="feed-dot" aria-hidden="true">&middot;</span>
+  <time class="feed-time">{{ article.date_formatted or article.published or '' }}</time>
+  </div>
+  <h3 class="feed-title"><a href="{{ a_url }}" target="_blank" rel="noopener noreferrer">{{ article.title | safe }}</a></h3>
+  {% if article.excerpt %}<p class="feed-excerpt">{{ article.excerpt | safe }}</p>{% endif %}
+  <div class="feed-foot">
+  <span class="feed-tag">
+  {%- if (a_cities | length) == 0 %}Region-wide
+  {%- elif (a_cities | length) == 1 %}{{ a_city_name }}
+  {%- else %}{{ a_cities | length }} neighborhoods{% endif -%}
+  </span>
+  <a class="feed-go" href="{{ a_url }}" target="_blank" rel="noopener noreferrer">Read story <span aria-hidden="true">&rarr;</span></a>
+  </div>
+  </article>
           {% endif %}
         {% endfor %}
       {% endif %}
