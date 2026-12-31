@@ -425,11 +425,29 @@ eleventyComputed:
     {% endfor %}
   {% endif %}
 
-  {% if editorial_html %}
-  <section id="about-neighborhood" class="section" aria-label="About {{ active_neighborhood }}">
-    <div class="section-head"><h2>About {{ active_neighborhood }}</h2></div>
-    <article class="surface pad-lg"><div class="prose">{{ editorial_html | safe }}</div></article>
-  </section>
+  {# Curated comparisons only. Recheck travel connections before expanding. #}
+  {% set nearby = {
+    "bellevue": { "slug": "redmond", "name": "Redmond", "connection": "The 2 Line connects downtown Bellevue and downtown Redmond." },
+    "lynnwood": { "slug": "edmonds", "name": "Edmonds", "connection": "Community Transit Route 102 connects Lynnwood City Center with Edmonds Station near the waterfront." },
+    "shoreline": { "slug": "seattle", "name": "Seattle", "connection": "The 1 Line connects Shoreline with Northgate, the University District and downtown Seattle." }
+  }[city_slug] %}
+  {% set guide_url = "/neighborhood/" ~ nearby.slug ~ "/" if nearby else "" %}
+  {% set show_nearby = nearby and guide_url != page.url and (guide_url | hasPage(collections.all)) %}
+  {% if editorial_html or show_nearby %}
+    <section id="about-neighborhood" class="section" aria-label="About {{ active_neighborhood }}">
+      <div class="section-head"><h2>About {{ active_neighborhood }}</h2></div>
+      <article class="surface pad-lg">
+        {% if editorial_html %}<div class="prose">{{ editorial_html | safe }}</div>{% endif %}
+        {% if show_nearby %}
+          <a class="link-row nearby-guide" href="{{ guide_url }}">
+            <div>
+              <h3 class="row-title">Explore nearby {{ nearby.name }} &rarr;</h3>
+              <p class="link-row-copy">{{ nearby.connection }}</p>
+            </div>
+          </a>
+        {% endif %}
+      </article>
+    </section>
   {% endif %}
 
   {# ==========================================================================
