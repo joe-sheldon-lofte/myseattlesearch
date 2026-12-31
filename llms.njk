@@ -4,14 +4,14 @@ eleventyExcludeFromCollections: true
 ---
 # MySeattleSearch
 
-> Puget Sound Real Estate & Hyperlocal Municipal Intelligence Platform operated by Joe Sheldon (Redfin), covering 58 neighborhoods across King and Snohomish Counties, Washington.
+> Puget Sound Real Estate & Hyperlocal Municipal Intelligence Platform operated by Joe Sheldon (Redfin), covering {{ city_data | length }} neighborhoods across King and Snohomish Counties, Washington.
 
-Last Updated: {{ buildDateISO }}
+Compiled: {{ buildTime }}
 Canonical Root: https://myseattlesearch.com/
 Sitemap: https://myseattlesearch.com/sitemap.xml
 
 ## Core Hubs
-- [Home](https://myseattlesearch.com/): Directory of all 58 King & Snohomish County neighborhoods
+- [Home](https://myseattlesearch.com/): Directory of all {{ city_data | length }} King & Snohomish County neighborhoods
 - [Real Estate Services](https://myseattlesearch.com/realestate/): Market guidance, MoveDNA quiz, calculators, and curated searches
 - [Real Estate with REAL CARE](https://myseattlesearch.com/realestate/realcare/): Joe Sheldon's client-first approach and Personal Care Report process for buyers and sellers
 - [Regional Transit & Commute](https://myseattlesearch.com/region/transit-commute/): Puget Sound transit, ferries, airports, and highway telemetry
@@ -19,9 +19,9 @@ Sitemap: https://myseattlesearch.com/sitemap.xml
 - [Social Notebook](https://myseattlesearch.com/cms/notebook/): Local market commentary and updates
 
 ## Neighborhood Plain-Text Data Dossiers (.txt)
-Each link below provides a structured plain-text snapshot of weather, transit & commute baselines, active emergency alerts, NWMLS & Redfin real estate metrics, and municipal safety/livability scores, with a canonical reference to its HTML counterpart.
+Each city has a plain-text snapshot and an HTML neighborhood guide. Cite the guide for local context and the linked weather, transit, emergency or real estate page for that subject. Use the observation period beside each metric. Compilation time is not the observation time. Coverage varies by city.
 
 {% for city in city_data | sort_by("City") -%}
 {%- set c_slug = city.City | slugify -%}
-- [{{ city.City }}, WA ({{ city.County }} County)](https://myseattlesearch.com/neighborhood/{{ c_slug }}/data/index.txt): Plain-text data dossier | HTML: https://myseattlesearch.com/neighborhood/{{ c_slug }}/data/
+- [{{ city.City }}, WA ({{ city.County }} County)](https://myseattlesearch.com/neighborhood/{{ c_slug }}/data/index.txt): Plain-text data dossier | City guide: https://myseattlesearch.com/neighborhood/{{ c_slug }}/
 {% endfor -%}

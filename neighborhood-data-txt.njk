@@ -8,6 +8,7 @@ layout: false
 eleventyExcludeFromCollections: true
 ---
 {%- set city_slug = city.City | slugify -%}
+{%- set guide = "https://myseattlesearch.com/neighborhood/" ~ city_slug ~ "/" -%}
 {%- set active_neighborhood = city.City -%}
 {%- set isp_col = "Beaux Arts" if active_neighborhood == "Beaux Arts Village" else active_neighborhood -%}
 {%- set w_city = city_weather[city_slug] if city_weather else null -%}
@@ -46,25 +47,28 @@ eleventyExcludeFromCollections: true
 {%- endif -%}
 # {{ active_neighborhood }}, WA — Neighborhood Data Dossier
 
-Canonical HTML Data Page: https://myseattlesearch.com/neighborhood/{{ city_slug }}/data/
-Neighborhood Home: https://myseattlesearch.com/neighborhood/{{ city_slug }}/
+Canonical neighborhood guide: {{ guide }}
 County: {{ city.County | default("Washington") }} County, WA
-Coordinates: {{ city.Latitude }}, {{ city.Longitude }}
+{% if city.Latitude and city.Longitude %}Coordinates: {{ city.Latitude }}, {{ city.Longitude }}
+{% endif -%}
 School District(s): {{ city['School District'] | default("N/A") }}
-Compiled: {{ buildTime }} ({{ buildDateISO }})
+Compiled: {{ buildTime }}
+Snapshot only. Source dates are shown where available. Undated values have no confirmed observation time.
 
 ================================================================================
 1. WEATHER & AIR QUALITY
 ================================================================================
+Weather and air quality: {{ guide }}weather/
 {% if w_city and w_city.current -%}
-Current Temperature: {{ w_city.current.temp_f | round }} F
+Weather feed updated: {{ w_city.last_updated or "Unavailable" }}
+Temperature: {{ w_city.current.temp_f | round }} F
 Wind Speed: {{ w_city.current.wind_speed_mph | round }} mph
 Humidity: {{ w_city.current.humidity_pct | round }}%
-{% if w_city.air_quality and w_city.air_quality.us_aqi is not none -%}
-Air Quality Index (US AQI): {{ w_city.air_quality.us_aqi | round }} ({{ w_city.air_quality.status_label or "Good" }})
+{% if w_city.air_quality and w_city.air_quality.us_aqi is defined and w_city.air_quality.us_aqi is not none -%}
+Air Quality Index (US AQI): {{ w_city.air_quality.us_aqi | round }} ({{ w_city.air_quality.status_label or "Unclassified" }})
 {% endif -%}
-{% if w_city.current.uv_index is not none -%}
-UV Index: {{ w_city.current.uv_index | round }} ({{ w_city.current.uv_label or "Low" }})
+{% if w_city.current.uv_index is defined and w_city.current.uv_index is not none -%}
+UV Index: {{ w_city.current.uv_index | round }} ({{ w_city.current.uv_label or "Unclassified" }})
 {% endif -%}
 {% else -%}
 Weather telemetry currently unavailable.
@@ -72,16 +76,17 @@ Weather telemetry currently unavailable.
 ================================================================================
 2. TRANSIT & COMMUTE
 ================================================================================
+Transit and commute: {{ guide }}transit-commute/
 {% if live_transit -%}
-Active Commute Score: {{ live_transit.active_commute_score | round if live_transit.active_commute_score is not none else "N/A" }}
-Active Transit Score: {{ live_transit.active_transit_score | round if live_transit.active_transit_score is not none else "N/A" }}
-Active Vehicles: {{ live_transit.vehicle_counts.buses | default(0) }} Buses | {{ live_transit.vehicle_counts.light_rail | default(0) }} Light Rail | {{ live_transit.vehicle_counts.commuter_rail | default(0) }} Sounder
-Total Active Transit Seats: {{ live_transit.total_active_seats | default(0) | localeString }}
+Active Commute Score: {{ live_transit.active_commute_score | round if live_transit.active_commute_score is defined and live_transit.active_commute_score is not none else "N/A" }}
+Active Transit Score: {{ live_transit.active_transit_score | round if live_transit.active_transit_score is defined and live_transit.active_transit_score is not none else "N/A" }}
+Active Vehicles: {{ live_transit.vehicle_counts.buses | default("N/A") }} Buses | {{ live_transit.vehicle_counts.light_rail | default("N/A") }} Light Rail | {{ live_transit.vehicle_counts.commuter_rail | default("N/A") }} Sounder
+Total Active Transit Seats: {{ live_transit.total_active_seats | localeString if live_transit.total_active_seats is defined and live_transit.total_active_seats is not none else "N/A" }}
 {% endif -%}
 {% if walkscore -%}
-WalkScore: {{ walkscore.walkscore | round if walkscore.walkscore is not none else "N/A" }}
-BikeScore: {{ walkscore.bike.score | round if (walkscore.bike and walkscore.bike.score is not none) else "N/A" }}
-TransitScore: {{ walkscore.transit.score | round if (walkscore.transit and walkscore.transit.score is not none) else "N/A" }}
+WalkScore: {{ walkscore.walkscore | round if walkscore.walkscore is defined and walkscore.walkscore is not none else "N/A" }}
+BikeScore: {{ walkscore.bike.score | round if (walkscore.bike and walkscore.bike.score is defined and walkscore.bike.score is not none) else "N/A" }}
+TransitScore: {{ walkscore.transit.score | round if (walkscore.transit and walkscore.transit.score is defined and walkscore.transit.score is not none) else "N/A" }}
 {% endif -%}
 {% if city_baseline -%}
 
@@ -96,12 +101,13 @@ Off-Peak Commute Baselines (Drive / Transit):
 ================================================================================
 3. EMERGENCY & SAFETY ALERTS
 ================================================================================
+Emergency and safety: {{ guide }}emergency-safety/
 {% if local_alerts -%}
-School Closure Alerts: {{ local_alerts.school_count | default(0) }}
-Severe Weather Alerts: {{ local_alerts.weather_count | default(0) }}
-Power Outage Incidents: {{ local_alerts.power_count | default(0) }}
-Recent Felt Earthquakes: {{ local_alerts.earthquake_count | default(0) }}
-Nearby Wildfires: {{ local_alerts.wildfire_count | default(0) }}
+School Closure Alerts: {{ local_alerts.school_count | default("N/A") }}
+Severe Weather Alerts: {{ local_alerts.weather_count | default("N/A") }}
+Power Outage Incidents: {{ local_alerts.power_count | default("N/A") }}
+Recent Felt Earthquakes: {{ local_alerts.earthquake_count | default("N/A") }}
+Nearby Wildfires: {{ local_alerts.wildfire_count | default("N/A") }}
 {% for wx in (local_alerts.weather_alerts or []) -%}
 - [WEATHER] {{ wx.event }} ({{ wx.severity | upper }}): {{ wx.headline }}
 {% endfor -%}
@@ -112,11 +118,12 @@ Nearby Wildfires: {{ local_alerts.wildfire_count | default(0) }}
 - [POWER] {{ inc.provider }} — {{ inc.customers_affected }} customers affected ({{ inc.status }})
 {% endfor -%}
 {% else -%}
-No active emergency alerts reported.
+Alert data unavailable. Check official local sources for current warnings.
 {% endif %}
 ================================================================================
 4. REAL ESTATE MARKET TELEMETRY
 ================================================================================
+Local market: {{ guide }}real-estate/
 {% if latest_rate -%}
 Puget Sound Daily Mortgage Rates ({{ latest_rate.Date }}):
 - 30-Year Conventional: {{ latest_rate['30 Year Conventional'] }}
@@ -126,32 +133,38 @@ Puget Sound Daily Mortgage Rates ({{ latest_rate.Date }}):
 {% if redfin_row -%}
 
 Redfin Monthly Market Tracker ({{ redfin_row.period_end }}):
-- Price Per Sq Ft: ${{ (redfin_row.price_per_sqft | round) | localeString if redfin_row.price_per_sqft is not none else "N/A" }}
-- Active Inventory: {{ (redfin_row.inventory | int) | localeString if redfin_row.inventory is not none else "N/A" }}
-- New Listings: {{ (redfin_row.new_listings | int) | localeString if redfin_row.new_listings is not none else "N/A" }}
-- Pending Sales: {{ (redfin_row.pending_sales | int) | localeString if redfin_row.pending_sales is not none else "N/A" }}
-- Contract Cancellations: {{ (redfin_row.contract_cancellations | int) | localeString if redfin_row.contract_cancellations is not none else "N/A" }} ({{ redfin_row.cancellation_rate_pct | round(1) if redfin_row.cancellation_rate_pct is not none else "N/A" }}%)
+- Price Per Sq Ft: {{ "USD " ~ ((redfin_row.price_per_sqft | round) | localeString) if redfin_row.price_per_sqft is defined and redfin_row.price_per_sqft is not none else "N/A" }}
+- Active Inventory: {{ (redfin_row.inventory | int) | localeString if redfin_row.inventory is defined and redfin_row.inventory is not none else "N/A" }}
+- New Listings: {{ (redfin_row.new_listings | int) | localeString if redfin_row.new_listings is defined and redfin_row.new_listings is not none else "N/A" }}
+- Pending Sales: {{ (redfin_row.pending_sales | int) | localeString if redfin_row.pending_sales is defined and redfin_row.pending_sales is not none else "N/A" }}
+- Contract Cancellations: {{ (redfin_row.contract_cancellations | int) | localeString if redfin_row.contract_cancellations is defined and redfin_row.contract_cancellations is not none else "N/A" }} ({{ (redfin_row.cancellation_rate_pct | round(1)) ~ "%" if redfin_row.cancellation_rate_pct is defined and redfin_row.cancellation_rate_pct is not none else "N/A" }})
 {% endif -%}
 {% if infosparks_stats and infosparks_stats.feeds -%}
 
-NWMLS Latest Monthly Metrics:
+{% set has_metrics = false -%}
 {% for fk, fv in infosparks_stats.feeds -%}
-  {%- if fv.meta and fv.meta.geographies and (active_neighborhood in fv.meta.geographies) and fv.data and (fv.data | length) > 0 -%}
+  {%- if fv.meta and fv.meta.geographies and (active_neighborhood in fv.meta.geographies or isp_col in fv.meta.geographies) and fv.data and (fv.data | length) > 0 -%}
     {%- set latest_pt = fv.data | last -%}
-    {%- if latest_pt[isp_col] is not none and latest_pt[isp_col] != "" -%}
-- {{ fv.meta.metric }} ({{ latest_pt.Date }}): {{ latest_pt[isp_col] }}
-    {%- endif -%}
+    {%- if latest_pt[isp_col] is defined and latest_pt[isp_col] is not none and latest_pt[isp_col] !== "" -%}
+{% if not has_metrics %}NWMLS monthly metrics (InfoSparks):
+{% set has_metrics = true %}{% endif -%}
+- {{ fv.meta.metric }} ({{ latest_pt.Date or "period unavailable" }}): {% if fv.meta.metric == "Median Sale Price" %}USD {{ latest_pt[isp_col] | localeString }}{% elif fv.meta.metric == "Percent of List Price Average" %}{{ (latest_pt[isp_col] | float * 100) | round(1) }}%{% else %}{{ latest_pt[isp_col] }}{% endif %}
+{% endif -%}
   {%- endif -%}
 {% endfor -%}
 {% endif -%}
 {% if market_row -%}
 
-Real-Time Market Snapshot:
-- New Listings: {{ market_row['New Listings'] }} | Price Drops: {{ market_row['Price Drops'] }} | Pending: {{ market_row.Pending }} | Sold: {{ market_row.Sold }}
+Market snapshot ({{ market_row.Date or market_row.last_updated or "observation time unavailable" }}):
+- New Listings: {{ market_row['New Listings'] }}
+- Price Drops: {{ market_row['Price Drops'] }}
+- Pending: {{ market_row.Pending }}
+- Sold: {{ market_row.Sold }}
 {% endif %}
 ================================================================================
 5. MUNICIPAL, PUBLIC SAFETY & LIVABILITY SCORES
 ================================================================================
+Neighborhood guide: {{ guide }}
 {% if crime -%}
 Crime Rates ({{ crime.police_agency }}): {{ crime.per_capita_violent_rate }} Violent / 1k | {{ crime.per_capita_property_rate }} Property / 1k
 {% endif -%}
@@ -161,19 +174,19 @@ Fire Protection (WSRB): Class {{ fire.wsrb_protection_class | default("N/A") }} 
 {% if med -%}
 Nearest Hospital: {{ med.nearest_hospital_facility }} ({{ med.distance_proximity_miles }} mi | {{ med.cms_hospital_quality_rating }})
 {% endif -%}
-{% if surv and surv.surveillance_score is not none -%}
+{% if surv and surv.surveillance_score is defined and surv.surveillance_score is not none -%}
 Surveillance Index: {{ surv.surveillance_score | round }}/100 ({{ surv.serving_agency }})
 {% endif -%}
-{% if tax and tax.tax_stability_index is not none -%}
+{% if tax and tax.tax_stability_index is defined and tax.tax_stability_index is not none -%}
 Property Tax Stability Index: {{ tax.tax_stability_index | round }}/100 ({{ tax.trajectory_rating }} | 5-Yr Growth: +{{ tax.five_year_growth_pct }}% | 2026 Median: ${{ tax.median_tax_2026 | localeString }})
 {% endif -%}
-{% if ev and ev.ev_charge_score is not none -%}
-EV Infrastructure Score: {{ ev.ev_charge_score | round }}/100 ({{ ev.level_2_ports | default(0) }} Level 2 | {{ ev.dc_fast_ports | default(0) }} DC Fast)
+{% if ev and ev.ev_charge_score is defined and ev.ev_charge_score is not none -%}
+EV Infrastructure Score: {{ ev.ev_charge_score | round }}/100 ({{ ev.level_2_ports | default("N/A") }} Level 2 | {{ ev.dc_fast_ports | default("N/A") }} DC Fast)
 {% endif -%}
 {% if amen_scores -%}
-ParkScore: {{ amen_scores.park_score | round }}/100 ({{ amen_counts.parks | default(0) }} parks)
-ShoreScore: {{ amen_scores.shore_score | round }}/100 ({{ amen_counts.beaches | default(0) }} beaches)
-BarkScore: {{ amen_scores.bark_score | round }}/100 ({{ amen_counts.dog_parks | default(0) }} dog parks, {{ amen_counts.pet_stores | default(0) }} pet stores)
+ParkScore: {{ amen_scores.park_score | round }}/100 ({{ amen_counts.parks | default("N/A") }} parks)
+ShoreScore: {{ amen_scores.shore_score | round }}/100 ({{ amen_counts.beaches | default("N/A") }} beaches)
+BarkScore: {{ amen_scores.bark_score | round }}/100 ({{ amen_counts.dog_parks | default("N/A") }} dog parks, {{ amen_counts.pet_stores | default("N/A") }} pet stores)
 {% endif %}
 ---
-Source: MySeattleSearch (https://myseattlesearch.com/neighborhood/{{ city_slug }}/data/)
+Source: MySeattleSearch ({{ guide }})

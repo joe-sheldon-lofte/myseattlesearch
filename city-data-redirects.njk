@@ -1,0 +1,11 @@
+---
+permalink: /_redirects
+layout: false
+eleventyExcludeFromCollections: true
+---
+{# Exact paths only. Preserve /data/index.txt and unrelated directories. #}
+{% for city in city_data | sort_by("City") -%}
+{% set path = "/neighborhood/" ~ (city.City | slugify) ~ "/" -%}
+{{ path }}data/ {{ path }} 301
+{{ path }}data {{ path }} 301
+{% endfor -%}
