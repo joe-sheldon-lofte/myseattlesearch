@@ -140,6 +140,18 @@ eleventyComputed:
     {% set school_map_overline = "DISTRICT MAP" %}
     {% set school_map_district_code = district.district_code %}
     {% include "components/widget/school-map.njk" %}
+    {% set guides = page.url | districtGuides(collections.all) %}
+    {% if guides.length %}
+      <div class="surface pad district-guides">
+        <h2 class="text-widget-title">Explore communities in the district</h2>
+        <p>District boundaries can cross city lines. Confirm your address and school assignment with the district.</p>
+        <div class="section-links">
+          {% for guide in guides %}
+            <a class="section-link local-reference" href="{{ guide.url }}">{{ guide.name }} city guide &rarr;</a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
   </section>
 
   <script>

@@ -30,6 +30,52 @@ module.exports = function(eleventyConfig) {
     return { city: guide.data.city.City, guide: guide.url, market };
   });
 
+  // Guide references checked against 2025 Census TIGER/Line WA PLACE and UNSD
+  // polygons. Review new pairs and boundary changes before adding them.
+  const districtCities = new Map(Object.entries({
+    "arlington-school-district": ["arlington"],
+    "auburn-school-district": ["algona", "auburn", "pacific"],
+    "bellevue-school-district": ["beaux-arts-village", "bellevue", "clyde-hill", "hunts-point", "medina", "yarrow-point"],
+    "darrington-school-district": ["darrington"],
+    "edmonds-school-district": ["brier", "edmonds", "lynnwood", "mountlake-terrace", "woodway"],
+    "enumclaw-school-district": ["black-diamond", "enumclaw"],
+    "everett-school-district": ["everett", "mill-creek"],
+    "federal-way-school-district": ["federal-way"],
+    "granite-falls-school-district": ["granite-falls"],
+    "highline-school-district": ["burien", "des-moines", "normandy-park", "seatac"],
+    "index-elementary-school-district-63": ["index"],
+    "issaquah-school-district": ["issaquah", "newcastle", "sammamish"],
+    "kent-school-district": ["covington", "kent"],
+    "lake-stevens-school-district": ["lake-stevens"],
+    "lake-washington-school-district": ["kirkland", "redmond", "sammamish"],
+    "marysville-school-district": ["marysville"],
+    "mercer-island-school-district": ["mercer-island"],
+    "monroe-school-district": ["monroe"],
+    "mukilteo-school-district": ["mukilteo"],
+    "northshore-school-district": ["bothell", "kenmore", "woodinville"],
+    "renton-school-district": ["renton"],
+    "riverview-school-district": ["carnation", "duvall"],
+    "seattle-school-district-no-1": ["seattle"],
+    "shoreline-school-district": ["lake-forest-park", "shoreline"],
+    "skykomish-school-district": ["skykomish"],
+    "snohomish-school-district": ["snohomish"],
+    "snoqualmie-valley-school-district": ["north-bend", "snoqualmie"],
+    "stanwood-camano-school-district": ["stanwood"],
+    "sultan-school-district": ["gold-bar", "sultan"],
+    "tahoma-school-district": ["maple-valley"],
+    "tukwila-school-district": ["tukwila"]
+  }));
+  eleventyConfig.addFilter("districtGuides", (url, pages) => {
+    const slug = /^\/region\/schools\/([^/]+)\/$/.exec(url)?.[1];
+    return (districtCities.get(slug) || []).flatMap(city => {
+      const guide = pages.find(p => p.url === "/neighborhood/" + city + "/");
+      return guide?.data.city?.City && !guide.data.noindex
+        ? [{ name: guide.data.city.City, url: guide.url }] : [];
+    });
+  });
+  eleventyConfig.addFilter("hasPage", (url, pages) =>
+    pages.some(p => p.url === url && !p.data.noindex));
+
   // One policy for robots meta and sitemap membership. Fail closed for private routes.
   eleventyConfig.addFilter("publicIndex", (url, professional, member, noindex) => {
     if (noindex || !url || !url.startsWith("/") || !url.endsWith("/")) return false;
