@@ -412,6 +412,11 @@ module.exports = function(eleventyConfig) {
     return collectionApi.getFilteredByGlob("posts/*.md");
   });
 
+  eleventyConfig.addPassthroughCopy({ "assets/brand/favicon.ico": "favicon.ico" });
+  eleventyConfig.on("eleventy.after", ({ dir }) => {
+    require("./scripts/helpers/legacy-redirects.cjs")(dir.output);
+  });
+
   // Canonical Eleventy Engine Configuration
   return {
     htmlTemplateEngine: false,
