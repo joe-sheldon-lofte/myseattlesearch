@@ -188,5 +188,20 @@ ParkScore: {{ amen_scores.park_score | round }}/100 ({{ amen_counts.parks | defa
 ShoreScore: {{ amen_scores.shore_score | round }}/100 ({{ amen_counts.beaches | default("N/A") }} beaches)
 BarkScore: {{ amen_scores.bark_score | round }}/100 ({{ amen_counts.dog_parks | default("N/A") }} dog parks, {{ amen_counts.pet_stores | default("N/A") }} pet stores)
 {% endif %}
+{% set comparison = city.City | compareCities(city_comparison, collections.all, infosparks_stats, redfin_stats, commute_hub_baselines, walk_transit_bike_scores) %}
+{% if comparison %}
+6. NEARBY COMMUNITY COMPARISON
+{% for place in comparison.cities -%}
+{{ place.name }}: https://myseattlesearch.com{{ place.url }}
+{% endfor %}
+Metric | {% for place in comparison.cities %}{{ place.name }}{% if not loop.last %} | {% endif %}{% endfor %}
+{% for group in comparison.groups -%}
+{{ group.label }}
+{% for row in group.rows -%}
+{{ row.name }} | {{ row.values | join(" | ") }}
+{% endfor -%}
+{% endfor -%}
+Prices in USD. {% if comparison.sampled %}* Based on fewer than five sales. {% endif %}{% if comparison.missing %}A dash means data is unavailable.{% endif %}
+{% endif %}
 ---
 Source: MySeattleSearch ({{ guide }})

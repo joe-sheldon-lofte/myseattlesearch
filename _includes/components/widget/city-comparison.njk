@@ -1,0 +1,35 @@
+<section id="city-comparison" class="section" aria-labelledby="comparison-title">
+  <div class="section-head"><h2 id="comparison-title">Compare nearby communities</h2></div>
+  <div class="surface city-compare">
+    <table role="table" aria-labelledby="comparison-title" style="--cities: {{ comparison.cities | length }}">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th role="columnheader" scope="col">City guide</th>
+          {% for place in comparison.cities %}
+            <th role="columnheader" scope="col" id="compare-{{ loop.index }}">
+              {% if loop.first %}{{ place.name }}{% else %}<a href="{{ place.url }}">{{ place.name }} &rarr;</a>{% endif %}
+            </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      {% for group in comparison.groups %}
+        {% set group_id = "compare-group-" ~ loop.index %}
+        <tbody role="rowgroup">
+          <tr role="row" class="compare-group"><th role="rowheader" scope="rowgroup" id="{{ group_id }}" colspan="{{ (comparison.cities | length) + 1 }}">{{ group.label }}</th></tr>
+          {% for row in group.rows %}
+            {% set metric_id = group_id ~ "-" ~ loop.index %}
+            <tr role="row">
+              <th role="rowheader" id="{{ metric_id }}" scope="row">{{ row.name }}</th>
+              {% for value in row.values %}
+                <td role="cell" headers="{{ group_id }} {{ metric_id }} compare-{{ loop.index }}">{{ value }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      {% endfor %}
+    </table>
+    {% if comparison.sampled or comparison.missing %}
+      <p class="compare-note">{% if comparison.sampled %}* Based on fewer than five sales. {% endif %}{% if comparison.missing %}A dash means data is unavailable.{% endif %}</p>
+    {% endif %}
+  </div>
+</section>

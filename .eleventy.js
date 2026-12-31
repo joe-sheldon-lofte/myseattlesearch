@@ -2,6 +2,8 @@ const fs = require('fs');
 const path = require('path');
 
 module.exports = function(eleventyConfig) {
+  eleventyConfig.addFilter("compareCities", require("./scripts/helpers/city-comparison.js"));
+
   // Computed Nunjucks fields may already have one layer of HTML escaping.
   // Return plain text and let the destination escape it once.
   const entities = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", apos: "'" };

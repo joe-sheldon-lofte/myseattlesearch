@@ -19,6 +19,21 @@ def parse_sheet_values(rows):
     return records
 
 
+def comparison_index(rows):
+    priorities = [f"Priority{i}" for i in range(1, 6)]
+    if not rows or rows[0][:6] != ["City", *priorities]:
+        raise ValueError("Expected CityComparison headers City, Priority1 through Priority5")
+    result = {}
+    for row in parse_sheet_values(rows):
+        city = row["City"]
+        if not city:
+            continue
+        if city in result:
+            raise ValueError(f"Duplicate CityComparison row for {city}")
+        result[city] = [row[key] for key in priorities if row[key]]
+    return result
+
+
 def main():
     print("📅 Running Weekly Sheets Ingestion...")
     os.makedirs(DATA_DIR, exist_ok=True)
@@ -34,7 +49,7 @@ def main():
 
     tabs = [
         "Team", "Reviews", "ThirdPartyPrograms", "MatrixKeepAlive",
-        "BuyerGuide", "SellerGuide", "GuideFAQs", "ElectionSchedule", "CommuteHubBaselines"
+        "BuyerGuide", "SellerGuide", "GuideFAQs", "ElectionSchedule", "CommuteHubBaselines", "CityComparison"
     ]
     ranges = [f"{tab}!A:ZZ" for tab in tabs]
     res = sheets_service.spreadsheets().values().batchGet(spreadsheetId=master_sheet_id, ranges=ranges).execute()
@@ -61,6 +76,10 @@ def main():
         recs = [r for r in parse_sheet_values(matrix_rows) if r.get("URL", "").strip()]
         with open(os.path.join(DATA_DIR, "matrix_keep_alive.json"), "w", encoding="utf-8") as f:
             json.dump(recs, f, indent=2, ensure_ascii=False)
+
+    comparisons = comparison_index(data["CityComparison"].get("values", []))
+    with open(os.path.join(DATA_DIR, "city_comparison.json"), "w", encoding="utf-8") as f:
+        json.dump(comparisons, f, indent=2, ensure_ascii=False)
 
     print("✅ Weekly Sheets Sync complete.")
 
