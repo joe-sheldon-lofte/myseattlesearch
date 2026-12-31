@@ -41,10 +41,18 @@
     "name": {{ n_name | schemaJson | safe }},
     "@id": "https://myseattlesearch.com/neighborhood/{{ n_name | slugify }}/#place",
     "url": "https://myseattlesearch.com/neighborhood/{{ n_name | slugify }}/",
+    {% if city and city.County and not schema_parent_area and not neighborhood %}
+    "containedInPlace": [
+      {% for county in city.County.split(',') %}
+      { "@type": "AdministrativeArea", "name": {{ ((county | trim) ~ " County, WA") | schemaJson | safe }} }{% if not loop.last %},{% endif %}
+      {% endfor %}
+    ],
+    {% else %}
     "containedInPlace": {
       "@type": "AdministrativeArea",
       "name": {{ n_parent | schemaJson | safe }}
     },
+    {% endif %}
     "geo": {
       "@type": "GeoCoordinates",
       "latitude": {{ n_lat }},

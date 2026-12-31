@@ -23,11 +23,12 @@ permalink: /realestate/preferredprofessionals/index.html
       "@type": "ListItem",
       "position": {{ loop.index }},
       "item": {
-        "@type": "ProfessionalService",
-        "name": {{ v_json_name | dump | safe }},
-        "telephone": {{ v_json_phone | dump | safe }},
-        "email": {{ v_json_email | dump | safe }},
-        "url": {{ ("https://myseattlesearch.com/realestate/preferredprofessionals/" ~ v_json_slug ~ "/") | dump | safe }}
+        "@type": "Organization",
+        "@id": "https://myseattlesearch.com/realestate/preferredprofessionals/{{ v_json_slug }}/#business",
+        "name": {{ v_json_name | schemaJson | safe }},
+        {% if v_json_phone %}"telephone": {{ v_json_phone | schemaJson | safe }},{% endif %}
+        {% if v_json_email %}"email": {{ v_json_email | schemaJson | safe }},{% endif %}
+        "url": {{ ("https://myseattlesearch.com/realestate/preferredprofessionals/" ~ v_json_slug ~ "/") | schemaJson | safe }}
       }
     }{% if not loop.last %},{% endif %}
     {% endfor %}
