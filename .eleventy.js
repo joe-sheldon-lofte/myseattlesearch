@@ -2,6 +2,22 @@ const fs = require('fs');
 const path = require('path');
 
 module.exports = function(eleventyConfig) {
+  // One policy for robots meta and sitemap membership. Fail closed for private routes.
+  eleventyConfig.addFilter("publicIndex", (url, professional, member, noindex) => {
+    if (noindex || !url || !url.startsWith("/") || !url.endsWith("/")) return false;
+    if (/^\/(?:portal|api|livechat|404|design-system)(?:\/|$)/i.test(url)) return false;
+    if (/^\/neighborhood\/[^/]+\/retro-weather\/$/.test(url)) return false;
+    if (/^\/realestate\/quizzes\/(?:results|viewport|movedna\/[^/]+)\/$/.test(url)) return false;
+    // Keep directory listings available even when a profile lacks individual context.
+    if (/^\/realestate\/preferredprofessionals\/[^/]+\/$/.test(url)) {
+      return Boolean(String(professional?.["Additional Info"] || "").trim());
+    }
+    if (/^\/realestate\/joesteam\/[^/]+\/$/.test(url)) {
+      return Boolean(String(member?.Description || "").trim());
+    }
+    return true;
+  });
+
   // Resolve against the same district records used to generate the detail pages.
   eleventyConfig.addFilter("districtLinks", (city, schools) => {
     const names = String(city["School District"] || "").split(",").map(s => s.trim()).filter(Boolean);

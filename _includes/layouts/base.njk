@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   
+  {% set _indexable = page.url | publicIndex(pro, member, noindex) %}
+  {% if not _indexable %}<meta name="robots" content="noindex, follow">{% endif %}
   <meta name="theme-color" content="#0F2D43">
   <meta name="color-scheme" content="dark">
 
@@ -131,7 +133,7 @@
   {% include "header.njk" %}
 
   {# Primary Content Viewport Anchor (Div wrapper prevents invalid nested <main> elements; scoped for Pagefind) #}
-  <div id="main-content" tabindex="-1" data-pagefind-body>
+  <div id="main-content" tabindex="-1" {% if _indexable or pro or member %}data-pagefind-body{% else %}data-pagefind-ignore="all"{% endif %}>
     {{ content | safe }}
   </div>
 

@@ -6,14 +6,9 @@ eleventyExcludeFromCollections: true
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 {%- for item in collections.all %}
   {%- set u = item.url | default('') %}
-  {%- if u
-        and not ('.txt' in u)
-        and not ('.xml' in u)
-        and not ('/404' in u)
-        and not ('design-system' in u) %}
+  {%- if u | publicIndex(item.data.pro, item.data.member, item.data.noindex) %}
   <url>
-    <loc>https://myseattlesearch.com{{ u }}</loc>
-    <lastmod>{{ buildDateISO }}</lastmod>
+    <loc>https://myseattlesearch.com{{ u | escape }}</loc>
   </url>
   {%- endif %}
 {%- endfor %}
