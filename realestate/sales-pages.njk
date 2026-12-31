@@ -114,6 +114,15 @@ eleventyComputed:
             <strong class="calc-line-value value-gross">{{ listing['Selling Date'] }}</strong>
           </div>
         {% endif %}
+        {% if listing | closingYear %}
+          {% set local = (listing.City or listing.city) | cityLinks(collections.all) %}
+          {% if local %}
+            <div class="sale-city-links">
+              <a class="btn btn-secondary" href="{{ local.market }}">Current {{ local.city }} housing market</a>
+              <a class="btn btn-secondary" href="{{ local.guide }}">Explore {{ local.city }}</a>
+            </div>
+          {% endif %}
+        {% endif %}
       </div>
     </section>
 

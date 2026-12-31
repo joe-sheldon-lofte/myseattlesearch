@@ -16,6 +16,20 @@ module.exports = function(eleventyConfig) {
     return String(listing["Selling Date"] || "").match(/\b(?:19|20)\d{2}\b/)?.[0] || "";
   });
 
+  // Match by city name, then use the actual published paths from this build.
+  eleventyConfig.addFilter("cityLinks", (name, pages) => {
+    const normalize = value => String(value || "").trim().replace(/\s+/g, " ").toLowerCase();
+    const key = normalize(name);
+    if (!key || !Array.isArray(pages)) return null;
+    const guides = pages.filter(p => /^\/neighborhood\/[^/]+\/$/.test(p.url)
+      && !p.data.noindex && normalize(p.data.city?.City) === key);
+    if (guides.length !== 1) return null;
+    const guide = guides[0];
+    const market = guide.url + "real-estate/";
+    if (!pages.some(p => p.url === market && !p.data.noindex)) return null;
+    return { city: guide.data.city.City, guide: guide.url, market };
+  });
+
   // One policy for robots meta and sitemap membership. Fail closed for private routes.
   eleventyConfig.addFilter("publicIndex", (url, professional, member, noindex) => {
     if (noindex || !url || !url.startsWith("/") || !url.endsWith("/")) return false;
