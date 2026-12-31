@@ -2,6 +2,31 @@ const fs = require('fs');
 const path = require('path');
 
 module.exports = function(eleventyConfig) {
+  // Resolve against the same district records used to generate the detail pages.
+  eleventyConfig.addFilter("districtLinks", (city, schools) => {
+    const names = String(city["School District"] || "").split(",").map(s => s.trim()).filter(Boolean);
+    const rating = schools?.city_district_ratings?.[city.City]?.district_name;
+    const districts = Object.values(schools?.districts || {});
+    const find = name => districts.find(d => d.district_name && d.district_name === name);
+    return [...new Set(names)].map(name => {
+      const district = (names.length === 1 && find(rating)) || find(name);
+      if (district) return { name, district: district.district_name };
+      if (name === "Fife School District") return { name, url: "https://www.fifeschools.com/" };
+      return { name, url: "/region/schools/" };
+    });
+  });
+
+  eleventyConfig.addFilter("professionalUrl", value => {
+    const raw = String(value || "").trim();
+    if (!raw || /[\s\\]/.test(raw)) return "";
+    try {
+      const url = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw);
+      if (!url.hostname.includes(".") || url.username || url.password) return "";
+      url.protocol = "https:";
+      return url.href;
+    } catch { return ""; }
+  });
+
   // Passthrough Asset Copies (strictly lowercase directory paths)
   eleventyConfig.addPassthroughCopy("style.css");
   eleventyConfig.addPassthroughCopy("css");

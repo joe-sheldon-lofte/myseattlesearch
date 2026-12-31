@@ -10,6 +10,7 @@ eleventyComputed:
   meta_description: "Connect with {{ pro['Business/Vendor Name'] }}, a preferred {{ pro.Category }} serving the Puget Sound real estate market."
 ---
 
+{% set official_url = pro.Website | professionalUrl %}
 <main class="page res-page calc-page">
 
   {% set hero_title = pro['Business/Vendor Name'] %}
@@ -67,8 +68,8 @@ eleventyComputed:
           </a>
         {% endif %}
 
-        {% if pro.Website %}
-          <a href="{{ pro.Website }}" target="_blank" rel="noopener noreferrer" class="people-contact-link" aria-label="Visit official website for {{ pro['Business/Vendor Name'] }}">
+        {% if official_url %}
+          <a href="{{ official_url | escape }}" target="_blank" rel="noopener noreferrer" class="people-contact-link" aria-label="Visit official website for {{ pro['Business/Vendor Name'] }}">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="10"/>
               <line x1="2" y1="12" x2="22" y2="12"/>
@@ -120,8 +121,8 @@ eleventyComputed:
   {% if pro.Email %}
   "email": {{ (pro.Email or '') | dump | safe }},
   {% endif %}
-  {% if pro.Website %}
-  "url": {{ (pro.Website or '') | dump | safe }},
+  {% if official_url %}
+  "url": {{ official_url | dump | safe }},
   {% endif %}
   "knowsAbout": {{ (pro.Category or '') | dump | safe }}
 }

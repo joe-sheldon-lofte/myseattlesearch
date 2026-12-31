@@ -3,7 +3,7 @@
   INPUT: city (Object, required), subnav_active (String): overview | weather | transit | safety | real-estate 
 #}
 {% set _slug = city.City | slugify %}
-{% set _district = city['School District'].split(',')[0] | trim if city['School District'] else '' %}
+{% set school_links = city | districtLinks(ospi_school_data) %}
 <nav id="explore-neighborhood" class="page-chips" aria-label="Explore {{ city.City }}">
   <div class="neighborhood-nav-container">
     <div class="neighborhood-nav-track" tabindex="0">
@@ -15,8 +15,10 @@
       {{ pill('/neighborhood/' ~ _slug ~ '/real-estate/', 'Real estate', 'real-estate', subnav_active) }}
       <a href="/region/news/?city={{ _slug }}" class="neighborhood-nav-pill">News</a>
       <a href="/region/events/?city={{ _slug }}" class="neighborhood-nav-pill">Events</a>
-      {% set _ospi = ospi_school_data.city_district_ratings[city.City] if (ospi_school_data and ospi_school_data.city_district_ratings) else null %}
-      {% if _district %}<a href="/region/schools/{{ (_ospi.district_name if (_ospi and _ospi.district_name) else _district) | slugify }}/" class="neighborhood-nav-pill">Schools</a>{% endif %}
+      {% for school in school_links %}
+        {% set school_href = school.url or ("/region/schools/" ~ (school.district | slugify) ~ "/") %}
+        <a href="{{ school_href }}" class="neighborhood-nav-pill">{{ school.name if school_links.length > 1 else "Schools" }}</a>
+      {% endfor %}
       <a href="/neighborhood/{{ _slug }}/#city-hall" class="neighborhood-nav-pill">City hall</a>
     </div>
   </div>
