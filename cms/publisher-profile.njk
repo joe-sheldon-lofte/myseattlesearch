@@ -128,18 +128,20 @@ eleventyComputed:
 {
   "@context": "https://schema.org",
   "@type": "Person",
-  "name": "{{ publisher.Name }}",
-  {% if publisher.Title %}"jobTitle": "{{ publisher.Title }}",{% endif %}
+  "@id": "https://myseattlesearch.com{% if page.url == '/cms/publisher/joe-sheldon/' %}/#agent{% else %}{{ page.url }}#person{% endif %}",
+  "name": {{ publisher.Name | schemaJson | safe }},
+  {% if publisher.Title %}"jobTitle": {{ publisher.Title | schemaJson | safe }},{% endif %}
   {% if publisher.OrgName %}
   "worksFor": {
     "@type": "Organization",
-    "name": "{{ publisher.OrgName }}"
+    {% if publisher.OrgName == 'Redfin' %}"@id": "https://myseattlesearch.com/#brokerage",{% endif %}
+    "name": {{ publisher.OrgName | schemaJson | safe }}
   },
   {% endif %}
-  {% if publisher.EmailAddress %}"email": "{{ publisher.EmailAddress }}",{% endif %}
-  {% if publisher.PhoneNumber %}"telephone": "{{ publisher.PhoneNumber }}",{% endif %}
-  {% if publisher.Website %}"url": "{{ publisher.Website }}",{% endif %}
-  {% if publisher.ProfilePhoto %}"image": "{{ publisher.ProfilePhoto }}",{% endif %}
-  "description": "{{ (publisher.Description | striptags | replace('\n', ' ') | truncate(200)) if publisher.Description else '' }}"
+  {% if publisher.EmailAddress %}"email": {{ publisher.EmailAddress | schemaJson | safe }},{% endif %}
+  {% if publisher.PhoneNumber %}"telephone": {{ publisher.PhoneNumber | schemaJson | safe }},{% endif %}
+  {% if publisher.Website %}"url": {{ publisher.Website | replace('https://www.myseattlesearch.com', 'https://myseattlesearch.com') | schemaJson | safe }},{% endif %}
+  {% if publisher.ProfilePhoto %}"image": {{ publisher.ProfilePhoto | schemaJson | safe }},{% endif %}
+  "description": {{ ((publisher.Description | striptags | replace('\n', ' ') | truncate(200)) if publisher.Description else '') | schemaJson | safe }}
 }
 </script>

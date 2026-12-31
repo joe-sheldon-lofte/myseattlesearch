@@ -8,7 +8,6 @@
 {% set n_parent = schema_parent_area or (neighborhood.parent if neighborhood else ((city.County ~ ' County, WA') if (city and city.County) else (city.parent_city if city else 'Washington'))) %}
 {% set n_lat = schema_lat or (neighborhood.latitude if neighborhood else (city.Latitude or city.lat if city else null)) %}
 {% set n_lon = schema_lon or (neighborhood.longitude if neighborhood else (city.Longitude or city.lon if city else null)) %}
-{% set n_desc = schema_desc or (neighborhood.description if neighborhood else "Authoritative Puget Sound community guide for " ~ n_name ~ " covering real estate market trends, school performance, transit, and civic infrastructure.") %}
 
 {% if n_name and n_lat and n_lon %}
   {% if is_debug %}
@@ -18,7 +17,7 @@
         <span class="text-overline text-accent-alpine">SCHEMA.ORG JSON-LD</span>
         <span class="schema-badge-validated">Validated</span>
       </div>
-      <h4 class="schema-headline">Neighborhood</h4>
+      <h4 class="schema-headline">{{ 'City' if city and city.City else 'Place' }}</h4>
       <p class="schema-caption">
         Geographic authority indicator for search engines and AI citation crawlers.
       </p>
@@ -27,8 +26,8 @@
       <summary class="schema-summary-trigger">Inspect JSON-LD</summary>
       <pre class="schema-code-block"><code>{
   "@context": "https://schema.org",
-  "@type": "Neighborhood",
-  "name": {{ n_name | dump | safe }},
+  "@type": "{{ 'City' if city and city.City else 'Place' }}",
+  "name": {{ n_name | schemaJson | safe }},
   "geo": [{{ n_lat }}, {{ n_lon }}]
 }</code></pre>
     </details>
@@ -38,13 +37,13 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "Neighborhood",
-    "name": {{ n_name | dump | safe }},
-    "description": {{ n_desc | dump | safe }},
+    "@type": "{{ 'City' if city and city.City else 'Place' }}",
+    "name": {{ n_name | schemaJson | safe }},
+    "@id": "https://myseattlesearch.com/neighborhood/{{ n_name | slugify }}/#place",
     "url": "https://myseattlesearch.com/neighborhood/{{ n_name | slugify }}/",
     "containedInPlace": {
       "@type": "AdministrativeArea",
-      "name": {{ n_parent | dump | safe }}
+      "name": {{ n_parent | schemaJson | safe }}
     },
     "geo": {
       "@type": "GeoCoordinates",

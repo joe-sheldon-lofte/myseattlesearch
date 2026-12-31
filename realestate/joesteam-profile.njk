@@ -15,7 +15,7 @@
   permalink: "/realestate/joesteam/{{ member['Team ID'] }}/index.html",
   eleventyComputed: {
     title: "{{ member.Name }} | Redfin Professional Profile",
-    meta_description: "{{ member.Position }} supporting Greater Seattle buyers and sellers with Joe Sheldon, Senior Agent with Redfin."
+    meta_description: "Meet {{ member.Name }}, {{ member.Position }} on Joe Sheldon's Redfin team serving Greater Seattle buyers and sellers."
   }
 }
 ---
@@ -45,3 +45,14 @@
   </section>
 
 </main>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "@id": "https://myseattlesearch.com{{ page.url }}#person",
+  "url": "https://myseattlesearch.com{{ page.url }}",
+  "name": {{ member.Name | schemaJson | safe }},
+  "jobTitle": {{ member.Position | schemaJson | safe }}
+}
+</script>

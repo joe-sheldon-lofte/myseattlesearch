@@ -10,8 +10,8 @@
   <meta name="color-scheme" content="dark">
 
   {# Dynamic Meta Titles & Descriptions #}
-  <title>{{ title | default(stats.site_name | default("MySeattleSearch | Puget Sound Real Estate & Hyperlocal Data")) }}</title>
-    <meta name="description" content="{{ meta_description | default(description) | default('Explore Puget Sound real estate, municipal data, and neighborhood telemetry with ' ~ (stats.full_name | default('Joe Sheldon')) ~ '.') }}">
+  <title>{{ title | default(stats.site_name | default("MySeattleSearch | Puget Sound Real Estate & Hyperlocal Data"), true) | metaText | escape }}</title>
+    <meta name="description" content="{{ meta_description | default(description) | default('Explore Puget Sound real estate, municipal data, and neighborhood telemetry with ' ~ (stats.full_name | default('Joe Sheldon')) ~ '.', true) | metaText | escape }}">
   
   {# Social sharing: reusable category images, one per neighborhood. Keep private utility routes generic. #}
   {% set _social_path = page.url | default('/') %}
@@ -57,14 +57,14 @@
       {% set _social_alt = 'Real Estate. The Neighborhood by Joe Sheldon.' %}
     {% endif %}
   {% endif %}
-  {% if _social_parts[1] != 'livechat' and not (_social_parts[1] == 'cms' and _social_parts[2] == 'notebook') and not (_social_parts[1] == 'realestate' and _social_parts[2] == 'quizzes' and _social_parts[3] == 'results') and _social_parts[1] != '404.html' %}
+  {% if _social_parts[1] != 'livechat' and not (_social_parts[1] == 'realestate' and _social_parts[2] == 'quizzes' and _social_parts[3] == 'results') and _social_parts[1] != '404.html' %}
     {% set _social_title = og_title | default(title, true) | default(stats.site_name | default("MySeattleSearch | Puget Sound Real Estate & Hyperlocal Data"), true) %}
     {% set _social_description = og_description | default(meta_description, true) | default(description, true) | default('Explore Puget Sound real estate, municipal data, and neighborhood telemetry with ' ~ (stats.full_name | default('Joe Sheldon')) ~ '.', true) %}
     {% set _social_image = og_image | default('https://assets.myseattlesearch.com/social/' ~ _social_key, true) %}
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="The Neighborhood by Joe Sheldon">
-    <meta property="og:title" content="{{ _social_title | escape }}">
-    <meta property="og:description" content="{{ _social_description | escape }}">
+    <meta property="og:title" content="{{ _social_title | metaText | escape }}">
+    <meta property="og:description" content="{{ _social_description | metaText | escape }}">
     <meta property="og:url" content="https://myseattlesearch.com{{ _social_path | escape }}">
     <meta property="og:image" content="{{ _social_image | escape }}">
     {% if not og_image %}
@@ -74,8 +74,8 @@
     {% endif %}
     <meta property="og:image:alt" content="{{ og_image_alt | default(_social_alt, true) | escape }}">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ _social_title | escape }}">
-    <meta name="twitter:description" content="{{ _social_description | escape }}">
+    <meta name="twitter:title" content="{{ _social_title | metaText | escape }}">
+    <meta name="twitter:description" content="{{ _social_description | metaText | escape }}">
     <meta name="twitter:image" content="{{ _social_image | escape }}">
     <meta name="twitter:image:alt" content="{{ og_image_alt | default(_social_alt, true) | escape }}">
   {% endif %}

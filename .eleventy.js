@@ -2,6 +2,20 @@ const fs = require('fs');
 const path = require('path');
 
 module.exports = function(eleventyConfig) {
+  // Computed Nunjucks fields may already have one layer of HTML escaping.
+  // Return plain text and let the destination escape it once.
+  const entities = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", apos: "'" };
+  eleventyConfig.addFilter("metaText", value =>
+    String(value ?? "").replace(/&(amp|lt|gt|quot|#39|apos);/g, (_, key) => entities[key]));
+
+  // Encode data inside JSON-LD without allowing an HTML closing script tag.
+  eleventyConfig.addFilter("schemaJson", value =>
+    JSON.stringify(value ?? null).replace(/</g, "\\u003c"));
+  eleventyConfig.addFilter("closingYear", listing => {
+    if (String(listing?.Status || listing?.status || "").trim() !== "Sold") return "";
+    return String(listing["Selling Date"] || "").match(/\b(?:19|20)\d{2}\b/)?.[0] || "";
+  });
+
   // One policy for robots meta and sitemap membership. Fail closed for private routes.
   eleventyConfig.addFilter("publicIndex", (url, professional, member, noindex) => {
     if (noindex || !url || !url.startsWith("/") || !url.endsWith("/")) return false;

@@ -39,7 +39,7 @@ eleventyComputed:
       </div>
 
       <div class="text-overline people-role-tag">{{ pro.Category }}</div>
-      <h1 class="profile-name-heading">{{ pro['Business/Vendor Name'] }}</h1>
+      <h2 class="profile-name-heading">{{ pro['Business/Vendor Name'] }}</h2>
 
       {% if pro['Additional Info'] %}
         <p class="text-body-secondary profile-prose-body pro-profile-bio">
@@ -109,22 +109,19 @@ eleventyComputed:
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "ProfessionalService",
-  "name": {{ (pro['Business/Vendor Name'] or '') | dump | safe }},
-  "address": {
-    "@type": "PostalAddress",
-    "addressRegion": "WA",
-    "addressCountry": "US"
-  },
+  "@type": "Organization",
+  "@id": "https://myseattlesearch.com{{ page.url }}#business",
+  "mainEntityOfPage": "https://myseattlesearch.com{{ page.url }}",
+  "name": {{ (pro['Business/Vendor Name'] or '') | schemaJson | safe }},
   {% if pro['Phone Number'] %}
-  "telephone": {{ (pro['Phone Number'] or '') | dump | safe }},
+  "telephone": {{ (pro['Phone Number'] or '') | schemaJson | safe }},
   {% endif %}
   {% if pro.Email %}
-  "email": {{ (pro.Email or '') | dump | safe }},
+  "email": {{ (pro.Email or '') | schemaJson | safe }},
   {% endif %}
   {% if official_url %}
-  "url": {{ official_url | dump | safe }},
+  "url": {{ official_url | schemaJson | safe }},
   {% endif %}
-  "knowsAbout": {{ (pro.Category or '') | dump | safe }}
+  "knowsAbout": {{ (pro.Category or '') | schemaJson | safe }}
 }
 </script>

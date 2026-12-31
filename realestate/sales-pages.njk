@@ -7,8 +7,8 @@ pagination:
   alias: listing
 permalink: "/realestate/sales/{{ (listing.Address or listing.address) | slugify }}-{{ (listing['MLS Number'] or listing.mlsNumber) | slugify }}/index.html"
 eleventyComputed:
-  title: "{{ listing.Address or listing.address }} | {{ listing.City or listing.city }}, WA | Joe Sheldon"
-  meta_description: "Property details, timeline, and disclosures for {{ listing.Address or listing.address }} in {{ listing.City or listing.city }}, WA with Joe Sheldon, Senior Agent with Redfin."
+  title: "{{ listing.Address or listing.address }}, {{ listing.City or listing.city }} WA | {% if listing | closingYear %}Sold {{ listing | closingYear }} · {% endif %}MLS #{{ listing['MLS Number'] or listing.mlsNumber }}"
+  meta_description: "View property details for {{ listing.Address or listing.address }} in {{ listing.City or listing.city }}, WA (MLS #{{ listing['MLS Number'] or listing.mlsNumber }}){% if listing | closingYear %}, sold {{ listing['Selling Date'] }}{% endif %}. Explore the listing timeline with Joe Sheldon."
 ---
 
 {% set addr = listing.Address or listing.address %}
@@ -206,9 +206,9 @@ document.addEventListener("DOMContentLoaded", function() {
     const phoneVal = document.getElementById("dlPhone").value.trim();
     const otherEmailsVal = document.getElementById("dlOtherEmails").value.trim();
 
-    const propAddr = {{ addr | dump | safe }};
-    const mlsNum = {{ mls | dump | safe }};
-    const docItems = {{ available_docs | dump | safe }};
+    const propAddr = {{ addr | schemaJson | safe }};
+    const mlsNum = {{ mls | schemaJson | safe }};
+    const docItems = {{ available_docs | schemaJson | safe }};
 
     const recipientList = [emailVal]
       .concat(otherEmailsVal.split(",").map(s => s.trim()).filter(Boolean))
@@ -262,4 +262,26 @@ document.addEventListener("DOMContentLoaded", function() {
     docsSuccess.hidden = false;
   });
 });
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "@id": "https://myseattlesearch.com{{ page.url }}#webpage",
+  "url": "https://myseattlesearch.com{{ page.url }}",
+  "name": {{ title | metaText | schemaJson | safe }},
+  "description": {{ meta_description | metaText | schemaJson | safe }},
+  "isPartOf": { "@id": "https://myseattlesearch.com/#website" },
+  "about": {
+    "@type": "Place",
+    "name": {{ addr | schemaJson | safe }},
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": {{ addr | schemaJson | safe }},
+      "addressLocality": {{ (listing.City or listing.city) | schemaJson | safe }},
+      "addressRegion": "WA"
+    }
+  }
+}
 </script>
