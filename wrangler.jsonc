@@ -9,9 +9,39 @@
     "directory": "./_site",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/api/portal/*"]
+    "run_worker_first": [
+      "/api/portal/*",
+      "/unsubscribe",
+      "/unsubscribe/*"
+    ]
   },
   "services": [
-    { "binding": "CAMPAIGNS", "service": "myseattlesearch-campaigns" }
-  ]
+    {
+      "binding": "CAMPAIGNS",
+      "service": "myseattlesearch-campaigns"
+    },
+    {
+      "binding": "PREFERENCES",
+      "service": "myseattlesearch-comms-gateway",
+      "entrypoint": "EmailPreferences"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "EMAIL_PREF_LIMIT",
+      "namespace_id": "831240",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
+    }
+  ],
+  "observability": {
+    "enabled": false,
+    "redact_query_string": true,
+    "logs": {
+      "enabled": false,
+      "invocation_logs": false
+    }
+  }
 }

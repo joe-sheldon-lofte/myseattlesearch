@@ -1,10 +1,16 @@
 // Forwards /api/portal/* from myseattlesearch.com to the campaigns worker over a private service binding.
-// Everything else on the site is served as static files and never reaches this code.
+// Email preferences use a separate private binding. All other pages are static.
 // The proxy adds a shared secret so the campaigns worker only answers requests that came through here.
+
+import { preferencesRoute } from './preferences.js';
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === '/unsubscribe' || url.pathname.startsWith('/unsubscribe/')) {
+      return preferencesRoute(request,env);
+    }
 
     if (!env.PORTAL_PROXY_SECRET || !env.CAMPAIGNS) {
       return new Response(JSON.stringify({ ok: false, error: 'not_configured', message: 'The portal is not switched on yet.' }), {
