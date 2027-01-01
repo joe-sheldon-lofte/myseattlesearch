@@ -1,0 +1,113 @@
+---
+layout: layouts/base.njk
+title: "Your Home Portal | Joe Sheldon"
+description: "Sign in to your private MySeattleSearch home portal."
+permalink: /welcome/index.html
+noindex: true
+---
+
+<main class="page res-page legal-page portal-page">
+
+  {% set hero_title = "Your home portal" %}
+  {% set hero_context = "" %}
+  {% set hero_back_href = "/" %}
+  {% set hero_back_label = "Home" %}
+  {% set page_topic = "by Joe Sheldon" %}
+  {% include "components/section/page-hero.njk" %}
+
+  {# Paste the Cloudflare Turnstile site key between the quotes to switch the bot check on. Leave empty to keep it off. #}
+  {% set turnstile_site_key = "" %}
+
+  <div class="portal-wrap">
+    <div id="portal-console" class="surface pad-lg portal-console" data-turnstile-sitekey="{{ turnstile_site_key }}">
+
+      <div id="portal-error" class="chat-error-banner is-hidden" role="alert"></div>
+
+      {# STATE: CHECKING #}
+      <div id="portal-loading" class="portal-state">
+        <p class="portal-lead">One moment&hellip;</p>
+      </div>
+
+      {# STATE: SIGN IN #}
+      <div id="portal-signin" class="portal-state is-hidden">
+        <h2>Sign in or create your account</h2>
+        <p class="portal-lead">Enter your email and we will send you a secure sign-in link. No password to remember. New here? The same form creates your account.</p>
+        <form id="portal-start-form" class="chat-intake-form">
+          <div class="chat-intake-row">
+            <input type="text" id="portal-first" class="chat-pill-input" placeholder="First name" autocomplete="given-name">
+            <input type="text" id="portal-last" class="chat-pill-input" placeholder="Last name" autocomplete="family-name">
+          </div>
+          <input type="email" id="portal-email" class="chat-pill-input" placeholder="Email address" required autocomplete="email webauthn">
+          <div id="portal-turnstile" class="portal-turnstile"></div>
+          <button type="submit" id="portal-start-btn" class="btn btn-primary">Email me a sign-in link</button>
+        </form>
+        <div id="portal-passkey-login-wrap" class="portal-alt is-hidden">
+          <p class="portal-note">Already set up a passkey on this device?</p>
+          <button type="button" id="portal-passkey-login-btn" class="btn btn-secondary">Sign in with a passkey</button>
+        </div>
+        <p class="portal-note">Names are only needed the first time. We use your email to keep your account private.</p>
+      </div>
+
+      {# STATE: LINK SENT #}
+      <div id="portal-sent" class="portal-state is-hidden">
+        <h2>Check your email</h2>
+        <p class="portal-lead">If that address can receive mail, a sign-in link is on its way. It works once and expires in 15 minutes.</p>
+        <div class="legal-actions"><button type="button" id="portal-sent-back" class="btn btn-secondary">Use a different email</button></div>
+      </div>
+
+      {# STATE: CONFIRM LINK (after clicking the email link) #}
+      <div id="portal-confirm" class="portal-state is-hidden">
+        <h2>Finish signing in</h2>
+        <p class="portal-lead">Signing in as <strong id="portal-confirm-email"></strong>.</p>
+        <form id="portal-confirm-form" class="chat-intake-form">
+          <div id="portal-confirm-names" class="chat-intake-row is-hidden">
+            <input type="text" id="portal-confirm-first" class="chat-pill-input" placeholder="First name" autocomplete="given-name">
+            <input type="text" id="portal-confirm-last" class="chat-pill-input" placeholder="Last name" autocomplete="family-name">
+          </div>
+          <button type="submit" id="portal-confirm-btn" class="btn btn-primary">Continue</button>
+        </form>
+      </div>
+
+      {# STATE: OFFER A PASSKEY #}
+      <div id="portal-enroll" class="portal-state is-hidden">
+        <h2>Add a passkey</h2>
+        <p class="portal-lead">A passkey lets you sign in with Face ID, Touch ID, Windows Hello or your phone. It is faster and safer than an emailed link, and it keeps you signed in on this device for 30 days.</p>
+        <div class="legal-actions">
+          <button type="button" id="portal-enroll-btn" class="btn btn-primary">Create a passkey</button>
+          <button type="button" id="portal-enroll-skip" class="btn btn-secondary">Skip for now</button>
+        </div>
+        <p id="portal-enroll-unsupported" class="portal-note is-hidden">This browser does not support passkeys. You can keep using email links.</p>
+      </div>
+
+      {# STATE: SIGNED IN #}
+      <div id="portal-home" class="portal-state is-hidden">
+        <div class="portal-head">
+          <h2>Welcome, <span id="portal-name"></span></h2>
+          <button type="button" id="portal-signout" class="chat-signout-btn">Sign out</button>
+        </div>
+        <p class="portal-lead" id="portal-email-line"></p>
+        <p class="portal-note">Your homes, maintenance plans and documents will appear here as we switch them on.</p>
+
+        <div class="portal-section">
+          <h3>Passkeys</h3>
+          <ul id="portal-devices" class="portal-device-list"></ul>
+          <p id="portal-devices-empty" class="portal-note is-hidden">No passkeys yet. You are signed in with an email link, which lasts 8 hours.</p>
+          <div class="legal-actions">
+            <button type="button" id="portal-add-passkey" class="btn btn-secondary">Add a passkey on this device</button>
+          </div>
+        </div>
+
+        <div class="portal-section">
+          <h3>Security</h3>
+          <div class="legal-actions">
+            <button type="button" id="portal-signout-all" class="btn btn-secondary">Sign out everywhere</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<script src="/assets/js/portal.js" defer></script>
