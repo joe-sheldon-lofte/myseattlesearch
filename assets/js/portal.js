@@ -215,6 +215,18 @@
       $('portal-confirm-first').value = r.first_name || '';
       $('portal-confirm-last').value = r.last_name || '';
       $('portal-confirm-names').classList.toggle('is-hidden', !r.needs_name);
+      var old = $('portal-marketing');
+      if (old) old.remove();
+      if (!r.existing && r.marketing && r.marketing.text) {
+        var label = document.createElement('label');
+        label.id = 'portal-marketing';
+        var check = document.createElement('input');
+        check.type = 'checkbox';
+        check.id = 'portal-opt-in';
+        check.value = r.marketing.version;
+        label.append(check, document.createTextNode(' ' + r.marketing.text + ' (Optional)'));
+        $('portal-confirm-btn').before(label);
+      }
       show('confirm');
     });
   }
@@ -226,6 +238,8 @@
     busy(btn, true, 'Signing in...');
     api('auth/redeem', {
       token: linkToken,
+      marketing_opt_in: !!$('portal-opt-in') && $('portal-opt-in').checked,
+      marketing_version: $('portal-opt-in') ? $('portal-opt-in').value : null,
       first_name: $('portal-confirm-first').value.trim(),
       last_name: $('portal-confirm-last').value.trim()
     }).then(function (r) {
