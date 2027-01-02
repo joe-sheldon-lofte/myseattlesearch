@@ -114,7 +114,11 @@
     }
   }
 
+  const sendButton = document.querySelector('#chatDrawerComposer button');
+  const notice = document.createElement('div');
+  notice.className = 'text-body-secondary';
   function renderBubble(msg) {
+    notice.remove();
     if (msg.message_id && renderedIds.has(msg.message_id)) return;
     if (msg.message_id) renderedIds.add(msg.message_id);
 
@@ -169,7 +173,16 @@
   }
 
   // The same host may have signed out or resumed another account in a different tab.
-  const chatChanges = typeof BroadcastChannel === 'function' ? new BroadcastChannel('mss-chat-session') : null;
+  let chatChanges;
+  try { chatChanges = new BroadcastChannel('mss-chat-session'); } catch {}
+  function drawerMemory(open) {
+    try {
+      const key = 'mss_chat_drawer_open';
+      if (open === undefined) return sessionStorage.getItem(key) === '1';
+      if (open) sessionStorage.setItem(key, '1');
+      else sessionStorage.removeItem(key);
+    } catch {}
+  }
   if (chatChanges) chatChanges.onmessage = () => { if (socket) clearChat(); };
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && socket && socket.readyState === WebSocket.OPEN) {
@@ -212,19 +225,43 @@
     streamEl.innerHTML = "";
     renderRoomPills();
 
-    socket = new WebSocket(`${WS_BASE}/api/chat/ws?room=${encodeURIComponent(roomKey)}`);
+    sendButton.disabled = true;
+    notice.textContent = 'Connecting to chat…';
+    streamEl.append(notice);
+    function disconnected() {
+      sendButton.disabled = true;
+      notice.textContent = 'Chat disconnected. ';
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'btn btn-secondary';
+      retry.textContent = 'Reconnect';
+      retry.onclick = () => connectToRoom(roomKey);
+      notice.append(retry);
+      streamEl.replaceChildren(notice);
+    }
+    try {
+      socket = new WebSocket(`${WS_BASE}/api/chat/ws?room=${encodeURIComponent(roomKey)}`);
+    } catch {
+      return disconnected();
+    }
     const connection = socket;
-    connection.onclose = () => {
+    const timeout = setTimeout(() => {
       if (socket !== connection) return;
-      clearChat();
-      const error = document.getElementById("chatDrawerError");
-      error.textContent = "Chat disconnected. Reload to reconnect or start a new chat.";
-      error.classList.remove("is-hidden");
+      connection.onclose();
+      connection.close();
+    }, 12000);
+    connection.onclose = () => {
+      clearTimeout(timeout);
+      if (socket !== connection) return;
+      disconnected();
     };
     connection.onmessage = (event) => {
       if (socket !== connection) return;
       const data = JSON.parse(event.data);
       if (data.type === "init") {
+        clearTimeout(timeout);
+        sendButton.disabled = false;
+        notice.textContent = 'Connected. Send Joe a message to get started.';
         (data.messages || []).forEach(renderBubble);
         renderAgentStatus(data.agent_status);
       } else if (data.type === "message") {
@@ -285,7 +322,7 @@
     }
     drawerEl.classList.add("is-open");
     document.body.style.overflow = "hidden";
-    sessionStorage.setItem("mss_chat_drawer_open", "1");
+    drawerMemory(true);
     setUnreadDot(false);
     const input = activeView.classList.contains("is-hidden")
       ? document.getElementById("drawerFirstName")
@@ -296,7 +333,7 @@
   window.closeChatDrawer = function() {
     drawerEl.classList.remove("is-open");
     document.body.style.overflow = "";
-    sessionStorage.removeItem("mss_chat_drawer_open");
+    drawerMemory(false);
   };
 
   window.toggleChatDrawer = function() {
@@ -369,7 +406,7 @@
     e.preventDefault();
     const input = document.getElementById("chatDrawerInput");
     const text = input.value.trim();
-    if (!text || !socket || socket.readyState !== WebSocket.OPEN) return;
+    if (sendButton.disabled || !text || !socket || socket.readyState !== WebSocket.OPEN) return;
 
     const parcelEl = document.querySelector("[data-parcel-number]");
     socket.send(JSON.stringify({
@@ -390,7 +427,7 @@
   if (!isDedicatedLivechatPage()) {
     bootstrapSession().then(() => {
       const params = new URLSearchParams(window.location.search);
-      if (params.get("chat") === "open" || sessionStorage.getItem("mss_chat_drawer_open") === "1") {
+      if (params.get("chat") === "open" || drawerMemory()) {
         if (params.has("chat")) {
           params.delete("chat");
           const clean = window.location.pathname + (params.toString() ? `?${params.toString()}` : "");

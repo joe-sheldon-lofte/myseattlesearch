@@ -61,3 +61,33 @@ with sync_playwright() as pw:
         expect(page.locator('#'+prefix+'Verify')).to_be_visible()
         print(path,'passed')
         page.close()
+
+    for width in (390,1280):
+        calls=[]
+        page=browser.new_page(viewport={'width':width,'height':840},has_touch=True)
+        page.set_default_timeout(4500)
+        page.route('**/*', respond)
+        page.add_init_script("""window.BroadcastChannel=undefined;
+          window.WebSocket=class {
+            constructor(){window.ws=this}
+            close(){}
+          }""")
+        page.goto('https://www.myseattlesearch.com/welcome/?city=Seattle#section')
+        if width==390:
+            page.locator('.actionbar-mobile-contact-pill').tap()
+            page.locator('#drawer-action-contact .actionbar-chat-trigger').tap()
+        else:
+            page.locator('.actionbar-desktop-contact .actionbar-chat-trigger').click()
+        for key,value in [('FirstName','Alex'),('LastName','Test'),('Email','alex@example.org')]:
+            page.fill('#drawer'+key,value)
+        page.click('#chatDrawerIntakeBtn')
+        stream=page.locator('#chatDrawerStream')
+        expect(stream).to_contain_text('Connecting')
+        expect(page.locator('#chatDrawerComposer button')).to_be_disabled()
+        page.evaluate('ws.onclose()')
+        stream.get_by_text('Reconnect').click()
+        page.evaluate("ws.onmessage({data:JSON.stringify({type:'init',messages:[]})})")
+        expect(stream).to_contain_text('Connected.')
+        expect(page.locator('#chatDrawerComposer button')).to_be_enabled()
+        page.close()
+        print('floating bar',width,'passed')
