@@ -86,18 +86,61 @@
     pillsEl.classList.remove("is-hidden");
   }
 
+  // The same host may have signed out or resumed another account in a different tab.
+  const chatChanges = typeof BroadcastChannel === 'function' ? new BroadcastChannel('mss-chat-session') : null;
+  if (chatChanges) chatChanges.onmessage = () => { if (socket) clearChat(); };
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && socket && socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({type:'ping'}));
+    }
+  });
+
+  // Never restore old messages from the browser back-forward cache.
+  window.addEventListener('pagehide', () => { if (socket) clearChat(); });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) bootstrapSession();
+  });
+
+  function clearChat() {
+    const previous = socket;
+    socket = null;
+    if (previous) previous.close();
+    currentUser = null;
+    userGroups = [];
+    activeRoomKey = null;
+    streamEl.replaceChildren();
+    pillsEl.replaceChildren();
+    renderedIds.clear();
+    renderAgentStatus(null);
+    document.getElementById("livechatInput").value = "";
+    document.getElementById("livechatIntakeForm").reset();
+    activeView.classList.add("is-hidden");
+    signoutBtn.classList.add("is-hidden");
+    intakeView.classList.remove("is-hidden");
+  }
+
   function connectToRoom(roomKey) {
     if (socket) {
       socket.close();
       socket = null;
     }
+    renderAgentStatus(null);
     activeRoomKey = roomKey;
     renderedIds.clear();
     streamEl.innerHTML = "";
     renderRoomPills();
 
     socket = new WebSocket(`${WS_BASE}/api/chat/ws?room=${encodeURIComponent(roomKey)}`);
-    socket.onmessage = (event) => {
+    const connection = socket;
+    connection.onclose = () => {
+      if (socket !== connection) return;
+      clearChat();
+      const error = document.getElementById("livechatError");
+      error.textContent = "Chat disconnected. Reload to reconnect or start a new chat.";
+      error.classList.remove("is-hidden");
+    };
+    connection.onmessage = (event) => {
+      if (socket !== connection) return;
       const data = JSON.parse(event.data);
       if (data.type === "init") {
         (data.messages || []).forEach(renderBubble);
@@ -120,7 +163,7 @@
     verifyView.classList.add("is-hidden");
     activeView.classList.remove("is-hidden");
     signoutBtn.classList.remove("is-hidden");
-    connectToRoom(`user:${customer.customer_uuid}`);
+    connectToRoom(`${customer.guest ? "guest" : "user"}:${customer.customer_uuid}`);
   }
 
   document.getElementById("livechatIntakeForm").addEventListener("submit", async (e) => {
@@ -128,11 +171,16 @@
     const errBox = document.getElementById("livechatError");
     const btn = document.getElementById("livechatIntakeBtn");
     errBox.classList.add("is-hidden");
+    const resume = e.submitter?.value === "resume";
+    const emailField = e.currentTarget.querySelector('input[type=email]');
+    if (resume && !emailField.reportValidity()) return;
+    const resumeButton = e.currentTarget.querySelector('[value="resume"]');
+    resumeButton.disabled = true;
     btn.disabled = true;
     btn.textContent = "Connecting...";
 
     try {
-      const res = await fetch(`${API_BASE}/api/chat/init`, {
+      const res = await fetch(`${API_BASE}/api/chat/${resume ? "resume" : "init"}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -140,17 +188,17 @@
           first_name: document.getElementById("livechatFirstName").value,
           last_name: document.getElementById("livechatLastName").value,
           email: document.getElementById("livechatEmail").value,
-          return_url: window.location.href
+          return_url: window.location.origin + window.location.pathname
         })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Unable to start chat.");
 
       if (data.status === "verification_required") {
-        document.getElementById("livechatVerifyName").textContent = data.first_name || "back";
         intakeView.classList.add("is-hidden");
         verifyView.classList.remove("is-hidden");
       } else if (data.status === "connected") {
+        chatChanges?.postMessage("changed");
         showActiveConsole(data.customer, data.groups);
         setTimeout(() => document.getElementById("livechatInput")?.focus(), 100);
       }
@@ -158,8 +206,9 @@
       errBox.textContent = err.message;
       errBox.classList.remove("is-hidden");
     } finally {
+      resumeButton.disabled = false;
       btn.disabled = false;
-      btn.textContent = "Start Chat";
+      btn.textContent = "Start guest chat";
     }
   });
 
@@ -172,7 +221,7 @@
     socket.send(JSON.stringify({
       type: "message",
       text,
-      page_url: window.location.href,
+      page_url: window.location.origin + window.location.pathname,
       page_title: document.title,
       parcel_number: ""
     }));
@@ -185,23 +234,27 @@
   });
 
   signoutBtn.addEventListener("click", async () => {
-    if (socket) socket.close();
-    await fetch(`${API_BASE}/api/chat/logout`, { method: "POST", credentials: "include" });
-    currentUser = null;
-    userGroups = [];
-    activeView.classList.add("is-hidden");
-    signoutBtn.classList.add("is-hidden");
-    intakeView.classList.remove("is-hidden");
+    clearChat();
+    try {
+      const response = await fetch(`${API_BASE}/api/chat/logout`, {method:"POST", credentials:"include"});
+      if (!response.ok) throw new Error();
+      chatChanges?.postMessage("changed");
+    } catch {
+      const error = document.getElementById("livechatError");
+      error.textContent = "Sign-out could not be confirmed. Reconnect and try again.";
+      error.classList.remove("is-hidden");
+    }
   });
 
-  // Hydrate existing HttpOnly mss_session cookie on load
-  (async () => {
+  // Hydrate existing HttpOnly __Host-mss_chat cookie on load
+  async function bootstrapSession() {
     try {
       const res = await fetch(`${API_BASE}/api/chat/me`, { credentials: "include" });
       const data = await res.json();
-      if (data.authenticated && data.customer) {
+      if ((data.authenticated || data.guest) && data.customer) {
         showActiveConsole(data.customer, data.groups);
       }
     } catch {}
-  })();
+  }
+  bootstrapSession();
 })();
