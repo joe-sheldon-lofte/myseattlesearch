@@ -166,16 +166,66 @@
     $('portal-devices-empty').classList.toggle('is-hidden', !!(list && list.length));
   }
 
+  function clearAccount() {
+    me = null;
+    ['name', 'email-line', 'devices', 'groups', 'group-status', 'confirm-email'].forEach(function (id) {
+      $('portal-' + id).textContent = '';
+    });
+    $('portal-confirm-form').reset();
+    $('portal-start-form').reset();
+    $('portal-dashboard').classList.add('is-hidden');
+    $('portal-devices-empty').classList.add('is-hidden');
+    $('portal-preview').classList.remove('is-hidden');
+  }
+
+  function current(account, response) {
+    if (!account || account !== me) return false;
+    if (response._status !== 401) return true;
+    clearAccount();
+    show('signin');
+    return false;
+  }
+
   function loadDevices() {
-    return api('auth/devices').then(function (r) { if (r.ok) renderDevices(r.devices); });
+    var account = me;
+    return api('auth/devices').then(function (r) {
+      if (current(account, r) && r.ok) renderDevices(r.devices);
+    });
+  }
+
+  function loadGroups() {
+    var account = me;
+    var retry = $('portal-retry');
+    retry.classList.add('is-hidden');
+    $('portal-group-status').textContent = 'Checking groups…';
+    api('home').then(function (r) {
+      if (!current(account, r)) return;
+      var enabled = r._status !== 404;
+      $('portal-dashboard').classList.toggle('is-hidden', !enabled);
+      $('portal-preview').classList.toggle('is-hidden', enabled);
+      var list = $('portal-groups');
+      list.replaceChildren();
+      if (!enabled) return;
+      if (!r.ok || !r.data || !Array.isArray(r.data.groups)) {
+        $('portal-group-status').textContent = 'We couldn’t load your groups.';
+        retry.classList.remove('is-hidden');
+        return;
+      }
+      r.data.groups.forEach(function (group) {
+        var item = document.createElement('li');
+        var detail = document.createElement('small');
+        item.textContent = group.label;
+        detail.textContent = group.type === 'individual' ? 'You and Joe' : 'Shared group with Joe';
+        item.appendChild(detail);
+        list.appendChild(item);
+      });
+      $('portal-group-status').textContent = list.children.length ? '' : 'No groups are linked to your account yet.';
+    });
   }
 
   function showHome() {
-    var account = me;
-    $("portal-open").hidden = true;
-    api("home").then(function (result) {
-      if (account === me) $("portal-open").hidden = !result.ok;
-    });
+    if (!me) return show('signin');
+    loadGroups();
     $('portal-name').textContent = (me.user.first_name || 'there');
     $('portal-email-line').textContent = 'Signed in as ' + me.user.email + '.';
     $('portal-add-passkey').classList.toggle('is-hidden', !passkeysSupported);
@@ -308,13 +358,46 @@
   }
 
   function signOut(everywhere) {
-    api(everywhere ? 'auth/logout-all' : 'auth/logout', {}).then(function () {
-      me = null;
+    clearAccount();
+    show('loading');
+    api(everywhere ? 'auth/logout-all' : 'auth/logout', {}).then(function (r) {
+      if (!r.ok && r._status !== 401) {
+        return refreshMe().then(function (ok) {
+          if (ok) showHome();
+          else show('signin');
+          showError('We couldn’t confirm sign-out. Check your connection and try again.');
+        });
+      }
       show('signin');
     });
   }
 
+  // Hide private content before caching or switching tabs. Recheck the cookie
+  // when returning because another tab may have signed in as someone else.
+  var suspended = false;
+  function suspendHome() {
+    if ($('portal-home').classList.contains('is-hidden')) return;
+    suspended = true;
+    clearAccount();
+    show('loading');
+  }
+  function resumeHome() {
+    if (!suspended || document.hidden) return;
+    suspended = false;
+    refreshMe().then(function (ok) {
+      if (ok) showHome();
+      else show('signin');
+    });
+  }
+  window.addEventListener('pagehide', suspendHome);
+  window.addEventListener('pageshow', resumeHome);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) suspendHome();
+    else resumeHome();
+  });
+
   // ---------- wire up ----------
+  $('portal-retry').addEventListener('click', loadGroups);
 
   $('portal-start-form').addEventListener('submit', startFlow);
   $('portal-confirm-form').addEventListener('submit', confirmFlow);
