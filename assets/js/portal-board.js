@@ -18,7 +18,7 @@ function button(text, action, cls = 'secondary') {
   return node;
 }
 
-window.mountPortalBoard = function(container, { cards, catalog, demo = false, onView, onSummary }) {
+window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayout, demo = false, onView, onSummary }) {
   const host = element('div');
   container.replaceChildren(host);
   const root = host.attachShadow({mode:'open'});
@@ -35,10 +35,12 @@ window.mountPortalBoard = function(container, { cards, catalog, demo = false, on
   board.innerHTML = `
     <section id="overview">
       <div class="line"><h2>Home</h2><div class="tools">
+        <button type="button" class="secondary" id="edit">Arrange</button>
+        <button type="button" class="secondary" id="reset" hidden>Restore defaults</button>
         <button type="button" class="secondary" id="filter">Show chats only</button>
         <button type="button" class="send" id="add">+ Add data</button>
       </div></div>
-      <div class="grid" id="cards"></div>
+      <small id="save-status" role="status"></small><div class="grid" id="cards"></div>
     </section>
     <section class="property" id="property" hidden></section>
     <dialog aria-labelledby="title"><div class="row"><h2 id="title"></h2>
@@ -56,6 +58,182 @@ window.mountPortalBoard = function(container, { cards, catalog, demo = false, on
   const key = card => JSON.stringify([card.groupId, card.parcel]);
   for (const c of cards) {
     if (c.type === 'home' && c.groupId && c.parcel) homes.set(key(c), c);
+  }
+
+  const defaultCards = cards.slice();
+  const defaultPins = [...pins];
+  const id = c => JSON.stringify(c.type === 'data' ? ['data',c.name,c.city,c.hub] : [c.type,c.groupId,c.parcel]);
+  const pinned = c => c.type === 'chat' && pins.has(c.groupId);
+  let editing = false;
+  let disposed = false;
+  let writes = Promise.resolve();
+  const previewKey = 'mss.synthetic.board.v1';
+  if (demo) {
+    try { layout = JSON.parse(localStorage.getItem(previewKey)); } catch {}
+    if (Array.isArray(layout?.metrics)) {
+      cards = cards.filter(c=>c.type!=='data');
+      for (const item of layout.metrics) {
+        if (item?.type==='data' && Object.hasOwn(catalog.metrics,item.name) &&
+            catalog.cities.includes(item.city) && (!item.hub || catalog.hubs.includes(item.hub))) {
+          cards.push({...item, type:'data'});
+        }
+      }
+    }
+  }
+  if (Array.isArray(layout?.order) && Array.isArray(layout.pins)) {
+    const ranks = new Map(layout.order.map((value,index)=>[value,index]));
+    cards.sort((a,b)=>(ranks.get(id(a)) ?? Infinity)-(ranks.get(id(b)) ?? Infinity));
+    pins.clear();
+    cards.filter(c=>c.type==='chat' && layout.pins.includes(c.groupId)).forEach(c=>pins.add(c.groupId));
+  }
+
+  function save() {
+    const state = {order:cards.map(id),pins:[...pins]};
+    if (demo) state.metrics = cards.filter(c=>c.type==='data');
+    const status = $('save-status');
+    if (!demo && !saveLayout) {
+      status.textContent = 'Changes are temporary in this pilot.';
+      return;
+    }
+    status.textContent = 'Saving…';
+    writes = writes.then(async()=>{
+      if (disposed) return;
+      if (demo) localStorage.setItem(previewKey,JSON.stringify(state));
+      else await saveLayout(state);
+      status.textContent = demo ? 'Layout saved in this browser.' : 'Layout saved.';
+    }).catch(error=>{status.textContent = error.message || 'Could not save. Reload and try again.';});
+  }
+
+  function move(card, target) {
+    if (!target || target===card || pinned(card)!==pinned(target)) return;
+    const index = cards.indexOf(target);
+    cards.splice(cards.indexOf(card),1);
+    cards.splice(index,0,card);
+    save();
+    draw();
+    [...grid.children].find(el=>el.card===card)?.querySelector('.handle').focus();
+  }
+
+  function controls(card,visible) {
+    const peers = visible.filter(c=>pinned(c)===pinned(card));
+    const index = peers.indexOf(card);
+    const row = element('div',null,'reorder');
+    const handle = button('⠿ Move',()=>{},'handle');
+    handle.setAttribute('aria-label','Move '+card.name+' with arrow keys or drag');
+    const earlier = button('↑',()=>move(card,peers[index-1]));
+    const later = button('↓',()=>move(card,peers[index+1]));
+    earlier.setAttribute('aria-label','Move '+card.name+' earlier');
+    later.setAttribute('aria-label','Move '+card.name+' later');
+    earlier.disabled = !index;
+    later.disabled = index===peers.length-1;
+    handle.onkeydown = e=>{
+      const delta = {ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];
+      if (delta) { e.preventDefault(); move(card,peers[index+delta]); }
+    };
+    let target;
+    handle.onpointerdown = e=>{
+      if (!e.isPrimary || e.button!==0) return;
+      handle.setPointerCapture(e.pointerId);
+      handle.closest('.card').classList.add('moving');
+    };
+    handle.onpointermove = e=>{
+      if (!handle.hasPointerCapture(e.pointerId)) return;
+      if (e.clientY<64 || e.clientY>innerHeight-64) window.scrollBy(0,e.clientY<64?-22:22);
+      target?.classList.remove('drop');
+      target = root.elementFromPoint(e.clientX,e.clientY)?.closest('.card');
+      if (target && peers.includes(target.card)) target.classList.add('drop');
+    };
+    handle.onlostpointercapture = ()=>{
+      target?.classList.remove('drop');
+      handle.closest('.card')?.classList.remove('moving');
+      target=null;
+    };
+    handle.onpointerup = ()=>move(card,target?.card);
+    row.append(handle,earlier,later);
+    return row;
+  }
+
+  $('edit').onclick=()=>{
+    editing=!editing;
+    onlyChats=false;
+    $('edit').textContent=editing?'Done':'Arrange';
+    $('reset').hidden=!editing;
+    $('filter').disabled=editing;
+    draw();
+  };
+  $('reset').onclick=()=>{
+    if (!confirm('Restore the default order, pins and data cards? Your homes, chats and photos will stay.')) return;
+    cards=defaultCards.slice();
+    pins.clear();
+    defaultPins.forEach(group=>pins.add(group));
+    save();
+    draw();
+  };
+
+  function picture(c) {
+    const img = element('img',null,'house');
+    img.alt = c.photo ? 'Photo of '+c.name : '';
+    img.onerror=()=>{img.onerror=null;img.alt='';img.src='/assets/portal-house.webp';};
+    img.src=c.photo || '/assets/portal-house.webp';
+    return img;
+  }
+
+  function photoPanel(c) {
+    const panel=element('div',null,'photo-panel');
+    const img=picture(c);
+    panel.append(img);
+    if (!demo && !c.canUpload) return panel;
+    const field=element('input');
+    field.type='file';
+    field.accept='image/jpeg,image/png,image/webp';
+    field.hidden=true;
+    const pick=button(c.photo?'Replace photo':'Add photo',()=>field.click());
+    const note=element('small',demo?'Preview only. Photos stay in this tab.':'This photo is shared with everyone in this home’s group.');
+    note.setAttribute('role','status');
+    field.onchange=async()=>{
+      const file=field.files[0];
+      field.value='';
+      if (!file) return;
+      if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>25*1024*1024) {
+        note.textContent='Choose a JPEG, PNG or WebP up to 25 MB.';
+        return;
+      }
+      pick.disabled=true;
+      note.textContent='Preparing photo…';
+      try {
+        const bitmap=await createImageBitmap(file);
+        const scale=Math.min(1,1440/Math.max(bitmap.width,bitmap.height));
+        const canvas=element('canvas');
+        canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+        canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+        const ctx=canvas.getContext('2d',{alpha:false});
+        ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+        bitmap.close();
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.84));
+        if (!blob || blob.type!=='image/webp' || blob.size>4194304 || disposed) throw Error();
+        if (!demo) {
+          if (!confirm('Share this photo with everyone in this home’s group?')) {
+            note.textContent='Photo unchanged.';
+            return;
+          }
+          note.textContent='Uploading…';
+          const response=await fetch(c.photoUrl,{method:'PUT',body:blob,headers:{'X-Portal-Request':'1'}});
+          if (!response.ok) throw Error();
+        }
+        if (disposed) return;
+        if (c.photo?.startsWith('blob:')) URL.revokeObjectURL(c.photo);
+        c.photo=URL.createObjectURL(blob);
+        img.src=c.photo;
+        img.alt='Photo of '+c.name;
+        pick.textContent='Replace photo';
+        note.textContent=demo?'Preview only. Photo resets on reload.':'Photo saved.';
+        draw();
+      } catch {
+        note.textContent='Unable to save this photo. Try a smaller image or reload.';
+      } finally {pick.disabled=false;}
+    };
+    panel.append(field,pick,note);
+    return panel;
   }
 
   function show(title) {
@@ -127,7 +305,7 @@ window.mountPortalBoard = function(container, { cards, catalog, demo = false, on
     const heading = element('h1',c.name);
     heading.tabIndex = -1;
     const links = element('div',null,'tools');
-    page.append(back,heading,element('small',c.city + ' · My Homes'),links);
+    page.append(back,heading,element('small',c.city + ' · My Homes'),photoPanel(c),links);
     const sections = new Map();
     for (const [title,summary] of Object.entries(c.sections)) {
       const block = element('article');
@@ -192,6 +370,7 @@ window.mountPortalBoard = function(container, { cards, catalog, demo = false, on
       const value = config.values[catalog.cities.indexOf(cityName)];
       cards.push({type:'data', name, city:cityName, hub, value:hub ? (value + destination.selectedIndex * 3)+' min' : value});
       onlyChats = false;
+      save();
       modal.close();
       draw();
       grid.lastElementChild.querySelector('button').focus();
@@ -202,7 +381,7 @@ window.mountPortalBoard = function(container, { cards, catalog, demo = false, on
   function draw() {
     const focused = root.activeElement?.closest('.card')?.card;
     const visible = cards.filter(c => !onlyChats || c.type === 'chat');
-    const pinned = c => c.type === 'chat' && pins.has(c.groupId);
+
     visible.sort((a,b) => Number(pinned(b)) - Number(pinned(a)));
     grid.replaceChildren();
     $('filter').hidden = !cards.some(c=>c.type !== 'chat');
@@ -232,6 +411,7 @@ window.mountPortalBoard = function(container, { cards, catalog, demo = false, on
         content.append(element('p',[c.city,c.hub,c.value].filter(Boolean).join(' · ')));
         content.append(button('Remove from Home',()=>{
           cards.splice(cards.indexOf(c),1);
+          save();
           modal.close();
           $('add').focus();
         }));
@@ -243,6 +423,7 @@ window.mountPortalBoard = function(container, { cards, catalog, demo = false, on
         const pin = button('',()=>{
           if (pins.has(c.groupId)) pins.delete(c.groupId);
           else pins.add(c.groupId);
+          save();
           draw();
           [...grid.children].find(el=>el.card===c).querySelector('.pin').focus();
         },'pin');
@@ -252,7 +433,8 @@ window.mountPortalBoard = function(container, { cards, catalog, demo = false, on
         pin.innerHTML = icon('pin');
         box.append(pin);
       } else if (c.type === 'home') {
-        box.append(button(c.detail+' →',()=>{
+        open.prepend(picture(c));
+        if (c.task) box.append(button(c.detail+' →',()=>{
           lastHome = c;
           viewHome(c,c.task);
         },'task'));
@@ -271,6 +453,7 @@ window.mountPortalBoard = function(container, { cards, catalog, demo = false, on
           open.append(svg);
         }
       }
+      if (editing) box.prepend(controls(c,visible));
       grid.append(box);
     }
     if (focused && !modal.open && !$('overview').hidden) {
@@ -288,6 +471,8 @@ window.mountPortalBoard = function(container, { cards, catalog, demo = false, on
     window.removeEventListener('popstate',navigate);
     modal.onclose = null;
     if (modal.open) modal.close();
+    disposed = true;
+    for (const c of homes.values()) if (c.photo?.startsWith('blob:')) URL.revokeObjectURL(c.photo);
     host.remove();
   };
 };

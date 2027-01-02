@@ -15,13 +15,19 @@ def render():
 
 class Preview(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == "/assets/portal-house.webp":
+            self.send_response(200)
+            self.send_header("Content-Type","image/webp")
+            self.end_headers()
+            self.wfile.write(Path("assets/portal-house.webp").read_bytes())
+            return
         if self.path.split('?')[0] not in ('/', '/welcome/'):
             return self.send_error(404)
         body = render()
         self.send_response(200)
         self.send_header('Content-Type','text/html; charset=utf-8')
         self.send_header('Cache-Control','no-store')
-        self.send_header('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'")
+        self.send_header('Content-Security-Policy',"default-src 'none'; img-src 'self' blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'")
         self.end_headers()
         self.wfile.write(body)
 

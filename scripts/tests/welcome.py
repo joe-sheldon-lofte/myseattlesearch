@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 from pathlib import Path
 url='https://example.test/welcome/'
 def route(r):
- global name
+ global name,layout
  parsed=urlsplit(r.request.url)
  if parsed.hostname!='example.test':return r.abort()
  path=parsed.path
@@ -20,13 +20,24 @@ def route(r):
    name='Alex'
    data.update(passkey_count=1)
   elif key.startswith('auth/logout'):name=''
+  elif key=='layout':
+   if r.request.method=='PUT':
+    layout=r.request.post_data_json
+    assert r.request.headers['x-portal-request']=='1'
+   data.update(revision='sample',layout=layout)
+  elif key=='photo':
+   assert r.request.method=='PUT'
+   assert r.request.post_data_buffer[8:16] in (b'WEBPVP8 ',b'WEBPVP8X')
+   assert r.request.headers['x-portal-request']=='1'
   elif key=='home':
    status=mode
    data.update(ok=status==200,data=dict(groups=[dict(id=str(i),label=name+str(i),type='individual' if i==0 else 'shared') for i in range(count)]))
+   if name=='Pilot':
+    data['data'].update(layouts=True,homes=[dict(groupId='0',parcel='a',address='Sample home',status='verified',canUpload=True)])
   else:raise Exception(key)
   return r.fulfill(status=status,json=data)
  f=Path(path[1:])
- if f.is_file() and (path.endswith('.css') or path in ['/assets/js/portal.js','/assets/js/portal-board.js']):return r.fulfill(path=f)
+ if f.is_file() and (path.endswith(('.css','.webp')) or path in ['/assets/js/portal.js','/assets/js/portal-board.js']):return r.fulfill(path=f)
  r.abort()
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True)
@@ -70,6 +81,18 @@ with sync_playwright() as pw:
   name='Lee';mode=401
   p.reload()
   expect(el('signin')).to_be_visible()
+  layout=None
+  name='Pilot';mode=200;count=2
+  p.reload()
+  expect(p.locator('.card').filter(has_text='Sample home')).to_have_count(1)
+  p.get_by_title('Pin Pilot1',exact=True).click()
+  expect(p.locator('#save-status')).to_have_text('Layout saved.')
+  p.reload()
+  expect(el('groups').locator('.open').first).to_contain_text('Pilot1')
+  p.get_by_text('Sample home',exact=True).click()
+  p.locator('.photo-panel input').set_input_files('assets/portal-house.webp')
+  expect(p.locator('.photo-panel')).to_contain_text('Photo saved.')
+  p.go_back()
   assert not errors, errors
   print(width,'passed')
   p.close()

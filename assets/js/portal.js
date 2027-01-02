@@ -206,7 +206,7 @@
     var retry = $('portal-retry');
     retry.classList.add('is-hidden');
     $('portal-group-status').textContent = 'Checking groups…';
-    api('home').then(function (r) {
+    api('home').then(async function (r) {
       if (!current(account, r)) return;
       var enabled = r._status !== 404;
       $('portal-dashboard').classList.toggle('is-hidden', !enabled);
@@ -224,10 +224,39 @@
         type: 'chat', groupId: group.id, name: group.label,
         who: group.type === 'individual' ? 'You and Joe' : 'Shared group with Joe'
       }));
+      for (const h of r.data.homes || []) {
+        const group = r.data.groups.find(g => g.id === h.groupId);
+        if (!group) continue;
+        const photoUrl = '/api/portal/photo?' + new URLSearchParams({group:h.groupId,parcel:h.parcel});
+        const status = h.status === 'unverified' ? 'Pending verification' : h.status.replaceAll('_',' ');
+        cards.push({type:'home', groupId:h.groupId, parcel:h.parcel, name:h.address,
+          city:[h.city,group.label,status].filter(Boolean).join(' · '),
+          photoUrl,photo:h.hasPhoto ? photoUrl : null,canUpload:h.canUpload,
+          sections:{Overview:group.label+' · '+status}});
+      }
+      let layout, saveLayout;
+      if (r.data.layouts) {
+        const saved = await api('layout');
+        if (!current(account,saved)) return;
+        if (saved.ok) {
+          layout = saved.layout;
+          let revision = saved.revision;
+          saveLayout = async state => {
+            if (me !== account) return;
+            const response = await fetch('/api/portal/layout',{
+              method:'PUT',headers:{'Content-Type':'application/json','X-Portal-Request':'1'},
+              body:JSON.stringify({...state,revision})
+            });
+            if (response.status===409) throw Error('Layout changed on another device. Reload before saving.');
+            if (!response.ok) throw Error('Layout not saved. Please reload.');
+            revision = (await response.json()).revision;
+          };
+        }
+      }
       $('portal-group-status').textContent = cards.length ? '' : 'No groups are linked to your account yet.';
       if (cards.length) {
         consoleEl.parentElement.classList.add('has-board');
-        disposeBoard = window.mountPortalBoard(list, {cards});
+        disposeBoard = window.mountPortalBoard(list, {cards,layout,saveLayout});
       }
     });
   }
