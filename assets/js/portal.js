@@ -256,7 +256,7 @@
       $('portal-group-status').textContent = cards.length ? '' : 'No groups are linked to your account yet.';
       if (cards.length) {
         consoleEl.parentElement.classList.add('has-board');
-        disposeBoard = window.mountPortalBoard(list, {cards,layout,saveLayout});
+        disposeBoard = window.mountPortalBoard(list, {cards,layout,saveLayout,liveChat:r.data.chat === true});
       }
     });
   }

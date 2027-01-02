@@ -250,11 +250,21 @@
     connectToRoom(`user:${customer.customer_uuid}`);
   }
 
+  let portalThread=false;
+  window.addEventListener('portal-thread-open',()=>{
+    portalThread=true;
+    if (socket) clearChat();
+  });
+  window.addEventListener('portal-thread-close',()=>{
+    portalThread=false;
+    if (!document.hidden) bootstrapSession();
+  });
+
   async function bootstrapSession() {
     try {
       const res = await fetch(`${API_BASE}/api/chat/me`, { credentials: "include" });
       const data = await res.json();
-      if ((data.authenticated || data.guest) && data.customer) {
+      if (!portalThread && (data.authenticated || data.guest) && data.customer) {
         showActiveChat(data.customer, data.groups);
       }
     } catch {}

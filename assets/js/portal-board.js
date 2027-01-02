@@ -18,7 +18,7 @@ function button(text, action, cls = 'secondary') {
   return node;
 }
 
-window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayout, demo = false, onView, onSummary }) {
+window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayout, liveChat = false, demo = false, onView, onSummary }) {
   const host = element('div');
   container.replaceChildren(host);
   const root = host.attachShadow({mode:'open'});
@@ -242,40 +242,181 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
     modal.showModal();
   }
 
+  let exitThread;
+  let returnTo;
+  const drafts = new Map();
   function conversation(c) {
-    show(c.name);
-    content.append(element('small', c.who));
-    if (!demo) {
-      content.append(element('p', 'Messaging for this group will be available here soon.'));
-      return;
+    const token = crypto.randomUUID();
+    const property = routes.get(history.state?.portalView)?.pair;
+    routes.set(token,{chat:c.groupId, property});
+    history.pushState({portalView:token},'');
+    navigate();
+  }
+
+  function openThread(c,property) {
+    const page = element('div');
+    const previous = [...document.body.children].filter(el=>!el.inert);
+    const overflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow='hidden';
+    previous.forEach(el=>el.inert=true);
+    document.body.append(page);
+    const surface = page.attachShadow({mode:'open'});
+    surface.append(root.querySelector('style,link').cloneNode(true));
+    const main = element('main',null,'conversation');
+    surface.append(main);
+    const header = element('header',null,'thread-header');
+    const back = button('‹ Back',()=>history.back(),'thread-back');
+    back.setAttribute('aria-label',property?'Back to property':'Back to Home');
+    const info = element('div');
+    const heading = element('h1',c.name);
+    heading.tabIndex=-1;
+    info.append(heading,element('small',c.who));
+    header.append(back,info);
+    const thread = element('div',null,'messages');
+    thread.id='thread';
+    thread.setAttribute('role','log');
+    thread.setAttribute('aria-label','Conversation');
+    thread.tabIndex=0;
+    const feed = element('div',null,'feed');
+    thread.append(feed);
+    const status = element('small',demo?'Preview only · Nothing is sent':'Connecting…');
+    status.setAttribute('role','status');
+    const composer = element('footer',null,'composer');
+    const form = element('form',null,'message-form');
+    const field = element('textarea');
+    field.rows=1;
+    field.placeholder='Write a message';
+    field.setAttribute('aria-label','Message');
+    field.maxLength=4000;
+    field.value=drafts.get(c.groupId)||'';
+    const send=element('button','Send','send');
+    send.disabled=true;
+    form.append(field,send);
+    composer.append(status,form);
+    main.append(header,thread,composer);
+    let live, timer, attempts=0, closed=false, pending;
+    let ready=demo;
+    const viewport=window.visualViewport;
+    function resize(){
+      const nearEnd=thread.scrollHeight-thread.scrollTop-thread.clientHeight<80;
+      main.style.height=(viewport?.height || innerHeight)+'px';
+      main.style.top=(viewport?.offsetTop || 0)+'px';
+      if (nearEnd) thread.scrollTop=thread.scrollHeight;
     }
-    c.unread = false;
-    const thread = element('div');
-    thread.id = 'thread';
-    thread.setAttribute('aria-live','polite');
-    function bubble([author, text]) {
-      thread.append(element('p', author + ' · ' + text, author === 'You' ? 'mine' : ''));
+    function enable(){
+      send.disabled=!ready || !field.value.trim() || !!pending;
+      field.style.height='auto';
+      field.style.height=Math.min(112,field.scrollHeight+2)+'px';
     }
-    c.messages.forEach(bubble);
-    const form = element('form', null, 'row');
-    const field = element('input');
-    field.maxLength = 400;
-    field.required = true;
-    field.placeholder = 'Try a reply';
-    field.setAttribute('aria-label','Sample message');
-    form.append(field, element('button','Simulate','send'));
-    form.onsubmit = event => {
-      event.preventDefault();
-      if (!field.value.trim()) return;
-      const message = ['You', field.value.trim()];
-      c.messages.push(message);
-      bubble(message);
-      field.value = '';
-      thread.scrollTop = thread.scrollHeight;
-      field.focus();
+    function bubble(author,text,mine,time){
+      const bottom=thread.scrollHeight-thread.scrollTop-thread.clientHeight<90;
+      const line=element('article',null,mine?'outgoing':'incoming');
+      const stamp=time ? new Date(time).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : '';
+      line.append(element('small',[mine?'You':author,stamp].filter(Boolean).join(' · ')),element('p',text));
+      feed.append(line);
+      if (bottom || mine) thread.scrollTop=thread.scrollHeight;
+    }
+    function connect(){
+      if (closed) return;
+      const url=new URL('/api/portal/conversation',location.origin);
+      url.protocol=location.protocol==='https:'?'wss:':'ws:';
+      url.searchParams.set('group',c.groupId);
+      live=new WebSocket(url);
+      live.onmessage=event=>{
+        if (closed || live!==event.target) return;
+        const data=JSON.parse(event.data);
+        if (data.type==='init') {
+          ready=true;
+          attempts=0;
+          feed.replaceChildren();
+          for (const m of data.messages) bubble(m.sender_name,m.message_body,m.mine,m.created_at);
+          thread.scrollTop=thread.scrollHeight;
+          status.textContent=pending?'Delivery uncertain. Check the conversation before resending.':'Connected';
+          pending=null;
+          enable();
+        } else if (data.message) {
+          const m=data.message;
+          bubble(m.sender_name,m.message_body,m.mine,m.created_at);
+          if (m.mine && pending===m.message_body) {
+            if (field.value.trim()===pending) field.value='';
+            pending=null;
+            status.textContent='Connected';
+            enable();
+          }
+        } else if (data.type==='agent_status') status.textContent=data.status.label;
+      };
+      live.onclose=event=>{
+        if (closed) return;
+        ready=false;
+        enable();
+        if (event.code===4001 || attempts>=3) {
+          feed.replaceChildren();
+          status.textContent='Chat unavailable. Return to Home and refresh your access.';
+          return;
+        }
+        status.textContent='Reconnecting…';
+        timer=setTimeout(connect,1000*2**attempts++);
+      };
+    }
+
+    field.oninput=enable;
+    field.onkeydown=e=>{
+      if (e.key==='Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) {
+        e.preventDefault();
+        if (!send.disabled) form.requestSubmit();
+      }
     };
-    content.append(thread,form,element('small','Preview only. Nothing is sent.'));
-    thread.scrollTop = thread.scrollHeight;
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const text=field.value.trim();
+      if (!text || !ready || pending) return;
+      if (demo) {
+        const now=new Date().toISOString();
+        c.messages.push(['You',text,now]);
+        bubble('You',text,true,now);
+        field.value='';
+      } else if (live?.readyState===WebSocket.OPEN) {
+        pending=text;
+        status.textContent='Sending…';
+        live.send(JSON.stringify({type:'message',text}));
+      }
+      enable();
+      field.focus({preventScroll:true});
+    };
+    function escape(e){ if(e.key==='Escape') history.back(); }
+    window.addEventListener('keydown',escape);
+    viewport?.addEventListener('resize',resize);
+    viewport?.addEventListener('scroll',resize);
+    window.addEventListener('resize',resize);
+    window.dispatchEvent(new Event('portal-thread-open'));
+    resize();
+    if (demo) {
+      c.unread=false;
+      for (const [from,text,time] of c.messages) bubble(from,text,from==='You',time);
+    } else if (liveChat) connect();
+    else {
+      status.textContent='Messaging is not enabled for this pilot.';
+      form.hidden=true;
+    }
+    enable();
+    heading.focus({preventScroll:true});
+    thread.scrollTop=thread.scrollHeight;
+    exitThread=()=>{
+      closed=true;
+      clearTimeout(timer);
+      live?.close();
+      drafts.set(c.groupId,field.value);
+      viewport?.removeEventListener('resize',resize);
+      viewport?.removeEventListener('scroll',resize);
+      window.removeEventListener('resize',resize);
+      window.removeEventListener('keydown',escape);
+      page.remove();
+      previous.forEach(el=>el.inert=false);
+      document.documentElement.style.overflow=overflow;
+      exitThread=null;
+      returnTo=c;
+      window.dispatchEvent(new Event('portal-thread-close'));
+    };
   }
 
   function viewHome(card, section = 'Overview') {
@@ -289,6 +430,14 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
 
   function navigate() {
     const route = routes.get(history.state?.portalView);
+    if (exitThread) {
+      exitThread();
+      draw();
+    }
+    if (route?.chat) {
+      const chat=cards.find(item=>item.type==='chat' && item.groupId===route.chat);
+      if (chat) return openThread(chat,route.property);
+    }
     const c = route && homes.get(route.pair);
     if (modal.open) modal.close();
     const page = $('property');
@@ -297,7 +446,8 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
     $('overview').hidden = !!c;
     onView?.(!!c);
     if (!c) {
-      [...grid.children].find(el=>el.card===lastHome)?.querySelector('.open').focus({preventScroll:true});
+      [...grid.children].find(el=>el.card===(returnTo || lastHome))?.querySelector('.open').focus({preventScroll:true});
+      returnTo=null;
       return;
     }
     const chat = cards.find(item => item.type === 'chat' && item.groupId === c.groupId);
@@ -316,7 +466,10 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
       links.append(button(title,()=>block.focus()));
       page.append(block);
     }
-    if (route.section === 'Overview') {
+    if (returnTo) {
+      returnTo=null;
+      page.querySelector('article button')?.focus({preventScroll:true});
+    } else if (route.section === 'Overview') {
       heading.focus({preventScroll:true});
       window.scrollTo(0,0);
     } else sections.get(route.section)?.focus();
@@ -468,6 +621,8 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
   window.addEventListener('popstate',navigate);
   draw();
   return () => {
+    exitThread?.();
+    drafts.clear();
     window.removeEventListener('popstate',navigate);
     modal.onclose = null;
     if (modal.open) modal.close();

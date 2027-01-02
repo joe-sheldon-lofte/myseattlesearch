@@ -29,6 +29,7 @@ export default {
     const forwarded = new Request(request, { headers, redirect: 'manual' });
 
     const response = await env.CAMPAIGNS.fetch(forwarded);
+    if (response.status === 101) return response;
     const out = new Response(response.body, response);
     out.headers.set('Cache-Control', 'private, no-store');
     return out;
