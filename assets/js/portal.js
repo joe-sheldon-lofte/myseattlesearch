@@ -171,6 +171,11 @@
   }
 
   function showHome() {
+    var account = me;
+    $("portal-open").hidden = true;
+    api("home").then(function (result) {
+      if (account === me) $("portal-open").hidden = !result.ok;
+    });
     $('portal-name').textContent = (me.user.first_name || 'there');
     $('portal-email-line').textContent = 'Signed in as ' + me.user.email + '.';
     $('portal-add-passkey').classList.toggle('is-hidden', !passkeysSupported);
