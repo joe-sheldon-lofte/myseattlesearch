@@ -308,6 +308,16 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
       field.style.height='auto';
       field.style.height=Math.min(112,field.scrollHeight+2)+'px';
     }
+    const receipt=element('div',null,'agent-receipt');
+    function showReceipt(value){
+      const nearEnd=thread.scrollHeight-thread.scrollTop-thread.clientHeight<90;
+      receipt.remove();
+      if (!value?.label) return;
+      receipt.textContent=value.label;
+      receipt.dataset.tone=value.tone;
+      feed.append(receipt);
+      if (nearEnd) thread.scrollTop=thread.scrollHeight;
+    }
     function bubble(author,text,mine,time){
       const bottom=thread.scrollHeight-thread.scrollTop-thread.clientHeight<90;
       const line=element('article',null,mine?'outgoing':'incoming');
@@ -330,11 +340,13 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
           attempts=0;
           feed.replaceChildren();
           for (const m of data.messages) bubble(m.sender_name,m.message_body,m.mine,m.created_at);
+          showReceipt(data.agent_status);
           thread.scrollTop=thread.scrollHeight;
           status.textContent=pending?'Delivery uncertain. Check the conversation before resending.':'Connected';
           pending=null;
           enable();
         } else if (data.message) {
+          if (data.type==='agent_reply') showReceipt(null);
           const m=data.message;
           bubble(m.sender_name,m.message_body,m.mine,m.created_at);
           if (m.mine && pending===m.message_body) {
@@ -343,7 +355,7 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
             status.textContent='Connected';
             enable();
           }
-        } else if (data.type==='agent_status') status.textContent=data.status.label;
+        } else if (data.type==='agent_status') showReceipt(data.status);
       };
       live.onclose=event=>{
         if (closed) return;

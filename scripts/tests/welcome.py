@@ -86,6 +86,10 @@ with sync_playwright() as pw:
   name='Pilot';mode=200;count=2
   p.reload()
   expect(p.locator('.card').filter(has_text='Sample home')).to_have_count(1)
+  if width<600:
+   expect(p.locator('.card').first).to_be_visible()
+   print('card width',p.locator('.card').first.bounding_box()['width'])
+   assert p.locator('.card').first.bounding_box()['width']>=width-36
   p.get_by_title('Pin Pilot1',exact=True).click()
   expect(p.locator('#save-status')).to_have_text('Layout saved.')
   p.reload()
@@ -95,6 +99,8 @@ with sync_playwright() as pw:
   expect(p.locator('.document-link')).to_have_attribute('href','/api/portal/file?group=0&parcel=a&id=abc')
   p.go_back()
   p.get_by_text('Sample home',exact=True).click()
+  if width<600:
+   assert p.locator('.photo-panel').bounding_box()['width']>=width-36
   p.locator('.photo-panel input').set_input_files('assets/portal-house.webp')
   expect(p.locator('.photo-panel')).to_contain_text('Photo saved.')
   p.go_back()
@@ -106,7 +112,7 @@ with sync_playwright() as pw:
         window.activeChat=this;
         this.readyState=1;
         window.opened.push(String(url));
-        setTimeout(()=>this.receive({type:'init',messages:[
+        setTimeout(()=>this.receive({type:'init',agent_status:{label:'Seen • Joe will reply shortly',tone:'emerald'},messages:[
           {sender_name:'Joe',message_body:'Home visit on Tuesday?'}
         ]}),20);
       }
@@ -124,10 +130,19 @@ with sync_playwright() as pw:
   p.fill('textarea','Tuesday works')
   p.locator('.message-form .send').click()
   expect(p.locator('#thread .outgoing')).to_contain_text('Tuesday works')
+  pill=p.locator('#thread .agent-receipt')
+  for label in ['Seen • Joe is at a showing, replying soon','Seen • Pulling property & market comps','Seen • Joe will reply shortly']:
+   p.evaluate("label=>activeChat.receive({type:'agent_status',status:{label,tone:'amber'}})",label)
+   expect(pill).to_have_text(label)
+   expect(pill).to_be_in_viewport()
+   expect(p.locator('.composer')).to_contain_text('Connected')
+  p.evaluate("activeChat.receive({type:'agent_reply',message:{sender_name:'Joe',message_body:'Thanks'}})")
+  expect(pill).to_have_count(0)
   p.fill('textarea','unsent draft')
   p.evaluate('activeChat.close(1006)')
   p.wait_for_function('opened.length === 2')
   expect(p.locator('.composer')).to_contain_text('Connected')
+  expect(pill).to_have_text('Seen • Joe will reply shortly')
   expect(p.locator('textarea')).to_have_value('unsent draft')
   p.evaluate('activeChat.close(4001)')
   expect(p.locator('#thread')).to_have_text('')
