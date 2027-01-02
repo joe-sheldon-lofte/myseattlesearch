@@ -163,7 +163,7 @@
     verifyView.classList.add("is-hidden");
     activeView.classList.remove("is-hidden");
     signoutBtn.classList.remove("is-hidden");
-    connectToRoom(`${customer.guest ? "guest" : "user"}:${customer.customer_uuid}`);
+    connectToRoom(`user:${customer.customer_uuid}`);
   }
 
   document.getElementById("livechatIntakeForm").addEventListener("submit", async (e) => {
@@ -171,16 +171,11 @@
     const errBox = document.getElementById("livechatError");
     const btn = document.getElementById("livechatIntakeBtn");
     errBox.classList.add("is-hidden");
-    const resume = e.submitter?.value === "resume";
-    const emailField = e.currentTarget.querySelector('input[type=email]');
-    if (resume && !emailField.reportValidity()) return;
-    const resumeButton = e.currentTarget.querySelector('[value="resume"]');
-    resumeButton.disabled = true;
     btn.disabled = true;
     btn.textContent = "Connecting...";
 
     try {
-      const res = await fetch(`${API_BASE}/api/chat/${resume ? "resume" : "init"}`, {
+      const res = await fetch(`${API_BASE}/api/chat/init`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -188,7 +183,7 @@
           first_name: document.getElementById("livechatFirstName").value,
           last_name: document.getElementById("livechatLastName").value,
           email: document.getElementById("livechatEmail").value,
-          return_url: window.location.origin + window.location.pathname
+          return_url: window.location.href
         })
       });
       const data = await res.json();
@@ -206,9 +201,8 @@
       errBox.textContent = err.message;
       errBox.classList.remove("is-hidden");
     } finally {
-      resumeButton.disabled = false;
       btn.disabled = false;
-      btn.textContent = "Start guest chat";
+      btn.textContent = "Start chat";
     }
   });
 
@@ -255,6 +249,11 @@
         showActiveConsole(data.customer, data.groups);
       }
     } catch {}
+  }
+  const returned = new URL(window.location.href);
+  if (returned.searchParams.get('chat') === 'open') {
+    returned.searchParams.delete('chat');
+    history.replaceState(history.state, '', returned.href);
   }
   bootstrapSession();
 })();

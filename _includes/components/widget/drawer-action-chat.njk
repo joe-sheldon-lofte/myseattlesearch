@@ -28,7 +28,7 @@
     {# STATE 1: COMPACT INTAKE FORM #}
     <div id="chatDrawerIntake">
       <p class="text-body-secondary">Enter your name and email to start a direct conversation.</p>
-      <p class="text-body-secondary">Guest chats stay separate from your account. Use your email to reopen account chats.</p>
+      <p class="text-body-secondary">New here? Start chatting right away. Returning visitors get a secure link by email.</p>
       <form id="chatDrawerIntakeForm" class="chat-intake-form">
         <div class="chat-intake-row">
           <input type="text" id="drawerFirstName" class="chat-pill-input" placeholder="First Name" required autocomplete="given-name">
@@ -36,8 +36,7 @@
         </div>
         <input type="email" id="drawerEmail" class="chat-pill-input" placeholder="Email Address" required autocomplete="email">
         <div id="chatDrawerError" class="chat-error-banner is-hidden"></div>
-        <button type="submit" id="chatDrawerIntakeBtn" class="btn btn-primary">Start guest chat</button>
-        <button type="submit" value="resume" formnovalidate class="btn btn-secondary">Email me a link to account chats</button>
+        <button type="submit" id="chatDrawerIntakeBtn" class="btn btn-primary">Start chat</button>
       </form>
     </div>
 
@@ -45,9 +44,9 @@
     <div id="chatDrawerVerify" class="chat-verify-card is-hidden">
       <h4 class="text-widget-title">Check Your Email</h4>
       <p class="text-body-secondary">
-        If an account exists, check your inbox for a one-time link. It expires in 15 minutes.
+        Welcome back! Check your email for a link to continue this conversation. It expires in 15 minutes.
       </p>
-      <button type="button" class="btn btn-secondary" onclick="resetChatIntakeView()">Back to chat options</button>
+      <button type="button" class="btn btn-secondary" onclick="resetChatIntakeView()">Use a different email</button>
     </div>
 
     {# STATE 3: ACTIVE REAL-TIME THREAD #}
@@ -248,7 +247,7 @@
     verifyView.classList.add("is-hidden");
     activeView.classList.remove("is-hidden");
     signoutBtn.classList.remove("is-hidden");
-    connectToRoom(`${customer.guest ? "guest" : "user"}:${customer.customer_uuid}`);
+    connectToRoom(`user:${customer.customer_uuid}`);
   }
 
   async function bootstrapSession() {
@@ -321,16 +320,11 @@
     const errBox = document.getElementById("chatDrawerError");
     const btn = document.getElementById("chatDrawerIntakeBtn");
     errBox.classList.add("is-hidden");
-    const resume = e.submitter?.value === "resume";
-    const emailField = e.currentTarget.querySelector('input[type=email]');
-    if (resume && !emailField.reportValidity()) return;
-    const resumeButton = e.currentTarget.querySelector('[value="resume"]');
-    resumeButton.disabled = true;
     btn.disabled = true;
     btn.textContent = "Connecting...";
 
     try {
-      const res = await fetch(`${API_BASE}/api/chat/${resume ? "resume" : "init"}`, {
+      const res = await fetch(`${API_BASE}/api/chat/init`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -338,7 +332,7 @@
           first_name: document.getElementById("drawerFirstName").value,
           last_name: document.getElementById("drawerLastName").value,
           email: document.getElementById("drawerEmail").value,
-          return_url: window.location.origin + window.location.pathname
+          return_url: {% if privateScenario %}window.location.origin + window.location.pathname{% else %}window.location.href{% endif %}
         })
       });
       const data = await res.json();
@@ -356,9 +350,8 @@
       errBox.textContent = err.message;
       errBox.classList.remove("is-hidden");
     } finally {
-      resumeButton.disabled = false;
       btn.disabled = false;
-      btn.textContent = "Start guest chat";
+      btn.textContent = "Start chat";
     }
   });
 
@@ -391,7 +384,7 @@
         if (params.has("chat")) {
           params.delete("chat");
           const clean = window.location.pathname + (params.toString() ? `?${params.toString()}` : "");
-          window.history.replaceState({}, document.title, clean);
+          window.history.replaceState(window.history.state, document.title, clean + window.location.hash);
         }
         openChatDrawer();
       }

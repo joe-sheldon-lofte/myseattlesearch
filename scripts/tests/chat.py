@@ -7,9 +7,11 @@ def respond(route):
     path = urlsplit(route.request.url).path
     if path.startswith('/api/'):
         data = {'authenticated': False}
-        if path.endswith('/init'):
+        if path.endswith('/init') and route.request.method=='POST':
+            assert route.request.post_data_json['return_url'].endswith('/?city=Seattle#section')
+            calls.append(path)
             data = {'status':'connected','customer':{'guest':True,'customer_uuid':'sample'},'groups':[]}
-        if path.endswith('/resume'):
+        if path.endswith('/init') and len(calls)>1:
             data = {'status':'verification_required'}
         return route.fulfill(json=data, headers={
             'Access-Control-Allow-Origin':'https://www.myseattlesearch.com',
@@ -30,6 +32,7 @@ with sync_playwright() as pw:
         ('livechat','livechat','livechat','livechatSignoutBtn'),
         ('chatDrawer','welcome','drawer','chatSignoutBtn')
     ]:
+        calls=[]
         page = browser.new_page(viewport={'width':390,'height':840})
         page.set_default_timeout(3500)
         page.route('**/*', respond)
@@ -42,19 +45,19 @@ with sync_playwright() as pw:
           }
           close(){}
         }""")
-        page.goto('https://www.myseattlesearch.com/'+path+'/')
-        if path=='welcome':
-            page.evaluate('openChatDrawer()')
+        page.goto('https://www.myseattlesearch.com/'+path+'/?city=Seattle&chat=open#section')
+        page.wait_for_function("!location.search.includes('chat=open')")
         for key, value in [('FirstName','Alex'),('LastName','Test'),('Email','alex@example.org')]:
             page.fill('#'+fields+key,value)
         page.click('#'+prefix+'IntakeBtn')
         stream = page.locator('#'+prefix+'Stream')
         expect(stream).to_contain_text('Synthetic test')
-        assert page.evaluate('window.chatUrl').endswith('room=guest%3Asample')
+        assert page.evaluate('window.chatUrl').endswith('room=user%3Asample')
         page.click('#'+signout)
         expect(stream).to_be_empty()
-        page.fill('#'+fields+'Email','alex@example.org')
-        page.click('#'+prefix+'IntakeForm [value=resume]')
+        for key, value in [('FirstName','Alex'),('LastName','Test'),('Email','alex@example.org')]:
+            page.fill('#'+fields+key,value)
+        page.click('#'+prefix+'IntakeBtn')
         expect(page.locator('#'+prefix+'Verify')).to_be_visible()
         print(path,'passed')
         page.close()
