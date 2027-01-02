@@ -22,28 +22,9 @@ h1,h2,p{margin:0}h1{font-size:clamp(30px,4vw,44px);letter-spacing:-1.7px;margin:
 .intro p{color:#d7e8f1}
 h2{font-size:21px;letter-spacing:-.6px}
 .line{margin:24px 0 12px;min-height:40px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.card{position:relative;background:#14364c;border:1px solid #2a5065;border-radius:16px;overflow:hidden}
-.open{width:100%;height:100%;padding:20px;text-align:left;display:flex;flex-direction:column;gap:8px}
-.open b{font-size:18px;letter-spacing:-.4px}
-.open small{font-size:14px;line-height:1.45}
-.tag{font-size:12px;color:#9de0da;font-weight:650;display:flex;gap:8px;align-items:center;margin-bottom:4px}
-svg.icon{width:18px;height:18px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.pin{position:absolute;right:6px;top:6px;color:#b6cdda;width:44px;padding:0}
-.pin[aria-pressed=true],.accent{color:#ffb46f}
-.pin[aria-pressed=true] svg{fill:#ffb46f44}
-.pinned{border-color:#bd8554}
-.badge{display:inline-block;background:#ffb46f;color:#122e42;border-radius:20px;padding:1px 7px;font:bold 12px/18px system-ui;margin-left:8px}
-.metric b{font-size:28px}.metric svg:not(.icon){width:100%;height:36px}
 footer{padding:32px 0;text-align:center;color:#abc3d2;font-size:13px}
 dialog{margin:auto;border:1px solid #446275;border-radius:18px;width:min(530px,96vw);max-height:92dvh;padding:22px}
 dialog::backdrop{background:#041524d9}
-#content{margin-top:20px}#content p{padding:14px;background:#173e57;border-radius:14px;margin:10px 0;max-width:88%;overflow-wrap:anywhere}
-#content p.mine{margin-left:auto;background:#215963}
-#content small{margin:14px 0 5px}
-input{min-width:0;flex:1;background:#091f30;border-radius:12px;padding:12px}
-form{margin-top:18px}.send{background:#ffb46f;color:#0b2436;font-weight:650}.send:hover{background:#ffcb9d}
-@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){
 main,nav{padding:0 15px}nav{height:70px}strong{font-size:17px}
 .hero{margin-top:16px}.intro{padding:20px 18px 150px}.intro p{font-size:14px}
@@ -55,15 +36,12 @@ dialog{padding:16px}.pin{top:4px}
 <header><nav><div><strong>The Neighborhood</strong><small>by Joe Sheldon</small></div><button id="account">Alex · Account</button></nav></header>
 <main>
 <section class="hero"><!--SKY--><div class="intro"><div class="eyebrow">Your client portal</div><h1>Welcome back, Alex.</h1><p id="summary"></p></div></section>
-<div class="line"><h2>Home</h2><button class="secondary" id="filter">Show chats only</button></div>
-<div id="cards" class="grid"></div>
-<footer>Design preview · Sample data only · Messages stay on this page</footer>
+<div id="dashboard"></div>
+<footer>Design preview · Sample data only · Changes reset on reload</footer>
 </main>
-<dialog aria-labelledby="title"><div class="row"><h2 id="title"></h2><button class="secondary" id="close">Close</button></div><div id="content"></div></dialog>
+<template id="board-style"><style>/*BOARD*/</style></template>
+<script>/*COMPONENT*/</script>
 <script>
-const $=id=>document.getElementById(id), modal=document.querySelector('dialog')
-const icons={pin:'M14 3l7 7-3 1-4 4-1 5-9-9 5-1 4-4zM9 15l-6 6',chat:'M4 4h16v13H9l-5 4zM8 9h8M8 13h5',home:'M2 11l10-8 10 8M5 10v11h14V10M10 21v-7h4v7',data:'M3 20h18M5 16v-4m6 4V4m6 12V8'}
-const icon=k=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>'
 const chat=(name,who,question,answer,unread=false)=>({type:'chat',name,who,messages:[['You',question],['Joe',answer]],unread})
 const home=(name,city,detail)=>({type:'home',name,city,detail})
 const cards=[
@@ -76,64 +54,42 @@ home('42 Maple Street','Bellevue','Listing prep · Photography on Friday'),
 home('7 Pine Court','Renton','Maintenance · HVAC service in 3 weeks'),
 chat('Pine Court','You, Zoe and Joe','Who should we call for the furnace?','I’ll send over two local options.'),
 {type:'data',name:'Morning commute',city:'Renton to Seattle',value:'34 min',points:'0,21 33,28 66,19 99,5 132,24 165,11 198,20 230,14'}]
+cards.push({type:'files',name:'Shared files',city:'Documents for your three homes'});
 cards[0].pinned=true
-let only=false
-function draw(){
- const count=cards.filter(c=>c.unread).length
- $('summary').textContent=(count?count+' unread '+(count===1?'conversation':'conversations'):'All caught up')+' · 3 homes'
- $('cards').replaceChildren()
- for(const c of cards.filter(c=>!only||c.type==='chat').sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned))){
-  const box=document.createElement('article'),open=document.createElement('button')
-  box.className='card'+(c.pinned?' pinned':'')
-  open.className='open'+(c.type==='data'?' metric':'')
-  const label=c.type==='chat'?(c.pinned?'Pinned chat':'Chat'):c.type==='home'?'My Homes':'On your radar'
-  open.innerHTML='<span class="tag">'+icon(c.type)+label+'</span><b>'+c.name+(c.unread?'<span class="badge">New</span>':'')+'</b>'
-  const note=document.createElement('small')
-  note.textContent=c.who||c.city
-  open.append(note)
-  const detail=document.createElement('small')
-  if(c.type==='data') detail.innerHTML='<strong>'+c.value+'</strong><svg viewBox="0 0 230 36" aria-hidden="true"><polyline points="'+c.points+'" stroke="#87dacf" fill="none" stroke-width="2"/></svg>'
-  else detail.textContent=c.detail||c.messages.at(-1).join(' · ')
-  open.append(detail)
-  box.append(open)
-  open.onclick=()=>show(c)
-  if(c.type==='chat'){
-   const pin=document.createElement('button')
-   pin.className='pin';pin.innerHTML=icon('pin')
-   pin.title=(c.pinned?'Unpin ':'Pin ')+c.name
-   pin.setAttribute('aria-label',pin.title);pin.setAttribute('aria-pressed',!!c.pinned)
-   pin.onclick=()=>{c.pinned=!c.pinned;draw();document.querySelector('.pin[title="'+(c.pinned?'Unpin ':'Pin ')+c.name+'"]').focus()}
-   box.append(pin)
+const chats = cards.filter(c=>c.type==='chat');
+chats.forEach((c,i)=>c.groupId='group-'+i);
+cards.filter(c=>c.type==='home').forEach((c,i)=>{
+  c.groupId=chats[i+1].groupId;
+  c.parcel='sample-'+i;
+  c.task=c.detail.split(' · ')[0];
+  c.sections={
+    Overview:chats[i+1].who+' · Verified home',
+    Maintenance:['Gutter cleaning due Friday. Clear the downspouts and check drainage.','Replace furnace filter in September.','HVAC service in 3 weeks.'][i],
+    'Listing prep':i===1?'Photography on Friday at 10 AM. Clear countertops before the photographer arrives.':'No listing project underway.',
+    Documents:['Inspection report · Seller disclosure','Photography checklist','Service record'][i],
+    'Home Inbox':'No new messages for this home.'
+  };
+});
+const catalog={
+  cities:['Seattle','Bellevue','Renton','Kirkland','Tacoma'],
+  hubs:['South Lake Union (Seattle)','Downtown Bellevue','Microsoft Redmond Campus','Boeing Everett Factory','Boeing Renton Factory','Kent Valley Logistics Hub'],
+  metrics:{
+    'Median sale price':{values:['$842K','$1.4M','$713K','$1.2M','$502K']},
+    'Days on market':{values:['23 days','18 days','26 days','19 days','30 days']},
+    'Morning commute':{commute:true,values:[12,22,34,28,51]}
   }
-  $('cards').append(box)
- }
-}
-function show(c){
- $('title').textContent=c.name
- const body=$('content')
- body.replaceChildren()
- if(c.type==='chat'){
-  c.unread=false
-  body.innerHTML='<small>'+c.who+' · Sample conversation</small><div id="thread" aria-live="polite"></div><form class="row"><input required maxlength="400" aria-label="Sample message" placeholder="Try a reply"><button class="send">Simulate</button></form><small>Preview only. Nothing is sent.</small>'
-  function bubble([from,text]){
-   const p=document.createElement('p')
-   if(from==='You')p.className='mine'
-   p.textContent=from+' · '+text
-   $('thread').append(p)
-  }
-  c.messages.forEach(bubble)
-  body.querySelector('form').onsubmit=e=>{
-   e.preventDefault()
-   const field=body.querySelector('input')
-   if(!field.value.trim())return
-   c.messages.push(['You',field.value.trim()]);bubble(c.messages.at(-1));field.value='';field.focus();modal.scrollTop=modal.scrollHeight
-  }
- }else body.textContent=c.detail||[c.city,c.value].join(' · ')
- modal.showModal()
-}
-$('close').onclick=()=>modal.close()
-modal.onclose=()=>{const index=[...document.querySelectorAll('.open')].indexOf(document.activeElement);draw();document.querySelectorAll('.open')[index]?.focus({preventScroll:true})}
-$('account').onclick=()=>show({name:'Alex Morgan',detail:'Sample account · Passkeys, devices and sign-out stay in the existing welcome page.'})
-$('filter').onclick=()=>{only=!only;$('filter').textContent=only?'Show all cards':'Show chats only';draw()}
-draw()
-</script></html>
+};
+const commute=cards.find(c=>c.name==='Morning commute');
+commute.city='Renton';
+commute.hub=catalog.hubs[0];
+mountPortalBoard(document.getElementById('dashboard'),{
+  cards,catalog,demo:true,
+  onSummary(count,homes){
+    document.getElementById('summary').textContent=(count ? count+' unread '+(count===1?'conversation':'conversations'):'All caught up')+' · '+homes+' homes';
+  },
+  onView(property){document.querySelector('.hero').hidden=property}
+});
+document.getElementById('account').onclick=()=>document.querySelector('#settings').showModal();
+</script>
+<dialog id="settings"><div class="row"><strong>Alex Morgan</strong><button onclick="this.closest('dialog').close()">Close</button></div><p>Sample account · Passkeys and sign-out are available on the signed-in welcome page.</p></dialog>
+</html>

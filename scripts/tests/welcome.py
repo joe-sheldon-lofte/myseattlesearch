@@ -22,11 +22,11 @@ def route(r):
   elif key.startswith('auth/logout'):name=''
   elif key=='home':
    status=mode
-   data.update(ok=status==200,data=dict(groups=[dict(label=name+str(i),type='individual' if i==0 else 'shared') for i in range(count)]))
+   data.update(ok=status==200,data=dict(groups=[dict(id=str(i),label=name+str(i),type='individual' if i==0 else 'shared') for i in range(count)]))
   else:raise Exception(key)
   return r.fulfill(status=status,json=data)
  f=Path(path[1:])
- if f.is_file() and (path.endswith('.css') or path=='/assets/js/portal.js'):return r.fulfill(path=f)
+ if f.is_file() and (path.endswith('.css') or path in ['/assets/js/portal.js','/assets/js/portal-board.js']):return r.fulfill(path=f)
  r.abort()
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True)
@@ -43,7 +43,7 @@ with sync_playwright() as pw:
   expect(el('signin')).to_be_visible()
   p.goto(url+'?link=1#t=abcdefghijklmnop')
   el('confirm-btn').click()
-  expect(el('groups li')).to_have_count(4)
+  expect(el('groups').locator('.card')).to_have_count(4)
   expect(el('devices')).to_contain_text('Test device')
   assert p.url==url
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
@@ -51,7 +51,7 @@ with sync_playwright() as pw:
   expect(el('groups')).to_be_empty()
   name='Jo'; count=1
   p.evaluate("window.dispatchEvent(new Event('pageshow'))")
-  expect(el('groups')).to_have_text('Jo0You and Joe')
+  expect(el('groups').locator('.open')).to_contain_text('Jo0You and Joe')
   el('signout').click()
   expect(el('signin')).to_be_visible()
   expect(el('groups')).to_be_empty()

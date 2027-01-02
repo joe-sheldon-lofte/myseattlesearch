@@ -9,6 +9,8 @@ def render():
     art = re.sub(r'{{.*?}}', 'Seattle at sunset', art)
     return (Path('scripts/preview/home.fixture').read_text()
             .replace('/*SKY*/', Path('css/components/hero-skyline.css').read_text())
+            .replace('/*BOARD*/', Path('css/components/portal-board.css').read_text())
+            .replace('/*COMPONENT*/', Path('assets/js/portal-board.js').read_text())
             .replace('<!--SKY-->', art)).encode()
 
 class Preview(BaseHTTPRequestHandler):

@@ -166,7 +166,15 @@
     $('portal-devices-empty').classList.toggle('is-hidden', !!(list && list.length));
   }
 
+  var disposeBoard;
+  function removeBoard() {
+    if (disposeBoard) disposeBoard();
+    disposeBoard = null;
+    consoleEl.parentElement.classList.remove('has-board');
+  }
+
   function clearAccount() {
+    removeBoard();
     me = null;
     ['name', 'email-line', 'devices', 'groups', 'group-status', 'confirm-email'].forEach(function (id) {
       $('portal-' + id).textContent = '';
@@ -204,6 +212,7 @@
       $('portal-dashboard').classList.toggle('is-hidden', !enabled);
       $('portal-preview').classList.toggle('is-hidden', enabled);
       var list = $('portal-groups');
+      removeBoard();
       list.replaceChildren();
       if (!enabled) return;
       if (!r.ok || !r.data || !Array.isArray(r.data.groups)) {
@@ -211,15 +220,15 @@
         retry.classList.remove('is-hidden');
         return;
       }
-      r.data.groups.forEach(function (group) {
-        var item = document.createElement('li');
-        var detail = document.createElement('small');
-        item.textContent = group.label;
-        detail.textContent = group.type === 'individual' ? 'You and Joe' : 'Shared group with Joe';
-        item.appendChild(detail);
-        list.appendChild(item);
-      });
-      $('portal-group-status').textContent = list.children.length ? '' : 'No groups are linked to your account yet.';
+      const cards = r.data.groups.map(group => ({
+        type: 'chat', groupId: group.id, name: group.label,
+        who: group.type === 'individual' ? 'You and Joe' : 'Shared group with Joe'
+      }));
+      $('portal-group-status').textContent = cards.length ? '' : 'No groups are linked to your account yet.';
+      if (cards.length) {
+        consoleEl.parentElement.classList.add('has-board');
+        disposeBoard = window.mountPortalBoard(list, {cards});
+      }
     });
   }
 
