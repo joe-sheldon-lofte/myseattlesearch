@@ -2,7 +2,14 @@
 (() => {
 'use strict';
 const icons={files:'M2 6h8l2 3h10v11H2z',pin:'M14 3l7 7-3 1-4 4-1 5-9-9 5-1 4-4zM9 15l-6 6',chat:'M4 4h16v13H9l-5 4zM8 9h8M8 13h5',home:'M2 11l10-8 10 8M5 10v11h14V10M10 21v-7h4v7',data:'M3 20h18M5 16v-4m6 4V4m6 12V8'}
-const icon=k=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[k]+'"/></svg>'
+const metricIcons={
+  'Commute time':'M3 16V10L6 4H18L21 10V16H3ZM3 10H21M6 13H8M16 13H18M5 16V20M19 16V20',
+  'Weather':'M5 18a4 4 0 1 1 1-8 6 6 0 0 1 12 1 3.5 3.5 0 1 1 0 7Z',
+  'Air quality':'M2 8H13a3 3 0 1 0-3-3M3 12H19a2 2 0 1 0-2-2M5 16H14a3 3 0 1 1-3 3',
+  'Getting around':'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  'Population':'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 6 0 0 1 16 0'
+};
+const icon=k=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+(metricIcons[k]||icons[k])+'"/></svg>'
 
 function element(tag, text, cls) {
   const node = document.createElement(tag);
@@ -18,7 +25,57 @@ function button(text, action, cls = 'secondary') {
   return node;
 }
 
-window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayout, liveChat = false, demo = false, onView, onSummary }) {
+// Only references are saved. Values belong to this signed-in board instance.
+async function formatMetric(c,d) {
+  const valid=v=>v!=null && String(v).trim()!=='' && Number.isFinite(Number(v));
+  const num=(v,unit='',prefix='')=>valid(v)?prefix+Number(v).toLocaleString('en-US',{maximumFractionDigits:1})+unit:null;
+  const cash=v=>valid(v)?Number(v).toLocaleString('en-US',{style:'currency',currency:'USD',
+    minimumFractionDigits:Number.isInteger(Number(v))?0:2,maximumFractionDigits:2}):null;
+  const date=v=>v && Number.isFinite(Date.parse(v)) ? new Date(v).toLocaleDateString('en-US',
+    {month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}):'';
+  const updated=d.updated && Number.isFinite(Date.parse(d.updated)) ? new Date(d.updated).toLocaleString('en-US',
+    {timeZone:'America/Los_Angeles',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+' PT':'';
+  function result(value,facts,source,scale){
+    if (!value) throw Error('Missing value');
+    return {value,facts:facts.filter(pair=>pair[1]),source,scale};
+  }
+  if(c.hub){
+    const hour=Number(new Date().toLocaleString('en-US',{timeZone:'America/Los_Angeles',hour:'2-digit',hourCycle:'h23'}));
+    const back=hour>=14 && hour<20;
+    const prefix=back?'return_':'';
+    let live;
+    if((back || (hour>=6 && hour<11)) && valid(d.lat) && valid(d.lon)){
+      try{
+        const url='https://livedata.myseattlesearch.com/api/transit/commute?'+new URLSearchParams({lat:d.lat,lon:d.lon});
+        const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(5000)});
+        const payload=await response.json();
+        if(payload.window===(back?'evening':'morning'))live=payload.hubs?.[d.hub];
+      }catch{}
+    }
+    const drive=num(live?.[prefix+'drive_live_min'],' min');
+    const transit=num(live?.[prefix+'transit_live_min'],' min');
+    const base=num(d[prefix+'drive'],' min');
+    return result(drive||base,[[transit?'Transit':'Off-peak transit',transit||num(d[prefix+'transit'],' min')],
+      drive?['Off-peak drive',base]:[back?'Outbound drive':'Return drive',num(d[back?'drive':'return_drive'],' min')]],
+      (back?'Drive home':'Drive to work')+' · '+(drive?'Live estimate':'Off-peak baseline'));
+  }
+  switch(c.name){
+    case 'Weather':return result(num(d.temp,'°F'),[['Humidity',num(d.humidity,'%')],['Wind',num(d.wind,' mph')]],updated);
+    case 'Air quality':return result(num(d.aqi,' AQI'),[['Conditions',d.quality],['PM2.5',num(d.pm,' µg/m³')]],updated,300);
+    case 'Getting around':return result(num(d.walk,' / 100'),[['Transit',num(d.transit)],['Bike',num(d.bike)]],['Walk Score',d.description].filter(Boolean).join(' · '),100);
+    case 'Transit activity':return result(num(d.vehicles,' vehicles'),[['Buses',num(d.buses)],['Total seats',num(d.seats)]],updated);
+    case 'Household income':return result(cash(d.income),[['Median age',num(d.age)],['Owner occupied',num(d.owners,'%')]],'Median household · '+date(d.updated));
+    case 'Population':return result(num(d.population),[['Median age',num(d.age)],['Owner occupied',num(d.owners,'%')]],date(d.updated));
+    default:{
+      const values={'Median sale price':cash(d.median_sale_price),'Days on market':num(d.median_dom,' days'),
+        'Homes sold':num(d.homes_sold),'Price per square foot':cash(d.price_per_sqft)};
+      const facts=Object.entries(values).filter(([name])=>name!==c.name).slice(0,2);
+      return result(values[c.name],facts,'Redfin · '+[date(d.period_begin),date(d.period_end)].filter(Boolean).join(' – '));
+    }
+  }
+}
+
+window.mountPortalBoard = function(container, { cards, catalog, loadMetric, layout, saveLayout, liveChat = false, demo = false, onView, onSummary }) {
   const host = element('div');
   container.replaceChildren(host);
   const root = host.attachShadow({mode:'open'});
@@ -81,6 +138,10 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
     }
   }
   if (Array.isArray(layout?.order) && Array.isArray(layout.pins)) {
+    if(loadMetric) for(const key of layout.order){
+      const [type,name,city,hub]=JSON.parse(key);
+      if(type==='data')cards.push({type,name,city,hub});
+    }
     const ranks = new Map(layout.order.map((value,index)=>[value,index]));
     cards.sort((a,b)=>(ranks.get(id(a)) ?? Infinity)-(ranks.get(id(b)) ?? Infinity));
     pins.clear();
@@ -508,6 +569,45 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
     }
   }
 
+  const loads=new Map();
+  function renderMetric(c,target){
+    const key=id(c);
+    target.textContent='Loading…';
+    if(!loads.has(key)){
+      loads.set(key,loadMetric(c).then(data=>formatMetric(c,data)).catch(()=>null));
+    }
+    const pending=loads.get(key);
+    pending.then(info=>{
+      if(disposed || loads.get(key)!==pending)return;
+      if(!info){target.textContent='Data unavailable · Tap to retry';return;}
+      target.replaceChildren(element('strong',info.value));
+      if(info.scale){
+        const meter=element('span',null,'scale');
+        const fill=element('span');
+        fill.style.width=Math.max(0,Math.min(100,parseFloat(info.value)/info.scale*100))+'%';
+        meter.append(fill);
+        meter.setAttribute('aria-hidden','true');
+        target.append(meter);
+      }
+      const facts=element('span',null,'facts');
+      for(const [title,value] of info.facts){
+        const fact=element('span');
+        fact.append(element('small',title),element('span',value));
+        facts.append(fact);
+      }
+      target.append(facts,element('small',info.source,'asof'));
+    });
+  }
+  function refreshMetrics(){
+    if(document.hidden || disposed || !loadMetric)return;
+    loads.clear();
+    for(const box of grid.children){
+      const target=box.querySelector('.reading');
+      if(target)renderMetric(box.card,target);
+    }
+  }
+  const refreshTimer=loadMetric && setInterval(refreshMetrics,300000);
+  if(loadMetric)document.addEventListener('visibilitychange',refreshMetrics);
   function addMetric() {
     show('Add data');
     const form = element('form');
@@ -540,9 +640,10 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
         feedback.textContent = 'This card is already on Home.';
         return;
       }
+      if(cards.length>=300){feedback.textContent='Remove a card before adding another.';return;}
       const config = catalog.metrics[name];
-      const value = config.values[catalog.cities.indexOf(cityName)];
-      cards.push({type:'data', name, city:cityName, hub, value:hub ? (value + destination.selectedIndex * 3)+' min' : value});
+      const value = demo && config.values[catalog.cities.indexOf(cityName)];
+      cards.push(!demo ? {type:'data',name,city:cityName,hub} : {type:'data', name, city:cityName, hub, value:hub ? (value + destination.selectedIndex * 3)+' min' : value});
       onlyChats = false;
       save();
       modal.close();
@@ -560,14 +661,14 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
     grid.replaceChildren();
     $('filter').hidden = !cards.some(c=>c.type !== 'chat');
     $('filter').textContent = onlyChats ? 'Show all cards' : 'Show chats only';
-    $('add').hidden = !catalog;
+    $('add').hidden = !catalog || !Object.keys(catalog.metrics).length;
     onSummary?.(cards.filter(c=>c.unread).length,homes.size);
     for (const c of visible) {
       const box = element('article', null, pinned(c) ? 'card pinned' : 'card');
       box.card = c;
       const label = c.type === 'chat' ? (pinned(c) ? 'Pinned chat' : 'Chat') : c.type === 'home' ? 'My Homes' : c.type === 'files' ? 'Files' : 'On your radar';
-      const tag = element('span',label,'tag');
-      tag.insertAdjacentHTML('afterbegin', icon(c.type));
+      const tag = element('span',c.type==='data' && !demo ? c.city : label,'tag');
+      tag.insertAdjacentHTML('afterbegin', icon(c.type==='data' && Object.hasOwn(metricIcons,c.name)?c.name:c.type));
       const name = element('b',c.name);
       if (c.unread) name.append(element('span','New','badge'));
       const open = button('', () => {
@@ -583,6 +684,14 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
         if (c.type !== 'data') return;
         show(c.name);
         content.append(element('p',[c.city,c.hub,c.value].filter(Boolean).join(' · ')));
+        if(loadMetric){
+          const reading=element('div',null,'reading');
+          content.append(reading,button('Refresh data',()=>{
+            loads.delete(id(c));
+            renderMetric(c,reading);
+          }));
+          renderMetric(c,reading);
+        }
         content.append(button('Remove from Home',()=>{
           cards.splice(cards.indexOf(c),1);
           save();
@@ -590,7 +699,10 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
           $('add').focus();
         }));
       },c.type==='data' ? 'open metric' : 'open');
-      open.append(tag,name,element('small', c.who || [c.city,c.hub].filter(Boolean).join(' → ')));
+      if(c.type==='data' && loadMetric){
+        open.append(tag,name);
+        if(c.hub)open.append(element('small',c.hub));
+      }else open.append(tag,name,element('small', c.who || [c.city,c.hub].filter(Boolean).join(' → ')));
       box.append(open);
       if (c.type === 'chat') {
         if (c.messages?.length) open.append(element('small',c.messages.at(-1).join(' · ')));
@@ -613,7 +725,11 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
           viewHome(c,c.task);
         },'task'));
       } else if (c.type === 'data') {
-        open.append(element('strong', c.value));
+        if(loadMetric){
+          const target=element('span',null,'reading');
+          open.append(target);
+          renderMetric(c,target);
+        }else open.append(element('strong', c.value));
         if (c.points) {
           const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
           const path = document.createElementNS(svg.namespaceURI,'polyline');
@@ -647,6 +763,9 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
     window.removeEventListener('popstate',navigate);
     modal.onclose = null;
     if (modal.open) modal.close();
+    clearInterval(refreshTimer);
+    document.removeEventListener('visibilitychange',refreshMetrics);
+    loads.clear();
     disposed = true;
     for (const c of homes.values()) if (c.photo?.startsWith('blob:')) URL.revokeObjectURL(c.photo);
     host.remove();

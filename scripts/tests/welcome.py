@@ -24,7 +24,10 @@ def route(r):
    if r.request.method=='PUT':
     layout=r.request.post_data_json
     assert r.request.headers['x-portal-request']=='1'
-   data.update(revision='sample',layout=layout)
+   data.update(revision='sample',layout=layout,catalog=dict(cities=['Bellevue','Seattle'],hubs=['South Lake Union (Seattle)','Downtown Bellevue'],metrics={'Weather':{},'Commute time':{'commute':True}}))
+  elif key=='metric':
+   assert 'city=Bellevue' in parsed.query
+   data.update(data=dict(temp=42,humidity=72,wind=5,drive='18',return_drive='19',transit='31',return_transit='32'))
   elif key=='photo':
    assert r.request.method=='PUT'
    assert r.request.post_data_buffer[8:16] in (b'WEBPVP8 ',b'WEBPVP8X')
@@ -90,6 +93,23 @@ with sync_playwright() as pw:
    expect(p.locator('.card').first).to_be_visible()
    print('card width',p.locator('.card').first.bounding_box()['width'])
    assert p.locator('.card').first.bounding_box()['width']>=width-36
+  p.locator('#add').click()
+  expect(p.get_by_label('Commute destination')).to_be_hidden()
+  p.get_by_text('Add to Home',exact=True).click()
+  expect(p.locator('.metric')).to_contain_text('42°F')
+  p.locator('#add').click()
+  p.get_by_label('Data point').select_option('Commute time')
+  expect(p.get_by_label('Commute destination')).to_be_visible()
+  p.get_by_text('Add to Home',exact=True).click()
+  expect(p.locator('.metric').last).to_contain_text('min')
+  expect(p.locator('#save-status')).to_have_text('Layout saved.')
+  assert '42°F' not in str(layout)
+  p.reload()
+  expect(p.locator('.metric').first).to_contain_text('42°F')
+  expect(p.locator('.metric').last).to_contain_text('South Lake Union')
+  p.locator('.metric').first.click()
+  p.get_by_text('Remove from Home',exact=True).click()
+  expect(p.locator('.metric')).to_have_count(1)
   p.get_by_title('Pin Pilot1',exact=True).click()
   expect(p.locator('#save-status')).to_have_text('Layout saved.')
   p.reload()

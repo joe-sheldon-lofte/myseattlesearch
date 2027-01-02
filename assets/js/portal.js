@@ -239,12 +239,13 @@
       if (shared.length) {
         cards.push({type:'files',name:'Shared files',city:shared.reduce((n,c)=>n+c.files.length,0)+' shared documents'});
       }
-      let layout, saveLayout;
+      let layout, saveLayout, catalog;
       if (r.data.layouts) {
         const saved = await api('layout');
         if (!current(account,saved)) return;
         if (saved.ok) {
           layout = saved.layout;
+          catalog = saved.catalog;
           let revision = saved.revision;
           saveLayout = async state => {
             if (me !== account) return;
@@ -261,7 +262,12 @@
       $('portal-group-status').textContent = cards.length ? '' : 'No groups are linked to your account yet.';
       if (cards.length) {
         consoleEl.parentElement.classList.add('has-board');
-        disposeBoard = window.mountPortalBoard(list, {cards,layout,saveLayout,liveChat:r.data.chat === true});
+        const loadMetric = catalog && (async ({name,city,hub})=>{
+          const response=await api('metric?'+new URLSearchParams({name,city,hub:hub||''}));
+          if(!current(account,response)||!response.ok) throw Error('Metric unavailable');
+          return response.data;
+        });
+        disposeBoard = window.mountPortalBoard(list, {cards,catalog,loadMetric,layout,saveLayout,liveChat:r.data.chat === true});
       }
     });
   }
