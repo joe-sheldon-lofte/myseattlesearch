@@ -229,10 +229,23 @@
         if (!group) continue;
         const photoUrl = '/api/portal/photo?' + new URLSearchParams({group:h.groupId,parcel:h.parcel});
         const status = h.status === 'unverified' ? 'Pending verification' : h.status.replaceAll('_',' ');
-        cards.push({type:'home', groupId:h.groupId, parcel:h.parcel, name:h.address,
+        const plan=h.plan;
+        const tasks=plan?.tasks||[], milestones=plan?.milestones||[];
+        const due=tasks.filter(t=>t.due);
+        const late=due.filter(t=>t.due<plan.today).length;
+        const finished=milestones.filter(m=>m.done).length;
+        const next=[...due.map(t=>({...t,section:'Maintenance'})),
+          ...milestones.filter(m=>m.due&&!m.done).map(m=>({...m,section:'Listing prep'}))]
+          .sort((a,b)=>a.due.localeCompare(b.due))[0];
+        const note=!plan ? (h.status==='verified'?'Plans unavailable. Refresh to try again.':'Home verification is pending. Ask Joe about this home in chat.') : '';
+        const maintenance=note||(!plan.active?'Maintenance is paused.':!tasks.length?'No maintenance tasks scheduled.':
+          [tasks.length+' scheduled',late?late+' overdue':''].filter(Boolean).join(' · '));
+        const listing=note||(milestones.length?finished+' of '+milestones.length+' shared milestones complete':'No listing milestones shared yet.');
+        cards.push({type:'home',plan,task:next?.section,detail:next && (next.due<plan.today?'Overdue':next.due===plan.today?'Today':'Up next')+' · '+next.label, groupId:h.groupId, parcel:h.parcel, name:h.address,
           city:[h.city,group.label,status].filter(Boolean).join(' · '),
           photoUrl,photo:h.hasPhoto ? photoUrl : null,canUpload:h.canUpload,
           files:h.files,sections:{Overview:group.label+' · '+status,
+            Maintenance:maintenance,'Listing prep':listing,
             ...(h.files?.length ? {Documents:h.files.length+' shared'} : {})}});
       }
       const shared=cards.filter(c=>c.files?.length);

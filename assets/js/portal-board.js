@@ -306,15 +306,15 @@ window.mountPortalBoard = function(container, { cards, catalog, loadMetric, layo
   let exitThread;
   let returnTo;
   const drafts = new Map();
-  function conversation(c) {
+  function conversation(c,topic) {
     const token = crypto.randomUUID();
     const property = routes.get(history.state?.portalView)?.pair;
-    routes.set(token,{chat:c.groupId, property});
+    routes.set(token,{chat:c.groupId, property,topic});
     history.pushState({portalView:token},'');
     navigate();
   }
 
-  function openThread(c,property) {
+  function openThread(c,property,topic) {
     const page = element('div');
     const previous = [...document.body.children].filter(el=>!el.inert);
     const overflow = document.documentElement.style.overflow;
@@ -332,6 +332,7 @@ window.mountPortalBoard = function(container, { cards, catalog, loadMetric, layo
     const heading = element('h1',c.name);
     heading.tabIndex=-1;
     info.append(heading,element('small',c.who));
+    if(property && homes.has(property))info.append(element('small',[homes.get(property).name,topic].filter(Boolean).join(' · '),'home-context'));
     header.append(back,info);
     const thread = element('div',null,'messages');
     thread.id='thread';
@@ -492,6 +493,32 @@ window.mountPortalBoard = function(container, { cards, catalog, loadMetric, layo
     };
   }
 
+  function renderPlan(block,c,title,chat){
+    const plan=c.plan;
+    if(!plan)return;
+    const maintenance=title==='Maintenance';
+    const rows=maintenance?plan.tasks:plan.milestones;
+    const date=value=>new Date(value.slice(0,10)+'T12:00:00Z').toLocaleDateString('en-US',
+      {month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+    if(!maintenance && rows.length){
+      const progress=element('progress');
+      progress.max=rows.length;
+      progress.value=rows.filter(r=>r.done).length;
+      progress.setAttribute('aria-label','Shared milestones completed');
+      block.append(progress);
+    }
+    for(const row of rows){
+      const line=element('div',null,'plan-row');
+      const late=!row.done && row.due && row.due<plan.today;
+      const when=row.done?'Complete':!row.due?'Date to come':row.due===plan.today?'Due today':
+        (late?'Overdue · ':'Due ')+date(row.due);
+      line.append(element('small',when,row.done?'finished':late?'late':''),element('b',row.label));
+      if(row.last)line.append(element('small','Last completed '+date(row.last)));
+      block.append(line);
+    }
+    if(chat)block.append(button('Ask Joe about '+title.toLowerCase(),()=>conversation(chat,title)));
+  }
+
   function viewHome(card, section = 'Overview') {
     // Keep identifiers out of the URL and browser history. Resolve only from
     // this mount's authorized group + parcel pairs, including on Forward.
@@ -509,7 +536,7 @@ window.mountPortalBoard = function(container, { cards, catalog, loadMetric, layo
     }
     if (route?.chat) {
       const chat=cards.find(item=>item.type==='chat' && item.groupId===route.chat);
-      if (chat) return openThread(chat,route.property);
+      if (chat) return openThread(chat,route.property,route.topic);
     }
     const c = route && homes.get(route.pair);
     if (modal.open) modal.close();
@@ -534,6 +561,7 @@ window.mountPortalBoard = function(container, { cards, catalog, loadMetric, layo
       const block = element('article');
       block.tabIndex = -1;
       block.append(element('h2',title),element('p',summary));
+      if (!demo && (title==='Maintenance'||title==='Listing prep'))renderPlan(block,c,title,chat);
       if (title === 'Documents' && !demo) {
         for (const doc of c.files || []) {
           const link=element('a',doc.title + (doc.date ? ' · '+doc.date : '')+' ↓','document-link');
@@ -545,7 +573,7 @@ window.mountPortalBoard = function(container, { cards, catalog, loadMetric, layo
       }
       if (title === 'Overview' && chat) block.append(button('Chat with Joe · '+chat.name,()=>conversation(chat)));
       sections.set(title,block);
-      links.append(button(title,()=>block.focus()));
+      links.append(button(title,()=>{block.focus();block.scrollIntoView({block:'start'});}));
       page.append(block);
     }
     if (returnTo) {
@@ -554,7 +582,11 @@ window.mountPortalBoard = function(container, { cards, catalog, loadMetric, layo
     } else if (route.section === 'Overview') {
       heading.focus({preventScroll:true});
       window.scrollTo(0,0);
-    } else sections.get(route.section)?.focus();
+    } else {
+      const target=sections.get(route.section);
+      target?.focus();
+      target?.scrollIntoView({block:'start'});
+    }
   }
 
   function showFiles() {

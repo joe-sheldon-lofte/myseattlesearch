@@ -1,3 +1,4 @@
+pending=False
 # Run from site root after Eleventy build with Python Playwright and Chromium installed.
 from playwright.sync_api import sync_playwright, expect
 from urllib.parse import urlsplit
@@ -36,7 +37,9 @@ def route(r):
    status=mode
    data.update(ok=status==200,data=dict(groups=[dict(id=str(i),label=name+str(i),type='individual' if i==0 else 'shared') for i in range(count)]))
    if name=='Pilot':
-    data['data'].update(chat=True,layouts=True,homes=[dict(groupId='0',parcel='a',address='Sample home',files=[dict(title='Inspection report',id='abc')],status='verified',canUpload=True)])
+    data['data'].update(chat=True,layouts=True,homes=[dict(groupId='0',parcel='a',address='Sample home',files=[dict(title='Inspection report',id='abc')],status='unverified' if pending else 'verified',canUpload=not pending,plan=None if pending else dict(
+      today='2027-01-02',active=True,tasks=[dict(label='Change filter',due='2027-01-01',last='2026-10-01')],
+      milestones=[dict(label='Photography',due='2027-02-01',done=False),dict(label='Painting',done=True)]))])
   else:raise Exception(key)
   return r.fulfill(status=status,json=data)
  f=Path(path[1:])
@@ -86,6 +89,7 @@ with sync_playwright() as pw:
   p.reload()
   expect(el('signin')).to_be_visible()
   layout=None
+  pending=False
   name='Pilot';mode=200;count=2
   p.reload()
   expect(p.locator('.card').filter(has_text='Sample home')).to_have_count(1)
@@ -173,6 +177,21 @@ with sync_playwright() as pw:
   expect(p.locator('textarea')).to_have_value('')
   p.go_back()
   p.locator('.conversation').wait_for(state='detached')
+  p.locator('.task').click()
+  expect(p.locator('.plan-row').first).to_contain_text('Overdue')
+  expect(p.locator('.plan-row').first).to_contain_text('Oct 1, 2026')
+  expect(p.locator('.property')).to_contain_text('1 of 2 shared milestones complete')
+  p.get_by_text('Ask Joe about listing prep',exact=True).click()
+  expect(p.locator('.home-context')).to_have_text('Sample home · Listing prep')
+  assert p.evaluate('opened.at(-1)').endswith('group=0')
+  p.click('.thread-back')
+  expect(p.locator('.property')).to_be_visible()
+  p.go_back()
+  pending=True
+  p.reload()
+  p.get_by_text('Sample home',exact=True).click()
+  expect(p.locator('.property')).to_contain_text('Home verification is pending')
+  expect(p.locator('.plan-row')).to_have_count(0)
   assert not errors, errors
   print(width,'passed')
   p.close()
