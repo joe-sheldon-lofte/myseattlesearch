@@ -461,6 +461,15 @@ window.mountPortalBoard = function(container, { cards, catalog, layout, saveLayo
       const block = element('article');
       block.tabIndex = -1;
       block.append(element('h2',title),element('p',summary));
+      if (title === 'Documents' && !demo) {
+        for (const doc of c.files || []) {
+          const link=element('a',doc.title + (doc.date ? ' · '+doc.date : '')+' ↓','document-link');
+          link.href='/api/portal/file?'+new URLSearchParams({group:c.groupId,parcel:c.parcel,id:doc.id});
+          link.referrerPolicy='no-referrer';
+          link.download='';
+          block.append(link);
+        }
+      }
       if (title === 'Overview' && chat) block.append(button('Chat with Joe · '+chat.name,()=>conversation(chat)));
       sections.set(title,block);
       links.append(button(title,()=>block.focus()));

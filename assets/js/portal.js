@@ -232,7 +232,12 @@
         cards.push({type:'home', groupId:h.groupId, parcel:h.parcel, name:h.address,
           city:[h.city,group.label,status].filter(Boolean).join(' · '),
           photoUrl,photo:h.hasPhoto ? photoUrl : null,canUpload:h.canUpload,
-          sections:{Overview:group.label+' · '+status}});
+          files:h.files,sections:{Overview:group.label+' · '+status,
+            ...(h.files?.length ? {Documents:h.files.length+' shared'} : {})}});
+      }
+      const shared=cards.filter(c=>c.files?.length);
+      if (shared.length) {
+        cards.push({type:'files',name:'Shared files',city:shared.reduce((n,c)=>n+c.files.length,0)+' shared documents'});
       }
       let layout, saveLayout;
       if (r.data.layouts) {

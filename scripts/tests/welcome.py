@@ -33,7 +33,7 @@ def route(r):
    status=mode
    data.update(ok=status==200,data=dict(groups=[dict(id=str(i),label=name+str(i),type='individual' if i==0 else 'shared') for i in range(count)]))
    if name=='Pilot':
-    data['data'].update(layouts=True,homes=[dict(groupId='0',parcel='a',address='Sample home',status='verified',canUpload=True)])
+    data['data'].update(chat=True,layouts=True,homes=[dict(groupId='0',parcel='a',address='Sample home',files=[dict(title='Inspection report',id='abc')],status='verified',canUpload=True)])
   else:raise Exception(key)
   return r.fulfill(status=status,json=data)
  f=Path(path[1:])
@@ -45,6 +45,7 @@ with sync_playwright() as pw:
   name='';mode=200;count=4
   p=b.new_page(viewport=dict(width=width,height=850))
   p.set_default_timeout(3500)
+  p.set_default_navigation_timeout(20000)
   errors=[]
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.on('dialog',lambda d:d.accept())
@@ -89,10 +90,54 @@ with sync_playwright() as pw:
   expect(p.locator('#save-status')).to_have_text('Layout saved.')
   p.reload()
   expect(el('groups').locator('.open').first).to_contain_text('Pilot1')
+  p.get_by_text('Shared files',exact=True).click()
+  p.get_by_text('Sample home →',exact=True).click()
+  expect(p.locator('.document-link')).to_have_attribute('href','/api/portal/file?group=0&parcel=a&id=abc')
+  p.go_back()
   p.get_by_text('Sample home',exact=True).click()
   p.locator('.photo-panel input').set_input_files('assets/portal-house.webp')
   expect(p.locator('.photo-panel')).to_contain_text('Photo saved.')
   p.go_back()
+  p.evaluate("""() => {
+    window.opened = [];
+    window.WebSocket = class {
+      static OPEN=1;
+      constructor(url){
+        window.activeChat=this;
+        this.readyState=1;
+        window.opened.push(String(url));
+        setTimeout(()=>this.receive({type:'init',messages:[
+          {sender_name:'Joe',message_body:'Home visit on Tuesday?'}
+        ]}),20);
+      }
+      receive(message){ this.onmessage({target:this,data:JSON.stringify(message)}); }
+      send(data){
+        const {text}=JSON.parse(data);
+        setTimeout(()=>this.receive({type:'message',message:{mine:true,message_body:text}}),20);
+      }
+      close(code=1000){this.readyState=3;this.onclose({code});}
+    }
+  }""")
+  el('groups').locator('.open').first.click()
+  expect(p.locator('#thread')).to_contain_text('Home visit')
+  assert p.evaluate('opened[0]')=='wss://example.test/api/portal/conversation?group=1'
+  p.fill('textarea','Tuesday works')
+  p.locator('.message-form .send').click()
+  expect(p.locator('#thread .outgoing')).to_contain_text('Tuesday works')
+  p.fill('textarea','unsent draft')
+  p.evaluate('activeChat.close(1006)')
+  p.wait_for_function('opened.length === 2')
+  expect(p.locator('.composer')).to_contain_text('Connected')
+  expect(p.locator('textarea')).to_have_value('unsent draft')
+  p.evaluate('activeChat.close(4001)')
+  expect(p.locator('#thread')).to_have_text('')
+  expect(p.locator('.message-form .send')).to_be_disabled()
+  p.click('.thread-back')
+  p.locator('.conversation').wait_for(state='detached')
+  el('groups').locator('.open').nth(1).click()
+  expect(p.locator('textarea')).to_have_value('')
+  p.go_back()
+  p.locator('.conversation').wait_for(state='detached')
   assert not errors, errors
   print(width,'passed')
   p.close()
